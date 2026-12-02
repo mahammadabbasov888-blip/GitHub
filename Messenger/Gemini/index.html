@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Messenger — Общий чат</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(6px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-enter {
+      animation: popIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- Registration Overlay (Shown until user registers a nickname) -->
+  <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30">
+          <i data-lucide="message-circle" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-white tracking-tight">Public Messenger</h1>
+          <p class="text-xs text-slate-400">Публичный чат для всех участников</p>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-300 mb-5 leading-relaxed">
+        Зарегистрируйте свой ник, чтобы войти в общий чат, видеть переписку и отправлять сообщения всем участникам.
+      </p>
+
+      <form id="register-form" class="space-y-4">
+        <div>
+          <label for="nick-input" class="block text-xs font-medium text-slate-300 mb-1.5">Ваш никнейм</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-3.5 text-slate-400 font-semibold select-none">@</span>
+            <input
+              id="nick-input"
+              type="text"
+              maxlength="24"
+              autocomplete="off"
+              placeholder="artem-32"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 rounded-xl pl-8 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition"
+            />
+          </div>
+          <p id="nick-error" class="hidden text-xs text-rose-400 mt-1.5"></p>
+          <p class="text-[11px] text-slate-500 mt-1.5">От 2 до 24 символов: буквы, цифры, «-» или «_»</p>
+        </div>
+
+        <div>
+          <span class="block text-xs font-medium text-slate-300 mb-2">Цвет профиля</span>
+          <div id="color-picker" class="flex items-center gap-2.5 flex-wrap">
+            <!-- Color buttons injected by JS -->
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2"
+        >
+          <span>Войти в общий чат</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Messenger Shell -->
+  <div id="app-shell" class="hidden flex-1 flex h-full overflow-hidden">
+
+    <!-- Sidebar (Participants) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 border-r border-slate-800 flex flex-col transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div class="h-16 px-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+            <i data-lucide="message-circle" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-white leading-tight">Public Chat</div>
+            <div class="text-[11px] text-emerald-400 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+              <span id="online-count">1 участник</span>
+            </div>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Закрыть панель">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Current User Card -->
+      <div class="p-3 border-b border-slate-800/80 bg-slate-900/60">
+        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="my-avatar" class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"></div>
+            <div class="min-w-0">
+              <div id="my-nick-display" class="text-sm font-semibold text-white truncate"></div>
+              <div class="text-[11px] text-slate-400">Вы в сети</div>
+            </div>
+          </div>
+          <button id="change-nick-btn" title="Сменить ник" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Participants Search -->
+      <div class="px-3 pt-3 pb-2">
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="user-search-input"
+            type="text"
+            placeholder="Поиск участников..."
+            class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        Участники чата
+      </div>
+
+      <!-- Participants List -->
+      <div id="participants-list" class="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5">
+        <!-- Rendered by JS -->
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-black/60 md:hidden"></div>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-950 relative">
+
+      <!-- Chat Header -->
+      <header class="h-16 px-4 border-b border-slate-800 bg-slate-900/70 backdrop-blur flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="open-sidebar-btn" class="md:hidden p-2 -ml-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800" aria-label="Открыть участников">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-semibold text-white truncate flex items-center gap-2">
+              <span># общий-чат</span>
+              <span class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">Публичный</span>
+            </h2>
+            <p class="text-xs text-slate-400 truncate">Видно всем зарегистрированным пользователям</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="relative hidden sm:block">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="msg-search-input"
+              type="text"
+              placeholder="Поиск по сообщениям..."
+              class="w-44 lg:w-56 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none transition"
+            />
+          </div>
+          <button id="clear-chat-btn" title="Очистить историю чата" class="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Feed -->
+      <div id="messages-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Reply Preview Banner -->
+      <div id="reply-banner" class="hidden px-4 sm:px-6 py-2 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0 border-l-2 border-indigo-500 pl-2.5">
+          <div class="min-w-0">
+            <div id="reply-author" class="text-xs font-semibold text-indigo-400"></div>
+            <div id="reply-text" class="text-xs text-slate-400 truncate"></div>
+          </div>
+        </div>
+        <button id="cancel-reply-btn" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Отменить ответ">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Message Composer -->
+      <footer class="p-3 sm:p-4 bg-slate-900/80 border-t border-slate-800 shrink-0 relative">
+        <!-- Emoji Popover -->
+        <div id="emoji-popover" class="hidden absolute bottom-20 left-4 z-30 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2.5 w-64">
+          <div class="text-[11px] font-medium text-slate-400 mb-2 px-1">Быстрые эмодзи</div>
+          <div id="emoji-grid" class="grid grid-cols-6 gap-1"></div>
+        </div>
+
+        <form id="message-form" class="flex items-end gap-2">
+          <button
+            type="button"
+            id="emoji-btn"
+            title="Добавить эмодзи"
+            class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-slate-700 transition shrink-0"
+          >
+            <i data-lucide="smile" class="w-5 h-5"></i>
+          </button>
+
+          <div class="flex-1 relative">
+            <textarea
+              id="message-input"
+              rows="1"
+              placeholder="Напишите сообщение... (например: @artem-32 привет)"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none resize-none max-h-32 leading-relaxed transition"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            id="send-btn"
+            class="p-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-medium text-sm transition shadow-lg shadow-indigo-600/20 flex items-center gap-1.5 shrink-0"
+          >
+            <span class="hidden sm:inline">Отправить</span>
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Clear Chat Confirmation Modal -->
+  <div id="clear-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 class="text-base font-bold text-white mb-2">Очистить историю чата?</h3>
+      <p class="text-xs text-slate-400 mb-5 leading-relaxed">
+        Все сообщения в общем чате будут удалены для этой сессии и всех открытых вкладок.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancel-clear-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition">
+          Отмена
+        </button>
+        <button id="confirm-clear-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
+          Очистить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-4 right-4 z-50 bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-xl"></div>
+
+  <script>
+    (function () {
+      const STORAGE_MESSAGES_KEY = 'pm_public_messages_v1';
+      const STORAGE_USERS_KEY = 'pm_public_users_v1';
+      const SESSION_USER_KEY = 'pm_current_user_v1';
+
+      const AVATAR_COLORS = [
+        '#4f46e5', // indigo
+        '#0ea5e9', // sky
+        '#10b981', // emerald
+        '#f59e0b', // amber
+        '#ec4899', // pink
+        '#8b5cf6', // violet
+        '#ef4444', // red
+        '#14b8a6'  // teal
+      ];
+
+      const EMOJIS = [
+        '👋', '😀', '😂', '🔥', '❤️', '👍',
+        '🎉', '✨', '😎', '🤔', '🙌', '🚀',
+        '👀', '💯', '✅', '⚡', '💬', '🤝'
+      ];
+
+      const DEFAULT_USERS = [
+        { nick: 'artem-32', color: '#4f46e5', joinedAt: Date.now() - 3600000 },
+        { nick: 'elena_dev', color: '#ec4899', joinedAt: Date.now() - 2400000 }
+      ];
+
+      const DEFAULT_MESSAGES = [
+        {
+          id: 'seed-1',
+          author: 'artem-32',
+          color: '#4f46e5',
+          text: 'Всем привет! Добро пожаловать в публичный чат 👋',
+          timestamp: Date.now() - 1800000,
+          replyTo: null
+        },
+        {
+          id: 'seed-2',
+          author: 'elena_dev',
+          color: '#ec4899',
+          text: '@artem-32 привет! Отлично работает, можно общаться.',
+          timestamp: Date.now() - 900000,
+          replyTo: { author: 'artem-32', text: 'Всем привет! Добро пожаловать в публичный чат 👋' }
+        }
+      ];
+
+      // Safe storage helpers
+      function readStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      function readSessionUser() {
+        try {
+          const raw = sessionStorage.getItem(SESSION_USER_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function writeSessionUser(user) {
+        try {
+          if (user) {
+            sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+          } else {
+            sessionStorage.removeItem(SESSION_USER_KEY);
+          }
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      // BroadcastChannel for real-time cross-tab sync
+      let channel = null;
+      try {
+        if ('BroadcastChannel' in window) {
+          channel = new BroadcastChannel('public_messenger_channel_v1');
+        }
+      } catch (e) {
+        channel = null;
+      }
+
+      // State
+      let selectedColor = AVATAR_COLORS[0];
+      let currentUser = readSessionUser();
+      let messages = readStorage(STORAGE_MESSAGES_KEY, null);
+      let users = readStorage(STORAGE_USERS_KEY, null);
+
+      if (!Array.isArray(messages)) {
+        messages = DEFAULT_MESSAGES.slice();
+        writeStorage(STORAGE_MESSAGES_KEY, messages);
+      }
+      if (!Array.isArray(users)) {
+        users = DEFAULT_USERS.slice();
+        writeStorage(STORAGE_USERS_KEY, users);
+      }
+
+      let replyTarget = null;
+      let msgSearchQuery = '';
+      let userSearchQuery = '';
+
+      // DOM Elements
+      const authScreen = document.getElementById('auth-screen');
+      const appShell = document.getElementById('app-shell');
+      const registerForm = document.getElementById('register-form');
+      const nickInput = document.getElementById('nick-input');
+      const nickError = document.getElementById('nick-error');
+      const colorPicker = document.getElementById('color-picker');
+
+      const myAvatar = document.getElementById('my-avatar');
+      const myNickDisplay = document.getElementById('my-nick-display');
+      const changeNickBtn = document.getElementById('change-nick-btn');
+      const onlineCount = document.getElementById('online-count');
+      const participantsList = document.getElementById('participants-list');
+      const userSearchInput = document.getElementById('user-search-input');
+
+      const sidebar = document.getElementById('sidebar');
+      const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+      const openSidebarBtn = document.getElementById('open-sidebar-btn');
+      const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+      const messagesContainer = document.getElementById('messages-container');
+      const msgSearchInput = document.getElementById('msg-search-input');
+      const messageForm = document.getElementById('message-form');
+      const messageInput = document.getElementById('message-input');
+
+      const replyBanner = document.getElementById('reply-banner');
+      const replyAuthor = document.getElementById('reply-author');
+      const replyText = document.getElementById('reply-text');
+      const cancelReplyBtn = document.getElementById('cancel-reply-btn');
+
+      const emojiBtn = document.getElementById('emoji-btn');
+      const emojiPopover = document.getElementById('emoji-popover');
+      const emojiGrid = document.getElementById('emoji-grid');
+
+      const clearChatBtn = document.getElementById('clear-chat-btn');
+      const clearModal = document.getElementById('clear-modal');
+      const cancelClearBtn = document.getElementById('cancel-clear-btn');
+      const confirmClearBtn = document.getElementById('confirm-clear-btn');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2500);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getInitials(nick) {
+        const clean = nick.replace(/^@/, '');
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts);
+        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function pluralUsers(n) {
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return n + ' участник';
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return n + ' участника';
+        return n + ' участников';
+      }
+
+      function formatMessageText(text) {
+        const escaped = escapeHtml(text);
+        // Highlight @mentions
+        return escaped
+          .replace(/(^|\s)(@[a-zA-Zа-яА-ЯёЁ0-9_-]{2,24})/g, (_, prefix, mention) => {
+            const isMe = currentUser && mention.toLowerCase() === ('@' + currentUser.nick).toLowerCase();
+            const cls = isMe
+              ? 'bg-indigo-500/30 text-indigo-200 border border-indigo-400/40'
+              : 'bg-sky-500/15 text-sky-300 hover:bg-sky-500/25';
+            return `${prefix}<button type="button" data-mention="${mention}" class="mention-chip inline-block px-1.5 py-0.2 rounded font-medium ${cls} transition cursor-pointer">${mention}</button>`;
+          })
+          .replace(/\n/g, '<br>');
+      }
+
+      function renderColorPicker() {
+        colorPicker.innerHTML = '';
+        AVATAR_COLORS.forEach((color) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-7 h-7 rounded-full transition transform hover:scale-110 flex items-center justify-center ' +
+            (selectedColor === color ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-80 hover:opacity-100');
+          btn.style.backgroundColor = color;
+          btn.setAttribute('aria-label', 'Выбрать цвет ' + color);
+          btn.addEventListener('click', () => {
+            selectedColor = color;
+            renderColorPicker();
+          });
+          colorPicker.appendChild(btn);
+        });
+      }
+
+      function renderEmojiGrid() {
+        emojiGrid.innerHTML = '';
+        EMOJIS.forEach((em) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = em;
+          btn.className = 'text-lg p-1.5 rounded-lg hover:bg-slate-800 transition';
+          btn.addEventListener('click', () => {
+            const start = messageInput.selectionStart || messageInput.value.length;
+            const end = messageInput.selectionEnd || messageInput.value.length;
+            const val = messageInput.value;
+            messageInput.value = val.slice(0, start) + em + val.slice(end);
+            messageInput.focus();
+            messageInput.selectionStart = messageInput.selectionEnd = start + em.length;
+            autoResizeTextarea();
+            emojiPopover.classList.add('hidden');
+          });
+          emojiGrid.appendChild(btn);
+        });
+      }
+
+      function renderParticipants() {
+        const filtered = users.filter((u) =>
+          u.nick.toLowerCase().includes(userSearchQuery.toLowerCase())
+        );
+        onlineCount.textContent = pluralUsers(users.length);
+
+        if (filtered.length === 0) {
+          participantsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Никого не найдено</div>';
+          return;
+        }
+
+        participantsList.innerHTML = '';
+        filtered.forEach((u) => {
+          const isMe = currentUser && u.nick.toLowerCase() === currentUser.nick.toLowerCase();
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-800/70 transition text-left group';
+          row.innerHTML = `
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background-color:${escapeHtml(u.color)}">
+              ${escapeHtml(getInitials(u.nick))}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-medium text-slate-200 truncate flex items-center gap-1.5">
+                <span>@${escapeHtml(u.nick)}</span>
+                ${isMe ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300">вы</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500">Нажмите, чтобы упомянуть</div>
+            </div>
+          `;
+          row.addEventListener('click', () => {
+            insertMention('@' + u.nick);
+            closeSidebar();
+          });
+          participantsList.appendChild(row);
+        });
+      }
+
+      function renderMessages(scrollToBottom = false) {
+        if (!currentUser) return;
+
+        const q = msgSearchQuery.trim().toLowerCase();
+        const filtered = q
+          ? messages.filter(
+              (m) =>
+                m.text.toLowerCase().includes(q) ||
+                m.author.toLowerCase().includes(q)
+            )
+          : messages;
+
+        if (filtered.length === 0) {
+          messagesContainer.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+              <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-3 text-slate-500">
+                <i data-lucide="messages-square" class="w-6 h-6"></i>
+              </div>
+              <div class="text-sm font-medium text-slate-300 mb-1">
+                ${q ? 'Сообщений не найдено' : 'Пока нет сообщений'}
+              </div>
+              <div class="text-xs text-slate-500 max-w-xs">
+                ${q ? 'Попробуйте изменить поисковый запрос.' : 'Напишите первое сообщение, например: @artem-32 привет'}
+              </div>
+            </div>
+          `;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        messagesContainer.innerHTML = '';
+        filtered.forEach((msg) => {
+          const isMine = currentUser && msg.author.toLowerCase() === currentUser.nick.toLowerCase();
+          const wrapper = document.createElement('div');
+          wrapper.className = `msg-enter flex items-start gap-2.5 group ${isMine ? 'flex-row-reverse' : ''}`;
+
+          const replyHtml = msg.replyTo
+            ? `<div class="mb-1.5 px-2.5 py-1.5 rounded-lg text-[11px] border-l-2 ${
+                isMine
+                  ? 'bg-indigo-700/50 border-indigo-300 text-indigo-100'
+                  : 'bg-slate-800/80 border-indigo-400 text-slate-300'
+              }">
+                <div class="font-semibold">@${escapeHtml(msg.replyTo.author)}</div>
+                <div class="truncate opacity-85">${escapeHtml(msg.replyTo.text)}</div>
+              </div>`
+            : '';
+
+          wrapper.innerHTML = `
+            <button type="button" data-mention="@${escapeHtml(msg.author)}" title="Упомянуть @${escapeHtml(msg.author)}" class="mention-chip w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 mt-0.5 hover:opacity-90 transition" style="background-color:${escapeHtml(msg.color || '#4f46e5')}">
+              ${escapeHtml(getInitials(msg.author))}
+            </button>
+            <div class="max-w-[82%] sm:max-w-[70%] flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+              <div class="flex items-center gap-2 mb-1 px-1 ${isMine ? 'flex-row-reverse' : ''}">
+                <button type="button" data-mention="@${escapeHtml(msg.author)}" class="mention-chip text-xs font-semibold ${isMine ? 'text-indigo-300' : 'text-slate-200'} hover:underline">
+                  @${escapeHtml(msg.author)}
+                </button>
+                <span class="text-[10px] text-slate-500">${formatTime(msg.timestamp)}</span>
+              </div>
+              <div class="relative flex items-center gap-1.5 ${isMine ? 'flex-row-reverse' : ''}">
+                <div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-sm ${
+                  isMine
+                    ? 'bg-indigo-600 text-white rounded-tr-sm'
+                    : 'bg-slate-900 border border-slate-800 text-slate-100 rounded-tl-sm'
+                }">
+                  ${replyHtml}
+                  <div>${formatMessageText(msg.text)}</div>
+                </div>
+                <button type="button" data-reply-id="${escapeHtml(msg.id)}" title="Ответить" class="reply-btn opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-slate-800 transition shrink-0">
+                  <i data-lucide="reply" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+          messagesContainer.appendChild(wrapper);
+        });
+
+        if (window.lucide) lucide.createIcons();
+
+        if (scrollToBottom) {
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+      }
+
+      function insertMention(mention) {
+        const val = messageInput.value;
+        const prefix = val.length > 0 && !val.endsWith(' ') && !val.endsWith('\n') ? ' ' : '';
+        messageInput.value = val + prefix + mention + ' ';
+        messageInput.focus();
+        autoResizeTextarea();
+      }
+
+      function setReply(msg) {
+        replyTarget = { author: msg.author, text: msg.text };
+        replyAuthor.textContent = '@' + msg.author;
+        replyText.textContent = msg.text;
+        replyBanner.classList.remove('hidden');
+        messageInput.focus();
+      }
+
+      function clearReply() {
+        replyTarget = null;
+        replyBanner.classList.add('hidden');
+      }
+
+      function autoResizeTextarea() {
+        messageInput.style.height = 'auto';
+        messageInput.style.height = Math.min(messageInput.scrollHeight, 128) + 'px';
+      }
+
+      function broadcastUpdate(type, payload) {
+        if (channel) {
+          try {
+            channel.postMessage({ type, payload });
+          } catch (e) {
+            // Ignore
+          }
+        }
+      }
+
+      function enterChat(user) {
+        currentUser = user;
+        writeSessionUser(user);
+
+        // Add or update user in public users list
+        const existingIdx = users.findIndex((u) => u.nick.toLowerCase() === user.nick.toLowerCase());
+        if (existingIdx >= 0) {
+          users[existingIdx].color = user.color;
+        } else {
+          users.push(user);
+        }
+        writeStorage(STORAGE_USERS_KEY, users);
+        broadcastUpdate('USERS_UPDATED', users);
+
+        // Update UI
+        myAvatar.style.backgroundColor = user.color;
+        myAvatar.textContent = getInitials(user.nick);
+        myNickDisplay.textContent = '@' + user.nick;
+
+        authScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+
+        renderParticipants();
+        renderMessages(true);
+        messageInput.focus();
+      }
+
+      // Registration Submit
+      registerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let raw = nickInput.value.trim().replace(/^@+/, '');
+        if (!/^[a-zA-Zа-яА-ЯёЁ0-9_-]{2,24}$/.test(raw)) {
+          nickError.textContent = 'Введите от 2 до 24 символов (буквы, цифры, «-» или «_»).';
+          nickError.classList.remove('hidden');
+          nickInput.focus();
+          return;
+        }
+        nickError.classList.add('hidden');
+
+        const user = {
+          nick: raw,
+          color: selectedColor,
+          joinedAt: Date.now()
+        };
+        enterChat(user);
+        showToast('Вы вошли как @' + raw);
+      });
+
+      // Change Nickname / Logout
+      changeNickBtn.addEventListener('click', () => {
+        writeSessionUser(null);
+        currentUser = null;
+        appShell.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        nickInput.value = '';
+        nickError.classList.add('hidden');
+        nickInput.focus();
+      });
+
+      // Send Message
+      function sendMessage() {
+        if (!currentUser) return;
+        const text = messageInput.value.trim();
+        if (!text) return;
+
+        const newMsg = {
+          id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          author: currentUser.nick,
+          color: currentUser.color,
+          text,
+          timestamp: Date.now(),
+          replyTo: replyTarget ? { ...replyTarget } : null
+        };
+
+        messages.push(newMsg);
+        writeStorage(STORAGE_MESSAGES_KEY, messages);
+        broadcastUpdate('MESSAGES_UPDATED', messages);
+
+        messageInput.value = '';
+        autoResizeTextarea();
+        clearReply();
+        renderMessages(true);
+      }
+
+      messageForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendMessage();
+      });
+
+      messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      messageInput.addEventListener('input', autoResizeTextarea);
+
+      // Event Delegation inside messages container (mentions & reply buttons)
+      messagesContainer.addEventListener('click', (e) => {
+        const mentionBtn = e.target.closest('.mention-chip');
+        if (mentionBtn) {
+          const mention = mentionBtn.getAttribute('data-mention');
+          if (mention) insertMention(mention);
+          return;
+        }
+        const replyBtn = e.target.closest('.reply-btn');
+        if (replyBtn) {
+          const id = replyBtn.getAttribute('data-reply-id');
+          const target = messages.find((m) => m.id === id);
+          if (target) setReply(target);
+        }
+      });
+
+      cancelReplyBtn.addEventListener('click', clearReply);
+
+      // Search filters
+      msgSearchInput.addEventListener('input', (e) => {
+        msgSearchQuery = e.target.value;
+        renderMessages(false);
+      });
+
+      userSearchInput.addEventListener('input', (e) => {
+        userSearchQuery = e.target.value;
+        renderParticipants();
+      });
+
+      // Emoji popover toggle
+      emojiBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        emojiPopover.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!emojiPopover.contains(e.target) && e.target !== emojiBtn && !emojiBtn.contains(e.target)) {
+          emojiPopover.classList.add('hidden');
+        }
+      });
+
+      // Mobile Sidebar controls
+      function openSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarBackdrop.classList.remove('hidden');
+      }
+      function closeSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        sidebarBackdrop.classList.add('hidden');
+      }
+      openSidebarBtn.addEventListener('click', openSidebar);
+      closeSidebarBtn.addEventListener('click', closeSidebar);
+      sidebarBackdrop.addEventListener('click', closeSidebar);
+
+      // Clear Chat Modal
+      clearChatBtn.addEventListener('click', () => {
+        clearModal.classList.remove('hidden');
+      });
+      cancelClearBtn.addEventListener('click', () => {
+        clearModal.classList.add('hidden');
+      });
+      confirmClearBtn.addEventListener('click', () => {
+        messages = [];
+        writeStorage(STORAGE_MESSAGES_KEY, messages);
+        broadcastUpdate('MESSAGES_UPDATED', messages);
+        clearModal.classList.add('hidden');
+        renderMessages(false);
+        showToast('История чата очищена');
+      });
+
+      // Real-time Cross-Tab Sync (BroadcastChannel + storage event fallback)
+      if (channel) {
+        channel.onmessage = (event) => {
+          const { type, payload } = event.data || {};
+          if (type === 'MESSAGES_UPDATED' && Array.isArray(payload)) {
+            messages = payload;
+            renderMessages(true);
+          } else if (type === 'USERS_UPDATED' && Array.isArray(payload)) {
+            users = payload;
+            renderParticipants();
+          }
+        };
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_MESSAGES_KEY && e.newValue) {
+          try {
+            messages = JSON.parse(e.newValue);
+            renderMessages(true);
+          } catch (err) {}
+        }
+        if (e.key === STORAGE_USERS_KEY && e.newValue) {
+          try {
+            users = JSON.parse(e.newValue);
+            renderParticipants();
+          } catch (err) {}
+        }
+      });
+
+      // Initialize
+      renderColorPicker();
+      renderEmojiGrid();
+      if (window.lucide) lucide.createIcons();
+
+      if (currentUser && currentUser.nick) {
+        enterChat(currentUser);
+      } else {
+        nickInput.focus();
+      }
+    })();
+  </script>
+</body>
+</html>
