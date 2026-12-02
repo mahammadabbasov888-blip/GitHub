@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Red Ball — 75 Levels</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="gameApp">
+    <header>
+      <div class="logo">🔴 RED BALL</div>
+      <div class="top-info">
+        <span id="worldName">Зелёные Холмы</span>
+        <span id="levelName">Уровень 1 / 75</span>
+      </div>
+      <button id="pauseBtn">Ⅱ</button>
+    </header>
+
+    <main>
+      <div id="gameFrame">
+        <canvas id="game" width="960" height="540"></canvas>
+
+        <div id="overlay">
+          <div class="menu-card">
+            <h1 id="overlayTitle">RED BALL</h1>
+            <p id="overlayText">75 уровней. 5 миров. Одно приключение!</p>
+            <button id="playBtn">ИГРАТЬ</button>
+            <button id="levelsBtn" class="secondary">ВЫБРАТЬ УРОВЕНЬ</button>
+            <div id="levelGrid"></div>
+          </div>
+        </div>
+
+        <div id="hud">
+          <span id="coinHud">🟡 0</span>
+          <span id="livesHud">❤️ 3</span>
+          <span id="checkpointHud">Удачи!</span>
+        </div>
+      </div>
+
+      <div class="mobile-controls">
+        <div class="movement">
+          <button id="leftBtn">◀</button>
+          <button id="rightBtn">▶</button>
+        </div>
+        <button id="jumpBtn" class="jump">ПРЫЖОК</button>
+      </div>
+    </main>
+
+    <footer>
+      <span>RED BALL 75</span>
+      <span>© Fan-made browser game</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
