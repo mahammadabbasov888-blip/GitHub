@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Шахматы — Мобильная игра</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      min-height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 8px) 10px env(safe-area-inset-bottom, 10px);
+      gap: 8px;
+    }
+    #board-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      touch-action: none;
+    }
+    #chess-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .moves-strip::-webkit-scrollbar {
+      height: 4px;
+    }
+    .moves-strip::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .turn-dot {
+      animation: pulse-ring 1.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between pt-1 px-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 text-lg font-bold">
+          ♔
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight text-white">Шахматы</h1>
+          <p id="mode-subtitle" class="text-[11px] text-slate-400 leading-tight">Против ИИ · Средний</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-sound" type="button" aria-label="Звук" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 border border-slate-700/80 flex items-center justify-center text-slate-200 transition">
+          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        </button>
+        <button id="btn-settings" type="button" aria-label="Настройки и Новая игра" class="px-3 h-9 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Игра</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner -->
+    <div id="status-banner" class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-800/75 border border-slate-700/60 text-xs">
+      <div class="flex items-center gap-2">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 turn-dot"></span>
+        <span id="status-text" class="font-medium text-slate-200">Ход белых</span>
+      </div>
+      <span id="eval-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-900/80 text-slate-300">0.0</span>
+    </div>
+
+    <!-- Top Player Bar -->
+    <div id="top-player-bar" class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="top-avatar" class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-600 flex items-center justify-center text-sm font-bold text-slate-200 shrink-0">♚</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="top-name" class="text-xs font-semibold text-white truncate">ИИ (Средний)</span>
+            <span id="top-thinking" class="hidden text-[10px] text-amber-400 font-medium">думает…</span>
+          </div>
+          <div id="top-captured" class="text-xs text-slate-400 leading-none mt-0.5 h-3.5 flex items-center gap-0.5 overflow-hidden"></div>
+        </div>
+      </div>
+      <div id="top-adv" class="text-xs font-bold text-emerald-400 shrink-0"></div>
+    </div>
+
+    <!-- Chessboard Canvas -->
+    <div id="board-wrapper">
+      <canvas id="chess-canvas" tabindex="0" aria-label="Шахматная доска"></canvas>
+    </div>
+
+    <!-- Bottom Player Bar -->
+    <div id="bottom-player-bar" class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="bottom-avatar" class="w-8 h-8 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-sm font-bold text-slate-900 shrink-0">♔</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="bottom-name" class="text-xs font-semibold text-white truncate">Вы (Белые)</span>
+          </div>
+          <div id="bottom-captured" class="text-xs text-slate-400 leading-none mt-0.5 h-3.5 flex items-center gap-0.5 overflow-hidden"></div>
+        </div>
+      </div>
+      <div id="bottom-adv" class="text-xs font-bold text-emerald-400 shrink-0"></div>
+    </div>
+
+    <!-- Move History Strip -->
+    <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800">
+      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider shrink-0">Ходы</span>
+      <div id="moves-strip" class="moves-strip flex-1 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs text-slate-300 py-0.5">
+        <span class="text-slate-500 italic">Партия ещё не началась</span>
+      </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <nav class="grid grid-cols-4 gap-2 pb-1">
+      <button id="btn-undo" type="button" class="h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 transition disabled:opacity-40 disabled:pointer-events-none">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <span class="text-[10px] font-medium">Назад</span>
+      </button>
+      <button id="btn-hint" type="button" class="h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 transition disabled:opacity-40 disabled:pointer-events-none">
+        <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+        <span class="text-[10px] font-medium">Подсказка</span>
+      </button>
+      <button id="btn-flip" type="button" class="h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        <span class="text-[10px] font-medium">Повернуть</span>
+      </button>
+      <button id="btn-resign" type="button" class="h-11 rounded-xl bg-slate-800 hover:bg-rose-950/70 active:scale-95 border border-slate-700/80 hover:border-rose-700/60 flex flex-col items-center justify-center gap-0.5 text-slate-200 transition">
+        <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        <span class="text-[10px] font-medium">Сдаться</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Promotion Modal -->
+  <div id="promo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700 p-4 shadow-2xl">
+      <h2 class="text-sm font-bold text-center text-white mb-3">Превращение пешки</h2>
+      <div class="grid grid-cols-4 gap-2" id="promo-choices"></div>
+    </div>
+  </div>
+
+  <!-- Settings / New Game Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Новая партия и настройки</h2>
+        <button id="btn-close-settings" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Режим игры</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-mode="ai" class="mode-btn py-2.5 px-3 rounded-xl text-xs font-semibold border transition">Против ИИ</button>
+          <button type="button" data-mode="pvp" class="mode-btn py-2.5 px-3 rounded-xl text-xs font-semibold border transition">2 игрока</button>
+        </div>
+      </div>
+
+      <div id="difficulty-group" class="space-y-1.5">
+        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Сложность ИИ</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-diff="1" class="diff-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Лёгкий</button>
+          <button type="button" data-diff="2" class="diff-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Средний</button>
+          <button type="button" data-diff="3" class="diff-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Сложный</button>
+        </div>
+      </div>
+
+      <div id="side-group" class="space-y-1.5">
+        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ваш цвет</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-side="w" class="side-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Белые</button>
+          <button type="button" data-side="b" class="side-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Чёрные</button>
+          <button type="button" data-side="r" class="side-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Случайно</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Тема доски</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-theme="wood" class="theme-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Классика</button>
+          <button type="button" data-theme="emerald" class="theme-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Изумруд</button>
+          <button type="button" data-theme="slate" class="theme-btn py-2 px-2 rounded-xl text-xs font-semibold border transition">Ночь</button>
+        </div>
+      </div>
+
+      <button id="btn-start-game" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition shadow-lg">
+        Начать новую партию
+      </button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl text-center space-y-4">
+      <div id="gameover-icon" class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-3xl">🏆</div>
+      <div>
+        <h2 id="gameover-title" class="text-lg font-extrabold text-white">Мат!</h2>
+        <p id="gameover-desc" class="text-xs text-slate-300 mt-1">Белые одержали победу</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-review-board" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition">Посмотреть</button>
+        <button id="btn-play-again" type="button" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">Новая игра</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. AUDIO ENGINE (Web Audio API)
+      // ==========================================
+      const Sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        play(type) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          const tone = (freq, dur, gainVal, wave = 'triangle', delay = 0) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.55), now + delay + dur);
+            gain.gain.setValueAtTime(gainVal, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + dur + 0.01);
+          };
+
+          if (type === 'move') {
+            tone(240, 0.07, 0.16, 'triangle');
+          } else if (type === 'capture') {
+            tone(320, 0.09, 0.24, 'sawtooth');
+            tone(160, 0.08, 0.18, 'triangle', 0.02);
+          } else if (type === 'castle') {
+            tone(220, 0.06, 0.15, 'triangle', 0);
+            tone(280, 0.06, 0.15, 'triangle', 0.08);
+          } else if (type === 'check') {
+            tone(580, 0.14, 0.16, 'sine', 0);
+            tone(740, 0.18, 0.14, 'sine', 0.07);
+          } else if (type === 'gameover') {
+            tone(440, 0.2, 0.15, 'triangle', 0);
+            tone(554, 0.2, 0.15, 'triangle', 0.12);
+            tone(659, 0.35, 0.18, 'triangle', 0.24);
+          }
+        }
+      };
+
+      // ==========================================
+      // 2. CHESS ENGINE (Full Rules + AI)
+      // ==========================================
+      const WHITE = 'w';
+      const BLACK = 'b';
+      const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+      const UNICODE_CAPTURED = {
+        w: { p: '♙', n: '♘', b: '♗', r: '♖', q: '♕' },
+        b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' }
+      };
+
+      // Piece-square tables (from White's perspective, row 0 = rank 8)
+      const PST = {
+        p: [
+          [ 0,  0,  0,  0,  0,  0,  0,  0],
+          [50, 50, 50, 50, 50, 50, 50, 50],
+          [10, 10, 20, 30, 30, 20, 10, 10],
+          [ 5,  5, 10, 25, 25, 10,  5,  5],
+          [ 0,  0,  0, 22, 22,  0,  0,  0],
+          [ 5, -5,-10,  0,  0,-10, -5,  5],
+          [ 5, 10, 10,-20,-20, 10, 10,  5],
+          [ 0,  0,  0,  0,  0,  0,  0,  0]
+        ],
+        n: [
+          [-50,-40,-30,-30,-30,-30,-40,-50],
+          [-40,-20,  0,  0,  0,  0,-20,-40],
+          [-30,  0, 10, 15, 15, 10,  0,-30],
+          [-30,  5, 15, 20, 20, 15,  5,-30],
+          [-30,  0, 15, 20, 20, 15,  0,-30],
+          [-30,  5, 10, 15, 15, 10,  5,-30],
+          [-40,-20,  0,  5,  5,  0,-20,-40],
+          [-50,-40,-30,-30,-30,-30,-40,-50]
+        ],
+        b: [
+          [-20,-10,-10,-10,-10,-10,-10,-20],
+          [-10,  0,  0,  0,  0,  0,  0,-10],
+          [-10,  0,  5, 10, 10,  5,  0,-10],
+          [-10,  5,  5, 10, 10,  5,  5,-10],
+          [-10,  0, 10, 10, 10, 10,  0,-10],
+          [-10, 10, 10, 10, 10, 10, 10,-10],
+          [-10,  5,  0,  0,  0,  0,  5,-10],
+          [-20,-10,-10,-10,-10,-10,-10,-20]
+        ],
+        r: [
+          [ 0,  0,  0,  0,  0,  0,  0,  0],
+          [ 5, 10, 10, 10, 10, 10, 10,  5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [ 0,  0,  0,  5,  5,  0,  0,  0]
+        ],
+        q: [
+          [-20,-10,-10, -5, -5,-10,-10,-20],
+          [-10,  0,  0,  0,  0,  0,  0,-10],
+          [-10,  0,  5,  5,  5,  5,  0,-10],
+          [ -5,  0,  5,  5,  5,  5,  0, -5],
+          [  0,  0,  5,  5,  5,  5,  0, -5],
+          [-10,  5,  5,  5,  5,  5,  0,-10],
+          [-10,  0,  5,  0,  0,  0,  0,-10],
+          [-20,-10,-10, -5, -5,-10,-10,-20]
+        ],
+        k: [
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-20,-30,-30,-40,-40,-30,-30,-20],
+          [-10,-20,-20,-20,-20,-20,-20,-10],
+          [ 20, 20,  0,  0,  0,  0, 20, 20],
+          [ 20, 30, 10,  0,  0, 10, 30, 20]
+        ]
+      };
+
+      class ChessGame {
+        constructor() {
+          this.reset();
+        }
+
+        reset() {
+          const backRank = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+          this.board = Array.from({ length: 8 }, () => Array(8).fill(null));
+          for (let c = 0; c < 8; c++) {
+            this.board[0][c] = { color: BLACK, type: backRank[c] };
+            this.board[1][c] = { color: BLACK, type: 'p' };
+            this.board[6][c] = { color: WHITE, type: 'p' };
+            this.board[7][c] = { color: WHITE, type: backRank[c] };
+          }
+          this.turn = WHITE;
+          this.castling = { wK: true, wQ: true, bK: true, bQ: true };
+          this.enPassant = null; // { r, c }
+          this.halfMoveClock = 0;
+          this.fullMoveNumber = 1;
+          this.history = [];
+          this.positionCounts = new Map();
+          this.gameOver = null; // { type: 'checkmate'|'stalemate'|'draw'|'resign', winner: 'w'|'b'|null, reason: string }
+          this._recordPosition();
+        }
+
+        _posKey() {
+          let key = '';
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const p = this.board[r][c];
+              key += p ? (p.color === WHITE ? p.type.toUpperCase() : p.type) : '.';
+            }
+          }
+          key += '|' + this.turn;
+          key += '|' + (this.castling.wK ? 'K' : '') + (this.castling.wQ ? 'Q' : '') +
+                 (this.castling.bK ? 'k' : '') + (this.castling.bQ ? 'q' : '');
+          key += '|' + (this.enPassant ? `${this.enPassant.r},${this.enPassant.c}` : '-');
+          return key;
+        }
+
+        _recordPosition() {
+          const k = this._posKey();
+          this.positionCounts.set(k, (this.positionCounts.get(k) || 0) + 1);
+        }
+
+        inBounds(r, c) {
+          return r >= 0 && r < 8 && c >= 0 && c < 8;
+        }
+
+        findKing(color, board = this.board) {
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const p = board[r][c];
+              if (p && p.color === color && p.type === 'k') return { r, c };
+            }
+          }
+          return null;
+        }
+
+        isSquareAttacked(r, c, byColor, board = this.board) {
+          // Pawns
+          const pawnDir = byColor === WHITE ? 1 : -1;
+          for (const dc of [-1, 1]) {
+            const pr = r + pawnDir, pc = c + dc;
+            if (this.inBounds(pr, pc)) {
+              const p = board[pr][pc];
+              if (p && p.color === byColor && p.type === 'p') return true;
+            }
+          }
+          // Knights
+          const knightJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+          for (const [dr, dc] of knightJumps) {
+            const nr = r + dr, nc = c + dc;
+            if (this.inBounds(nr, nc)) {
+              const p = board[nr][nc];
+              if (p && p.color === byColor && p.type === 'n') return true;
+            }
+          }
+          // Kings
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const kr = r + dr, kc = c + dc;
+              if (this.inBounds(kr, kc)) {
+                const p = board[kr][kc];
+                if (p && p.color === byColor && p.type === 'k') return true;
+              }
+            }
+          }
+          // Straight (Rook / Queen)
+          const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+          for (const [dr, dc] of ortho) {
+            let nr = r + dr, nc = c + dc;
+            while (this.inBounds(nr, nc)) {
+              const p = board[nr][nc];
+              if (p) {
+                if (p.color === byColor && (p.type === 'r' || p.type === 'q')) return true;
+                break;
+              }
+              nr += dr; nc += dc;
+            }
+          }
+          // Diagonal (Bishop / Queen)
+          const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+          for (const [dr, dc] of diag) {
+            let nr = r + dr, nc = c + dc;
+            while (this.inBounds(nr, nc)) {
+              const p = board[nr][nc];
+              if (p) {
+                if (p.color === byColor && (p.type === 'b' || p.type === 'q')) return true;
+                break;
+              }
+              nr += dr; nc += dc;
+            }
+          }
+          return false;
+        }
+
+        inCheck(color = this.turn) {
+          const king = this.findKing(color);
+          if (!king) return false;
+          const opp = color === WHITE ? BLACK : WHITE;
+          return this.isSquareAttacked(king.r, king.c, opp);
+        }
+
+        pseudoMovesForSquare(r, c) {
+          const p = this.board[r][c];
+          if (!p) return [];
+          const moves = [];
+          const color = p.color;
+          const opp = color === WHITE ? BLACK : WHITE;
+
+          if (p.type === 'p') {
+            const dir = color === WHITE ? -1 : 1;
+            const startRow = color === WHITE ? 6 : 1;
+            const promoRow = color === WHITE ? 0 : 7;
+
+            // Forward 1
+            if (this.inBounds(r + dir, c) && !this.board[r + dir][c]) {
+              if (r + dir === promoRow) {
+                for (const promo of ['q', 'r', 'b', 'n']) {
+                  moves.push({ from: { r, c }, to: { r: r + dir, c }, promo });
+                }
+              } else {
+                moves.push({ from: { r, c }, to: { r: r + dir, c } });
+                // Forward 2
+                if (r === startRow && !this.board[r + 2 * dir][c]) {
+                  moves.push({ from: { r, c }, to: { r: r + 2 * dir, c }, doublePush: true });
+                }
+              }
+            }
+            // Captures
+            for (const dc of [-1, 1]) {
+              const nr = r + dir, nc = c + dc;
+              if (!this.inBounds(nr, nc)) continue;
+              const target = this.board[nr][nc];
+              if (target && target.color === opp) {
+                if (nr === promoRow) {
+                  for (const promo of ['q', 'r', 'b', 'n']) {
+                    moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: target, promo });
+                  }
+                } else {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: target });
+                }
+              } else if (this.enPassant && this.enPassant.r === nr && this.enPassant.c === nc) {
+                moves.push({
+                  from: { r, c },
+                  to: { r: nr, c: nc },
+                  enPassant: true,
+                  capture: this.board[r][nc]
+                });
+              }
+            }
+          } else if (p.type === 'n') {
+            const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+            for (const [dr, dc] of jumps) {
+              const nr = r + dr, nc = c + dc;
+              if (!this.inBounds(nr, nc)) continue;
+              const t = this.board[nr][nc];
+              if (!t || t.color === opp) {
+                moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: t || null });
+              }
+            }
+          } else if (p.type === 'b' || p.type === 'r' || p.type === 'q') {
+            const dirs = [];
+            if (p.type === 'b' || p.type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+            if (p.type === 'r' || p.type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr, nc = c + dc;
+              while (this.inBounds(nr, nc)) {
+                const t = this.board[nr][nc];
+                if (!t) {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+                } else {
+                  if (t.color === opp) {
+                    moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: t });
+                  }
+                  break;
+                }
+                nr += dr; nc += dc;
+              }
+            }
+          } else if (p.type === 'k') {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr, nc = c + dc;
+                if (!this.inBounds(nr, nc)) continue;
+                const t = this.board[nr][nc];
+                if (!t || t.color === opp) {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: t || null });
+                }
+              }
+            }
+            // Castling
+            const row = color === WHITE ? 7 : 0;
+            if (r === row && c === 4 && !this.isSquareAttacked(row, 4, opp)) {
+              const canK = color === WHITE ? this.castling.wK : this.castling.bK;
+              const canQ = color === WHITE ? this.castling.wQ : this.castling.bQ;
+              if (canK && !this.board[row][5] && !this.board[row][6] &&
+                  this.board[row][7]?.type === 'r' && this.board[row][7]?.color === color &&
+                  !this.isSquareAttacked(row, 5, opp) && !this.isSquareAttacked(row, 6, opp)) {
+                moves.push({ from: { r, c }, to: { r: row, c: 6 }, castle: 'K' });
+              }
+              if (canQ && !this.board[row][3] && !this.board[row][2] && !this.board[row][1] &&
+                  this.board[row][0]?.type === 'r' && this.board[row][0]?.color === color &&
+                  !this.isSquareAttacked(row, 3, opp) && !this.isSquareAttacked(row, 2, opp)) {
+                moves.push({ from: { r, c }, to: { r: row, c: 2 }, castle: 'Q' });
+              }
+            }
+          }
+          return moves;
+        }
+
+        legalMovesForSquare(r, c) {
+          const p = this.board[r][c];
+          if (!p || p.color !== this.turn) return [];
+          const pseudo = this.pseudoMovesForSquare(r, c);
+          return pseudo.filter(m => {
+            this._applyRaw(m);
+            const ok = !this.inCheck(p.color);
+            this._undoRaw();
+            return ok;
+          });
+        }
+
+        allLegalMoves(color = this.turn) {
+          const all = [];
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const p = this.board[r][c];
+              if (p && p.color === color) {
+                const pseudo = this.pseudoMovesForSquare(r, c);
+                for (const m of pseudo) {
+                  this._applyRaw(m);
+                  const ok = !this.inCheck(color);
+                  this._undoRaw();
+                  if (ok) all.push(m);
+                }
+              }
+            }
+          }
+          return all;
+        }
+
+        _applyRaw(m) {
+          const { from, to } = m;
+          const moving = this.board[from.r][from.c];
+          const captured = m.enPassant ? this.board[from.r][to.c] : this.board[to.r][to.c];
+
+          this.history.push({
+            move: m,
+            moving: { ...moving },
+            captured: captured ? { ...captured } : null,
+            castling: { ...this.castling },
+            enPassant: this.enPassant ? { ...this.enPassant } : null,
+            halfMoveClock: this.halfMoveClock,
+            fullMoveNumber: this.fullMoveNumber,
+            turn: this.turn,
+            posKey: this._posKey(),
+            san: null
+          });
+
+          this.board[from.r][from.c] = null;
+          if (m.enPassant) {
+            this.board[from.r][to.c] = null;
+          }
+          this.board[to.r][to.c] = m.promo ? { color: moving.color, type: m.promo } : moving;
+
+          if (m.castle === 'K') {
+            this.board[from.r][5] = this.board[from.r][7];
+            this.board[from.r][7] = null;
+          } else if (m.castle === 'Q') {
+            this.board[from.r][3] = this.board[from.r][0];
+            this.board[from.r][0] = null;
+          }
+
+          // Update castling rights
+          if (moving.type === 'k') {
+            if (moving.color === WHITE) { this.castling.wK = false; this.castling.wQ = false; }
+            else { this.castling.bK = false; this.castling.bQ = false; }
+          }
+          if (moving.type === 'r') {
+            if (from.r === 7 && from.c === 0) this.castling.wQ = false;
+            if (from.r === 7 && from.c === 7) this.castling.wK = false;
+            if (from.r === 0 && from.c === 0) this.castling.bQ = false;
+            if (from.r === 0 && from.c === 7) this.castling.bK = false;
+          }
+          if (captured && captured.type === 'r') {
+            if (to.r === 7 && to.c === 0) this.castling.wQ = false;
+            if (to.r === 7 && to.c === 7) this.castling.wK = false;
+            if (to.r === 0 && to.c === 0) this.castling.bQ = false;
+            if (to.r === 0 && to.c === 7) this.castling.bK = false;
+          }
+
+          this.enPassant = m.doublePush ? { r: (from.r + to.r) / 2, c: from.c } : null;
+          this.halfMoveClock = (moving.type === 'p' || captured) ? 0 : this.halfMoveClock + 1;
+          if (this.turn === BLACK) this.fullMoveNumber++;
+          this.turn = this.turn === WHITE ? BLACK : WHITE;
+        }
+
+        _undoRaw() {
+          const snap = this.history.pop();
+          if (!snap) return null;
+          const { move, moving, captured } = snap;
+          this.board[move.from.r][move.from.c] = moving;
+          this.board[move.to.r][move.to.c] = move.enPassant ? null : captured;
+          if (move.enPassant) {
+            this.board[move.from.r][move.to.c] = captured;
+          }
+          if (move.castle === 'K') {
+            this.board[move.from.r][7] = this.board[move.from.r][5];
+            this.board[move.from.r][5] = null;
+          } else if (move.castle === 'Q') {
+            this.board[move.from.r][0] = this.board[move.from.r][3];
+            this.board[move.from.r][3] = null;
+          }
+          this.castling = snap.castling;
+          this.enPassant = snap.enPassant;
+          this.halfMoveClock = snap.halfMoveClock;
+          this.fullMoveNumber = snap.fullMoveNumber;
+          this.turn = snap.turn;
+          return snap;
+        }
+
+        _computeSAN(m, preLegalMoves) {
+          if (m.castle === 'K') return 'O-O';
+          if (m.castle === 'Q') return 'O-O-O';
+          const files = 'abcdefgh';
+          const ranks = '87654321';
+          const pieceLetters = { p: '', n: 'К', b: 'С', r: 'Л', q: 'Ф', k: 'Кр' };
+          const p = this.board[m.from.r][m.from.c];
+          const isCap = !!(m.capture || m.enPassant);
+          let san = pieceLetters[p.type];
+
+          if (p.type !== 'p') {
+            const sameType = preLegalMoves.filter(other => {
+              if (other.to.r !== m.to.r || other.to.c !== m.to.c) return false;
+              if (other.from.r === m.from.r && other.from.c === m.from.c) return false;
+              const op = this.board[other.from.r][other.from.c];
+              return op && op.type === p.type;
+            });
+            if (sameType.length > 0) {
+              const sameFile = sameType.some(o => o.from.c === m.from.c);
+              const sameRank = sameType.some(o => o.from.r === m.from.r);
+              if (!sameFile) san += files[m.from.c];
+              else if (!sameRank) san += ranks[m.from.r];
+              else san += files[m.from.c] + ranks[m.from.r];
+            }
+          } else if (isCap) {
+            san += files[m.from.c];
+          }
+
+          if (isCap) san += 'x';
+          san += files[m.to.c] + ranks[m.to.r];
+          if (m.promo) san += '=' + pieceLetters[m.promo];
+          return san;
+        }
+
+        makeMove(m) {
+          const preLegal = this.allLegalMoves(this.turn);
+          let san = this._computeSAN(m, preLegal);
+          this._applyRaw(m);
+          const entry = this.history[this.history.length - 1];
+
+          this._recordPosition();
+          const oppMoves = this.allLegalMoves(this.turn);
+          const check = this.inCheck(this.turn);
+
+          if (oppMoves.length === 0) {
+            if (check) {
+              san += '#';
+              const winner = this.turn === WHITE ? BLACK : WHITE;
+              this.gameOver = {
+                type: 'checkmate',
+                winner,
+                reason: winner === WHITE ? 'Белые поставили мат' : 'Чёрные поставили мат'
+              };
+            } else {
+              this.gameOver = { type: 'stalemate', winner: null, reason: 'Пат — нет доступных ходов' };
+            }
+          } else {
+            if (check) san += '+';
+            const k = this._posKey();
+            if ((this.positionCounts.get(k) || 0) >= 3) {
+              this.gameOver = { type: 'draw', winner: null, reason: 'Ничья: троекратное повторение' };
+            } else if (this.halfMoveClock >= 100) {
+              this.gameOver = { type: 'draw', winner: null, reason: 'Ничья: правило 50 ходов' };
+            } else if (this._isInsufficientMaterial()) {
+              this.gameOver = { type: 'draw', winner: null, reason: 'Ничья: недостаточно фигур' };
+            }
+          }
+
+          entry.san = san;
+          return entry;
+        }
+
+        undoMove() {
+          if (this.history.length === 0) return false;
+          const k = this._posKey();
+          const cnt = this.positionCounts.get(k) || 0;
+          if (cnt <= 1) this.positionCounts.delete(k);
+          else this.positionCounts.set(k, cnt - 1);
+          this._undoRaw();
+          this.gameOver = null;
+          return true;
+        }
+
+        _isInsufficientMaterial() {
+          const pieces = { w: [], b: [] };
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const p = this.board[r][c];
+              if (p && p.type !== 'k') pieces[p.color].push({ type: p.type, sq: (r + c) % 2 });
+            }
+          }
+          const w = pieces.w, b = pieces.b;
+          if (w.length === 0 && b.length === 0) return true;
+          if (w.length === 1 && b.length === 0 && (w[0].type === 'n' || w[0].type === 'b')) return true;
+          if (b.length === 1 && w.length === 0 && (b[0].type === 'n' || b[0].type === 'b')) return true;
+          if (w.length === 1 && b.length === 1 && w[0].type === 'b' && b[0].type === 'b' && w[0].sq === b[0].sq) return true;
+          return false;
+        }
+
+        evaluate() {
+          let score = 0;
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const p = this.board[r][c];
+              if (!p) continue;
+              const pstRow = p.color === WHITE ? r : 7 - r;
+              const val = PIECE_VALUES[p.type] + PST[p.type][pstRow][c];
+              score += p.color === WHITE ? val : -val;
+            }
+          }
+          return score;
+        }
+
+        getCapturedPieces() {
+          const cap = { w: [], b: [] };
+          for (const h of this.history) {
+            if (h.captured) {
+              // captured color is h.captured.color; collected by the opposite side
+              const collector = h.captured.color === WHITE ? BLACK : WHITE;
+              cap[collector].push(h.captured);
+            }
+          }
+          const order = { q: 5, r: 4, b: 3, n: 2, p: 1 };
+          cap.w.sort((a, b) => order[b.type] - order[a.type]);
+          cap.b.sort((a, b) => order[b.type] - order[a.type]);
+          return cap;
+        }
+
+        _orderMoves(moves) {
+          return moves.sort((a, b) => {
+            let sa = 0, sb = 0;
+            if (a.capture) sa += 10 * PIECE_VALUES[a.capture.type];
+            if (b.capture) sb += 10 * PIECE_VALUES[b.capture.type];
+            if (a.promo) sa += PIECE_VALUES[a.promo];
+            if (b.promo) sb += PIECE_VALUES[b.promo];
+            return sb - sa;
+          });
+        }
+
+        _minimax(depth, alpha, beta, maximizing) {
+          if (depth === 0) return this.evaluate();
+          const color = maximizing ? WHITE : BLACK;
+          const moves = this._orderMoves(this.allLegalMoves(color));
+
+          if (moves.length === 0) {
+            if (this.inCheck(color)) {
+              return maximizing ? -100000 - depth : 100000 + depth;
+            }
+            return 0;
+          }
+
+          if (maximizing) {
+            let maxEval = -Infinity;
+            for (const m of moves) {
+              this._applyRaw(m);
+              const ev = this._minimax(depth - 1, alpha, beta, false);
+              this._undoRaw();
+              if (ev > maxEval) maxEval = ev;
+              if (ev > alpha) alpha = ev;
+              if (beta <= alpha) break;
+            }
+            return maxEval;
+          } else {
+            let minEval = Infinity;
+            for (const m of moves) {
+              this._applyRaw(m);
+              const ev = this._minimax(depth - 1, alpha, beta, true);
+              this._undoRaw();
+              if (ev < minEval) minEval = ev;
+              if (ev < beta) beta = ev;
+              if (beta <= alpha) break;
+            }
+            return minEval;
+          }
+        }
+
+        findBestMove(depth = 2, addNoise = false) {
+          const maximizing = this.turn === WHITE;
+          const moves = this._orderMoves(this.allLegalMoves(this.turn));
+          if (moves.length === 0) return null;
+
+          let bestScore = maximizing ? -Infinity : Infinity;
+          let candidates = [];
+
+          for (const m of moves) {
+            this._applyRaw(m);
+            let ev = this._minimax(depth - 1, -Infinity, Infinity, !maximizing);
+            this._undoRaw();
+            if (addNoise) ev += (Math.random() - 0.5) * 45;
+
+            if (maximizing) {
+              if (ev > bestScore) { bestScore = ev; candidates = [m]; }
+              else if (ev === bestScore) candidates.push(m);
+            } else {
+              if (ev < bestScore) { bestScore = ev; candidates = [m]; }
+              else if (ev === bestScore) candidates.push(m);
+            }
+          }
+          return candidates[Math.floor(Math.random() * candidates.length)];
+        }
+      }
+
+      // ==========================================
+      // 3. VECTOR CHESS PIECE RENDERER (Canvas)
+      // ==========================================
+      function drawPiece(ctx, type, color, cx, cy, size) {
+        const s = size * 0.44;
+        const isWhite = color === WHITE;
+        const fill = isWhite ? '#fdfcf7' : '#1e293b';
+        const stroke = isWhite ? '#1e293b' : '#e2e8f0';
+        const detail = isWhite ? '#334155' : '#94a3b8';
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(s / 22, s / 22);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 1.7;
+
+        // Soft drop shadow
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 2;
+
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+
+        if (type === 'p') {
+          ctx.beginPath();
+          ctx.arc(0, -8, 5.2, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-4, -3);
+          ctx.quadraticCurveTo(-5, 5, -9, 12);
+          ctx.lineTo(9, 12);
+          ctx.quadraticCurveTo(5, 5, 4, -3);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          ctx.beginPath();
+          ctx.roundRect(-11, 12, 22, 4, 2);
+          ctx.fill(); ctx.stroke();
+        } else if (type === 'r') {
+          // Base
+          ctx.beginPath();
+          ctx.roundRect(-12, 11, 24, 5, 2);
+          ctx.fill(); ctx.stroke();
+          // Tower body
+          ctx.beginPath();
+          ctx.moveTo(-9, 11);
+          ctx.lineTo(-7.5, -5);
+          ctx.lineTo(7.5, -5);
+          ctx.lineTo(9, 11);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Battlements
+          ctx.beginPath();
+          ctx.moveTo(-10.5, -5);
+          ctx.lineTo(-10.5, -13);
+          ctx.lineTo(-6, -13);
+          ctx.lineTo(-6, -9.5);
+          ctx.lineTo(-2.2, -9.5);
+          ctx.lineTo(-2.2, -13);
+          ctx.lineTo(2.2, -13);
+          ctx.lineTo(2.2, -9.5);
+          ctx.lineTo(6, -9.5);
+          ctx.lineTo(6, -13);
+          ctx.lineTo(10.5, -13);
+          ctx.lineTo(10.5, -5);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (type === 'n') {
+          ctx.beginPath();
+          ctx.roundRect(-12, 11, 24, 5, 2);
+          ctx.fill(); ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-8, 11);
+          ctx.quadraticCurveTo(-9, 0, -4, -6);
+          ctx.lineTo(-6, -13);
+          ctx.lineTo(-1, -10);
+          ctx.quadraticCurveTo(8, -11, 11, -2);
+          ctx.quadraticCurveTo(9, 2, 4, 1);
+          ctx.quadraticCurveTo(1, 0, 1, 3);
+          ctx.quadraticCurveTo(6, 6, 8, 11);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          ctx.shadowColor = 'transparent';
+          ctx.fillStyle = detail;
+          ctx.beginPath();
+          ctx.arc(3.5, -5.5, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === 'b') {
+          ctx.beginPath();
+          ctx.roundRect(-12, 11, 24, 5, 2);
+          ctx.fill(); ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-8, 11);
+          ctx.quadraticCurveTo(-10, 1, 0, -10);
+          ctx.quadraticCurveTo(10, 1, 8, 11);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, -13, 2.6, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = detail;
+          ctx.beginPath();
+          ctx.moveTo(-3, -2);
+          ctx.lineTo(3, 4);
+          ctx.moveTo(3, -2);
+          ctx.lineTo(-3, 4);
+          ctx.stroke();
+        } else if (type === 'q') {
+          ctx.beginPath();
+          ctx.roundRect(-12, 11, 24, 5, 2);
+          ctx.fill(); ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-9, 11);
+          ctx.lineTo(-13, -7);
+          ctx.lineTo(-5, 1);
+          ctx.lineTo(0, -11);
+          ctx.lineTo(5, 1);
+          ctx.lineTo(13, -7);
+          ctx.lineTo(9, 11);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          for (const [px, py] of [[-13, -8.5], [0, -12.5], [13, -8.5]]) {
+            ctx.beginPath();
+            ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          }
+        } else if (type === 'k') {
+          ctx.beginPath();
+          ctx.roundRect(-12, 11, 24, 5, 2);
+          ctx.fill(); ctx.stroke();
+
+          ctx.shadowColor = 'transparent';
+          if (!isWhite) {
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(0, -16);
+            ctx.lineTo(0, -7);
+            ctx.moveTo(-4, -12.5);
+            ctx.lineTo(4, -12.5);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(0, -16);
+          ctx.lineTo(0, -7);
+          ctx.moveTo(-4, -12.5);
+          ctx.lineTo(4, -12.5);
+          ctx.stroke();
+
+          ctx.lineWidth = 1.7;
+          ctx.shadowColor = 'rgba(0,0,0,0.35)';
+          ctx.beginPath();
+          ctx.moveTo(-9, 11);
+          ctx.quadraticCurveTo(-13, 0, -8, -5);
+          ctx.quadraticCurveTo(-4, -8, 0, -4);
+          ctx.quadraticCurveTo(4, -8, 8, -5);
+          ctx.quadraticCurveTo(13, 0, 9, 11);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 4. UI & INTERACTION CONTROLLER
+      // ==========================================
+      const THEMES = {
+        wood:    { light: '#f0d9b5', dark: '#b58863', coordLight: '#b58863', coordDark: '#f0d9b5' },
+        emerald: { light: '#eeeed2', dark: '#769656', coordLight: '#769656', coordDark: '#eeeed2' },
+        slate:   { light: '#cbd5e1', dark: '#475569', coordLight: '#475569', coordDark: '#cbd5e1' }
+      };
+
+      const state = {
+        game: new ChessGame(),
+        mode: 'ai',        // 'ai' | 'pvp'
+        difficulty: 2,     // 1 | 2 | 3
+        playerSide: WHITE, // WHITE | BLACK (for AI mode)
+        sidePref: 'w',     // 'w' | 'b' | 'r'
+        theme: 'wood',
+        flipped: false,
+        selected: null,    // { r, c }
+        legalForSel: [],
+        hintMove: null,
+        pendingPromo: null, // { from, to }
+        aiThinking: false,
+        dragging: null,    // { r, c, x, y, piece }
+        anim: null,        // { piece, fromR, fromC, toR, toC, startTime, duration }
+        cursor: { r: 6, c: 4 },
+        rafId: null
+      };
+
+      const canvas = document.getElementById('chess-canvas');
+      const ctx = canvas.getContext('2d');
+      const boardWrapper = document.getElementById('board-wrapper');
+
+      let boardPx = 360;
+      let sqPx = 45;
+
+      function resizeCanvas() {
+        const rect = boardWrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        boardPx = Math.floor(rect.width);
+        sqPx = boardPx / 8;
+        canvas.width = Math.floor(boardPx * dpr);
+        canvas.height = Math.floor(boardPx * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderBoard();
+      }
+
+      function toDisplay(r, c) {
+        return state.flipped ? { r: 7 - r, c: 7 - c } : { r, c };
+      }
+
+      function toBoard(px, py) {
+        const dc = Math.floor(px / sqPx);
+        const dr = Math.floor(py / sqPx);
+        if (dc < 0 || dc > 7 || dr < 0 || dr > 7) return null;
+        return state.flipped ? { r: 7 - dr, c: 7 - dc } : { r: dr, c: dc };
+      }
+
+      function renderBoard(now = performance.now()) {
+        const th = THEMES[state.theme];
+        const game = state.game;
+        const lastEntry = game.history[game.history.length - 1];
+        const checkKing = game.inCheck(game.turn) ? game.findKing(game.turn) : null;
+
+        ctx.clearRect(0, 0, boardPx, boardPx);
+
+        // 1. Squares
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const d = toDisplay(r, c);
+            const isLight = (r + c) % 2 === 0;
+            ctx.fillStyle = isLight ? th.light : th.dark;
+            ctx.fillRect(d.c * sqPx, d.r * sqPx, sqPx + 0.5, sqPx + 0.5);
+
+            // Last move highlight
+            if (lastEntry && ((lastEntry.move.from.r === r && lastEntry.move.from.c === c) ||
+                              (lastEntry.move.to.r === r && lastEntry.move.to.c === c))) {
+              ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+              ctx.fillRect(d.c * sqPx, d.r * sqPx, sqPx, sqPx);
+            }
+
+            // Hint highlight
+            if (state.hintMove && ((state.hintMove.from.r === r && state.hintMove.from.c === c) ||
+                                   (state.hintMove.to.r === r && state.hintMove.to.c === c))) {
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+              ctx.fillRect(d.c * sqPx, d.r * sqPx, sqPx, sqPx);
+            }
+
+            // Selected square
+            if (state.selected && state.selected.r === r && state.selected.c === c) {
+              ctx.fillStyle = 'rgba(245, 158, 11, 0.52)';
+              ctx.fillRect(d.c * sqPx, d.r * sqPx, sqPx, sqPx);
+            }
+
+            // Check glow
+            if (checkKing && checkKing.r === r && checkKing.c === c) {
+              const grad = ctx.createRadialGradient(
+                (d.c + 0.5) * sqPx, (d.r + 0.5) * sqPx, sqPx * 0.1,
+                (d.c + 0.5) * sqPx, (d.r + 0.5) * sqPx, sqPx * 0.55
+              );
+              grad.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
+              grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+              ctx.fillStyle = grad;
+              ctx.fillRect(d.c * sqPx, d.r * sqPx, sqPx, sqPx);
+            }
+          }
+        }
+
+        // 2. Coordinates
+        const files = 'abcdefgh';
+        const ranks = '87654321';
+        ctx.font = `600 ${Math.max(9, Math.round(sqPx * 0.21))}px Inter, sans-serif`;
+        for (let i = 0; i < 8; i++) {
+          const r = state.flipped ? 7 - i : i;
+          const c = state.flipped ? 7 - i : i;
+          const isLightRank = (r + (state.flipped ? 7 : 0)) % 2 === 0;
+          ctx.fillStyle = isLightRank ? th.coordLight : th.coordDark;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(ranks[r], 3, i * sqPx + 2);
+
+          const isLightFile = ((state.flipped ? 0 : 7) + c) % 2 === 0;
+          ctx.fillStyle = isLightFile ? th.coordLight : th.coordDark;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(files[c], (i + 1) * sqPx - 3, boardPx - 2);
+        }
+
+        // 3. Legal move indicators
+        for (const m of state.legalForSel) {
+          const d = toDisplay(m.to.r, m.to.c);
+          const cx = (d.c + 0.5) * sqPx;
+          const cy = (d.r + 0.5) * sqPx;
+          if (m.capture || m.enPassant) {
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.lineWidth = Math.max(3, sqPx * 0.08);
+            ctx.beginPath();
+            ctx.arc(cx, cy, sqPx * 0.41, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, sqPx * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 4. Pieces (skip dragged or currently animated destination)
+        let animProgress = 1;
+        if (state.anim) {
+          animProgress = Math.min(1, (now - state.anim.startTime) / state.anim.duration);
+        }
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = game.board[r][c];
+            if (!p) continue;
+            if (state.dragging && state.dragging.r === r && state.dragging.c === c) continue;
+            if (state.anim && animProgress < 1 && state.anim.toR === r && state.anim.toC === c) continue;
+            const d = toDisplay(r, c);
+            drawPiece(ctx, p.type, p.color, (d.c + 0.5) * sqPx, (d.r + 0.5) * sqPx, sqPx);
+          }
+        }
+
+        // 5. Animated piece
+        if (state.anim && animProgress < 1) {
+          const ease = 1 - Math.pow(1 - animProgress, 3);
+          const dFrom = toDisplay(state.anim.fromR, state.anim.fromC);
+          const dTo = toDisplay(state.anim.toR, state.anim.toC);
+          const cx = (dFrom.c + (dTo.c - dFrom.c) * ease + 0.5) * sqPx;
+          const cy = (dFrom.r + (dTo.r - dFrom.r) * ease + 0.5) * sqPx;
+          drawPiece(ctx, state.anim.piece.type, state.anim.piece.color, cx, cy, sqPx);
+          state.rafId = requestAnimationFrame(renderBoard);
+        } else if (state.anim) {
+          state.anim = null;
+        }
+
+        // 6. Dragged piece
+        if (state.dragging) {
+          drawPiece(ctx, state.dragging.piece.type, state.dragging.piece.color, state.dragging.x, state.dragging.y, sqPx * 1.12);
+        }
+      }
+
+      function startAnimation(piece, fromR, fromC, toR, toC) {
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.anim = { piece, fromR, fromC, toR, toC, startTime: performance.now(), duration: 150 };
+        state.rafId = requestAnimationFrame(renderBoard);
+      }
+
+      function updateUI() {
+        const game = state.game;
+        const cap = game.getCapturedPieces();
+
+        // Determine top/bottom colors
+        const bottomColor = state.flipped ? BLACK : WHITE;
+        const topColor = state.flipped ? WHITE : BLACK;
+
+        const diffNames = { 1: 'Лёгкий', 2: 'Средний', 3: 'Сложный' };
+        document.getElementById('mode-subtitle').textContent =
+          state.mode === 'ai' ? `Против ИИ · ${diffNames[state.difficulty]}` : 'Локальная игра · 2 игрока';
+
+        const labelFor = (color) => {
+          if (state.mode === 'pvp') return color === WHITE ? 'Игрок 1 (Белые)' : 'Игрок 2 (Чёрные)';
+          if (color === state.playerSide) return color === WHITE ? 'Вы (Белые)' : 'Вы (Чёрные)';
+          return `ИИ (${diffNames[state.difficulty]})`;
+        };
+
+        document.getElementById('top-name').textContent = labelFor(topColor);
+        document.getElementById('bottom-name').textContent = labelFor(bottomColor);
+        document.getElementById('top-avatar').textContent = topColor === WHITE ? '♔' : '♚';
+        document.getElementById('bottom-avatar').textContent = bottomColor === WHITE ? '♔' : '♚';
+        document.getElementById('top-avatar').className = topColor === WHITE
+          ? 'w-8 h-8 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-sm font-bold text-slate-900 shrink-0'
+          : 'w-8 h-8 rounded-lg bg-slate-900 border border-slate-600 flex items-center justify-center text-sm font-bold text-slate-200 shrink-0';
+        document.getElementById('bottom-avatar').className = bottomColor === WHITE
+          ? 'w-8 h-8 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-sm font-bold text-slate-900 shrink-0'
+          : 'w-8 h-8 rounded-lg bg-slate-900 border border-slate-600 flex items-center justify-center text-sm font-bold text-slate-200 shrink-0';
+
+        document.getElementById('top-thinking').classList.toggle('hidden', !(state.aiThinking && state.mode === 'ai' && topColor !== state.playerSide));
+
+        // Captured & advantage
+        const mat = (list) => list.reduce((s, p) => s + PIECE_VALUES[p.type] / 100, 0);
+        const topMat = Math.round(mat(cap[topColor]));
+        const botMat = Math.round(mat(cap[bottomColor]));
+        document.getElementById('top-captured').textContent = cap[topColor].map(p => UNICODE_CAPTURED[p.color][p.type]).join('');
+        document.getElementById('bottom-captured').textContent = cap[bottomColor].map(p => UNICODE_CAPTURED[p.color][p.type]).join('');
+        document.getElementById('top-adv').textContent = topMat > botMat ? `+${topMat - botMat}` : '';
+        document.getElementById('bottom-adv').textContent = botMat > topMat ? `+${botMat - topMat}` : '';
+
+        // Status banner
+        const dot = document.getElementById('status-dot');
+        const txt = document.getElementById('status-text');
+        if (game.gameOver) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          txt.textContent = game.gameOver.reason;
+        } else {
+          const isCheck = game.inCheck(game.turn);
+          dot.className = `w-2 h-2 rounded-full turn-dot ${isCheck ? 'bg-rose-500' : (game.turn === WHITE ? 'bg-slate-100' : 'bg-emerald-400')}`;
+          txt.textContent = (game.turn === WHITE ? 'Ход белых' : 'Ход чёрных') + (isCheck ? ' · Шах!' : '');
+        }
+
+        // Eval badge
+        const ev = (game.evaluate() / 100).toFixed(1);
+        document.getElementById('eval-badge').textContent = ev > 0 ? `+${ev}` : ev;
+
+        // Moves strip
+        const strip = document.getElementById('moves-strip');
+        if (game.history.length === 0) {
+          strip.innerHTML = '<span class="text-slate-500 italic">Сделайте первый ход</span>';
+        } else {
+          let html = '';
+          for (let i = 0; i < game.history.length; i += 2) {
+            const num = Math.floor(i / 2) + 1;
+            const wSan = game.history[i].san;
+            const bSan = game.history[i + 1]?.san || '';
+            html += `<span class="px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-200"><span class="text-slate-500 mr-1">${num}.</span>${wSan}${bSan ? ' ' + bSan : ''}</span>`;
+          }
+          strip.innerHTML = html;
+          strip.scrollLeft = strip.scrollWidth;
+        }
+
+        // Controls
+        document.getElementById('btn-undo').disabled = game.history.length === 0 || state.aiThinking;
+        document.getElementById('btn-hint').disabled = !!game.gameOver || state.aiThinking;
+        document.getElementById('btn-resign').disabled = !!game.gameOver || state.aiThinking;
+      }
+
+      function executeMove(move, animate = true) {
+        const piece = state.game.board[move.from.r][move.from.c];
+        const entry = state.game.makeMove(move);
+        state.selected = null;
+        state.legalForSel = [];
+        state.hintMove = null;
+
+        if (state.game.gameOver) Sound.play('gameover');
+        else if (state.game.inCheck(state.game.turn)) Sound.play('check');
+        else if (move.castle) Sound.play('castle');
+        else if (move.capture || move.enPassant) Sound.play('capture');
+        else Sound.play('move');
+
+        if (animate && piece) {
+          startAnimation(entry.moving, move.from.r, move.from.c, move.to.r, move.to.c);
+        } else {
+          renderBoard();
+        }
+        updateUI();
+
+        if (state.game.gameOver) {
+          showGameOverModal();
+        } else if (state.mode === 'ai' && state.game.turn !== state.playerSide) {
+          triggerAI();
+        }
+      }
+
+      function triggerAI() {
+        state.aiThinking = true;
+        updateUI();
+        setTimeout(() => {
+          if (state.game.gameOver) {
+            state.aiThinking = false;
+            updateUI();
+            return;
+          }
+          const addNoise = state.difficulty === 1;
+          const best = state.game.findBestMove(state.difficulty, addNoise);
+          state.aiThinking = false;
+          if (best) executeMove(best, true);
+          else updateUI();
+        }, 260);
+      }
+
+      function openPromoModal(from, to) {
+        state.pendingPromo = { from, to };
+        const choices = document.getElementById('promo-choices');
+        const color = state.game.turn;
+        const icons = color === WHITE
+          ? { q: '♕', r: '♖', b: '♗', n: '♘' }
+          : { q: '♛', r: '♜', b: '♝', n: '♞' };
+        const names = { q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь' };
+        choices.innerHTML = '';
+        for (const t of ['q', 'r', 'b', 'n']) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-3 rounded-xl bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400 flex flex-col items-center gap-1 transition';
+          btn.innerHTML = `<span class="text-3xl leading-none">${icons[t]}</span><span class="text-[10px] text-slate-300 font-medium">${names[t]}</span>`;
+          btn.addEventListener('click', () => {
+            document.getElementById('promo-modal').classList.add('hidden');
+            document.getElementById('promo-modal').classList.remove('flex');
+            const move = state.legalForSel.find(m => m.to.r === to.r && m.to.c === to.c && m.promo === t);
+            state.pendingPromo = null;
+            if (move) executeMove(move, true);
+          });
+          choices.appendChild(btn);
+        }
+        document.getElementById('promo-modal').classList.remove('hidden');
+        document.getElementById('promo-modal').classList.add('flex');
+      }
+
+      function handleSquareInteraction(sq, animate = true) {
+        if (!sq || state.game.gameOver || state.aiThinking || state.pendingPromo) return;
+        if (state.mode === 'ai' && state.game.turn !== state.playerSide) return;
+
+        // Check if clicking a legal destination
+        const matchingMoves = state.legalForSel.filter(m => m.to.r === sq.r && m.to.c === sq.c);
+        if (matchingMoves.length > 0) {
+          if (matchingMoves.some(m => m.promo)) {
+            openPromoModal(state.selected, sq);
+          } else {
+            executeMove(matchingMoves[0], animate);
+          }
+          return;
+        }
+
+        // Select own piece
+        const p = state.game.board[sq.r][sq.c];
+        if (p && p.color === state.game.turn) {
+          if (state.selected && state.selected.r === sq.r && state.selected.c === sq.c) {
+            state.selected = null;
+            state.legalForSel = [];
+          } else {
+            state.selected = sq;
+            state.legalForSel = state.game.legalMovesForSquare(sq.r, sq.c);
+          }
+        } else {
+          state.selected = null;
+          state.legalForSel = [];
+        }
+        renderBoard();
+      }
+
+      // Pointer (touch + mouse) drag & tap
+      let pointerDownPos = null;
+      canvas.addEventListener('pointerdown', (e) => {
+        Sound.init();
+        if (state.game.gameOver || state.aiThinking || state.pendingPromo) return;
+        if (state.mode === 'ai' && state.game.turn !== state.playerSide) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const sq = toBoard(x, y);
+        if (!sq) return;
+
+        pointerDownPos = { x, y, sq };
+        const p = state.game.board[sq.r][sq.c];
+        if (p && p.color === state.game.turn) {
+          canvas.setPointerCapture(e.pointerId);
+          state.selected = sq;
+          state.legalForSel = state.game.legalMovesForSquare(sq.r, sq.c);
+          state.dragging = { r: sq.r, c: sq.c, x, y, piece: p, moved: false };
+          renderBoard();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (Math.hypot(x - pointerDownPos.x, y - pointerDownPos.y) > 6) {
+          state.dragging.moved = true;
+        }
+        state.dragging.x = x;
+        state.dragging.y = y;
+        renderBoard();
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const dropSq = toBoard(x, y);
+
+        if (state.dragging) {
+          const wasMoved = state.dragging.moved;
+          const originSq = { r: state.dragging.r, c: state.dragging.c };
+          state.dragging = null;
+
+          if (wasMoved && dropSq && (dropSq.r !== originSq.r || dropSq.c !== originSq.c)) {
+            const matching = state.legalForSel.filter(m => m.to.r === dropSq.r && m.to.c === dropSq.c);
+            if (matching.length > 0) {
+              if (matching.some(m => m.promo)) openPromoModal(originSq, dropSq);
+              else executeMove(matching[0], false);
+              return;
+            }
+          }
+          renderBoard();
+          return;
+        }
+
+        if (dropSq) {
+          handleSquareInteraction(dropSq, true);
+        }
+      });
+
+      // Keyboard support
+      canvas.addEventListener('keydown', (e) => {
+        const step = state.flipped ? -1 : 1;
+        if (e.key === 'ArrowUp') { state.cursor.r = (state.cursor.r - step + 8) % 8; e.preventDefault(); }
+        else if (e.key === 'ArrowDown') { state.cursor.r = (state.cursor.r + step + 8) % 8; e.preventDefault(); }
+        else if (e.key === 'ArrowLeft') { state.cursor.c = (state.cursor.c - step + 8) % 8; e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { state.cursor.c = (state.cursor.c + step + 8) % 8; e.preventDefault(); }
+        else if (e.key === 'Enter' || e.key === ' ') {
+          handleSquareInteraction({ ...state.cursor }, true);
+          e.preventDefault();
+        }
+      });
+
+      function showGameOverModal() {
+        const go = state.game.gameOver;
+        if (!go) return;
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('gameover-title');
+        const desc = document.getElementById('gameover-desc');
+        const icon = document.getElementById('gameover-icon');
+
+        if (go.type === 'checkmate') {
+          icon.textContent = '🏆';
+          title.textContent = 'Мат!';
+        } else if (go.type === 'resign') {
+          icon.textContent = '🏳️';
+          title.textContent = 'Партия завершена';
+        } else {
+          icon.textContent = '🤝';
+          title.textContent = 'Ничья';
+        }
+        desc.textContent = go.reason;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function startNewGame() {
+        state.game.reset();
+        state.selected = null;
+        state.legalForSel = [];
+        state.hintMove = null;
+        state.aiThinking = false;
+        state.pendingPromo = null;
+
+        if (state.mode === 'ai') {
+          state.playerSide = state.sidePref === 'r' ? (Math.random() < 0.5 ? WHITE : BLACK) : state.sidePref;
+          state.flipped = state.playerSide === BLACK;
+        } else {
+          state.flipped = false;
+        }
+
+        renderBoard();
+        updateUI();
+
+        if (state.mode === 'ai' && state.playerSide === BLACK) {
+          triggerAI();
+        }
+      }
+
+      // Buttons
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        Sound.muted = !Sound.muted;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', Sound.muted);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', !Sound.muted);
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (state.aiThinking || state.game.history.length === 0) return;
+        state.game.undoMove();
+        if (state.mode === 'ai' && state.game.turn !== state.playerSide && state.game.history.length > 0) {
+          state.game.undoMove();
+        }
+        state.selected = null;
+        state.legalForSel = [];
+        state.hintMove = null;
+        renderBoard();
+        updateUI();
+      });
+
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        if (state.game.gameOver || state.aiThinking) return;
+        const best = state.game.findBestMove(2, false);
+        if (best) {
+          state.hintMove = best;
+          renderBoard();
+        }
+      });
+
+      document.getElementById('btn-flip').addEventListener('click', () => {
+        state.flipped = !state.flipped;
+        renderBoard();
+        updateUI();
+      });
+
+      document.getElementById('btn-resign').addEventListener('click', () => {
+        if (state.game.gameOver || state.aiThinking) return;
+        const winner = state.game.turn === WHITE ? BLACK : WHITE;
+        state.game.gameOver = {
+          type: 'resign',
+          winner,
+          reason: state.game.turn === WHITE ? 'Белые сдались · Победа чёрных' : 'Чёрные сдались · Победа белых'
+        };
+        Sound.play('gameover');
+        updateUI();
+        showGameOverModal();
+      });
+
+      // Settings Modal Logic
+      let draftMode = state.mode;
+      let draftDiff = state.difficulty;
+      let draftSide = state.sidePref;
+      let draftTheme = state.theme;
+
+      function syncSettingsButtons() {
+        const activeCls = 'bg-amber-500 text-slate-950 border-amber-400';
+        const idleCls = 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.className = `mode-btn py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${b.dataset.mode === draftMode ? activeCls : idleCls}`;
+        });
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          b.className = `diff-btn py-2 px-2 rounded-xl text-xs font-semibold border transition ${Number(b.dataset.diff) === draftDiff ? activeCls : idleCls}`;
+        });
+        document.querySelectorAll('.side-btn').forEach(b => {
+          b.className = `side-btn py-2 px-2 rounded-xl text-xs font-semibold border transition ${b.dataset.side === draftSide ? activeCls : idleCls}`;
+        });
+        document.querySelectorAll('.theme-btn').forEach(b => {
+          b.className = `theme-btn py-2 px-2 rounded-xl text-xs font-semibold border transition ${b.dataset.theme === draftTheme ? activeCls : idleCls}`;
+        });
+
+        document.getElementById('difficulty-group').classList.toggle('hidden', draftMode !== 'ai');
+        document.getElementById('side-group').classList.toggle('hidden', draftMode !== 'ai');
+      }
+
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        draftMode = state.mode;
+        draftDiff = state.difficulty;
+        draftSide = state.sidePref;
+        draftTheme = state.theme;
+        syncSettingsButtons();
+        document.getElementById('settings-modal').classList.remove('hidden');
+        document.getElementById('settings-modal').classList.add('flex');
+      });
+
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        document.getElementById('settings-modal').classList.add('hidden');
+        document.getElementById('settings-modal').classList.remove('flex');
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => { draftMode = b.dataset.mode; syncSettingsButtons(); }));
+      document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => { draftDiff = Number(b.dataset.diff); syncSettingsButtons(); }));
+      document.querySelectorAll('.side-btn').forEach(b => b.addEventListener('click', () => { draftSide = b.dataset.side; syncSettingsButtons(); }));
+      document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => { draftTheme = b.dataset.theme; syncSettingsButtons(); }));
+
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        state.mode = draftMode;
+        state.difficulty = draftDiff;
+        state.sidePref = draftSide;
+        state.theme = draftTheme;
+        document.getElementById('settings-modal').classList.add('hidden');
+        document.getElementById('settings-modal').classList.remove('flex');
+        startNewGame();
+      });
+
+      document.getElementById('btn-review-board').addEventListener('click', () => {
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('gameover-modal').classList.remove('flex');
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('gameover-modal').classList.remove('flex');
+        startNewGame();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        resizeCanvas();
+        updateUI();
+      };
+    })();
+  </script>
+</body>
+</html>
