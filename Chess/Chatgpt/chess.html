@@ -8,415 +8,164 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
 <style>
-* {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-}
-
-body {
-    margin: 0;
-    background: #111318;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-.app {
-    max-width: 500px;
-    margin: auto;
-    padding: 18px 13px;
-}
-
-header {
-    text-align: center;
-    margin-bottom: 20px;
-}
-
-header h1 {
-    font-size: 32px;
-    letter-spacing: 3px;
-    margin: 5px;
-}
-
-header p {
-    color: #9297a3;
-}
-
-.settings {
-    background: #20232c;
-    border-radius: 13px;
-    padding: 14px;
-    margin-bottom: 15px;
-}
-
-label {
-    display: block;
-    color: #b8bdc9;
-    font-size: 13px;
-    margin-bottom: 6px;
-}
-
-select {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 12px;
-    border: 0;
-    border-radius: 8px;
-    background: #343a47;
-    color: white;
-    font-size: 15px;
-}
-
-.player {
-    background: #20232c;
-    padding: 12px;
-    border-radius: 10px;
-    margin: 9px 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.player.active {
-    border: 1px solid #76b879;
-}
-
-.player small {
-    color: #9297a3;
-}
-
-#status {
-    text-align: center;
-    min-height: 23px;
-    margin: 15px 0;
-    color: #a4d9a7;
-}
-
-.board {
-    width: 100%;
-    aspect-ratio: 1;
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    border: 4px solid #292d36;
-    border-radius: 5px;
-    overflow: hidden;
-    touch-action: manipulation;
-}
-
-.square {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 1;
-    font-size: clamp(30px, 9vw, 52px);
-    cursor: pointer;
-    user-select: none;
-}
-
-.light { background: #eeeed2; }
-.dark { background: #769656; }
-
-.square.selected {
-    background: #f6f669;
-}
-
-.square.last {
-    background: #cdd26a;
-}
-
-.piece {
-    line-height: 1;
-    z-index: 2;
-}
-
-.white-piece {
-    color: white;
-    text-shadow: 1px 2px 2px #444;
-}
-
-.black-piece {
-    color: #171717;
-}
-
-.square.possible::after {
-    content: "";
-    position: absolute;
-    width: 25%;
-    height: 25%;
-    background: #24432988;
-    border-radius: 50%;
-}
-
-.square.capture::after {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    border: 5px solid #24432988;
-    border-radius: 50%;
-}
-
-.coordinate {
-    position: absolute;
-    right: 3px;
-    bottom: 2px;
-    font-size: 10px;
-    color: #333;
-}
-
-.controls {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
-    margin-top: 17px;
-}
-
-button {
-    padding: 13px 5px;
-    border: 0;
-    border-radius: 9px;
-    background: #303642;
-    color: white;
-    font-weight: bold;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-button.primary {
-    background: #769656;
-}
-
-button:disabled {
-    opacity: .4;
-}
-
-.moves-box {
-    background: #20232c;
-    border-radius: 12px;
-    padding: 15px;
-    margin-top: 18px;
-}
-
-.moves-box h3 {
-    margin-top: 0;
-}
-
-#moves {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    max-height: 130px;
-    overflow: auto;
-    color: #c5c9d2;
-    font-size: 14px;
-}
-
-.footer {
-    color: #777f8d;
-    text-align: center;
-    font-size: 12px;
-    margin-top: 20px;
-}
-
-.modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    background: #000b;
-    justify-content: center;
-    align-items: center;
-}
-
-.modal-content {
-    background: #252a34;
-    padding: 22px;
-    border-radius: 15px;
-    text-align: center;
-}
-
-.promotion {
-    font-size: 35px;
-    margin: 5px;
-    padding: 8px;
-}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#111318;color:white;font-family:Arial,sans-serif}
+.app{max-width:500px;margin:auto;padding:18px 13px}
+header{text-align:center;margin-bottom:20px}
+h1{font-size:32px;letter-spacing:3px;margin:5px}
+header p{color:#9297a3}
+.settings,.player,.moves-box{background:#20232c;border-radius:12px;padding:14px;margin:12px 0}
+label{display:block;color:#aaa;margin-bottom:7px;font-size:13px}
+select{width:100%;padding:12px;background:#343a47;color:white;border:0;border-radius:8px;margin-bottom:12px;font-size:15px}
+.player{display:flex;justify-content:space-between;align-items:center}
+.player small{color:#9297a3}
+.player.active{border:1px solid #76b879}
+#status{text-align:center;margin:17px 0;color:#a4d9a7;min-height:22px}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:4px solid #292d36;border-radius:5px;overflow:hidden}
+.square{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:clamp(30px,9vw,52px);user-select:none;cursor:pointer}
+.light{background:#eeeed2}
+.dark{background:#769656}
+.selected{background:#f6f669!important}
+.last{background:#cdd26a}
+.white-piece{color:white;text-shadow:1px 2px 2px #444}
+.black-piece{color:#171717}
+.square.possible:after{content:"";position:absolute;width:25%;height:25%;background:#24432988;border-radius:50%}
+.square.capture:after{content:"";position:absolute;inset:3px;border:5px solid #24432988;border-radius:50%}
+.coordinate{position:absolute;right:3px;bottom:2px;font-size:10px;color:#333}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:17px}
+button{padding:13px 5px;border:0;border-radius:9px;background:#303642;color:white;font-weight:bold;font-size:13px}
+.primary{background:#769656}
+button:disabled{opacity:.4}
+#moves{display:flex;flex-wrap:wrap;gap:12px;max-height:130px;overflow:auto;color:#c5c9d2;font-size:14px}
+.modal{display:none;position:fixed;inset:0;background:#000b;justify-content:center;align-items:center;z-index:10}
+.modal-content{background:#252a34;padding:22px;border-radius:15px;text-align:center}
+.promotion{font-size:35px;margin:5px}
 </style>
 </head>
 
 <body>
-
 <div class="app">
 
 <header>
-    <h1>♟ CHESS AI</h1>
-    <p>Play against Computer</p>
+<h1>♟ CHESS AI</h1>
+<p>Play against Computer</p>
 </header>
 
 <div class="settings">
+<label>Твоя сторона</label>
+<select id="side">
+<option value="w">Белые</option>
+<option value="b">Чёрные</option>
+</select>
 
-    <label>Твоя сторона</label>
-    <select id="side">
-        <option value="w">Белые</option>
-        <option value="b">Чёрные</option>
-    </select>
+<label>Сложность бота</label>
+<select id="difficulty">
+<option value="1">Лёгкая</option>
+<option value="2" selected>Средняя</option>
+<option value="3">Сложная</option>
+</select>
 
-    <label>Сложность компьютера</label>
-    <select id="difficulty">
-        <option value="1">Лёгкая</option>
-        <option value="2" selected>Средняя</option>
-        <option value="3">Сложная</option>
-    </select>
-
-    <button class="primary" style="width:100%"
-        onclick="newGame()">Начать новую игру</button>
+<button class="primary" style="width:100%" onclick="newGame()">Новая игра</button>
 </div>
 
 <div class="player" id="blackPlayer">
-    <div>
-        <b>🤖 Компьютер / Чёрные</b><br>
-        <small>Black</small>
-    </div>
-    <span>♚</span>
+<div><b>🤖 Компьютер / Чёрные</b><br><small>Black</small></div>
+<span>♚</span>
 </div>
 
-<div id="status">Твой ход!</div>
+<div id="status">Загружаем игру...</div>
 
 <div class="board" id="board"></div>
 
-<div class="player active" id="whitePlayer">
-    <div>
-        <b>👤 Игрок / Белые</b><br>
-        <small>White</small>
-    </div>
-    <span>♔</span>
+<div class="player" id="whitePlayer">
+<div><b>👤 Игрок / Белые</b><br><small>White</small></div>
+<span>♔</span>
 </div>
 
 <div class="controls">
-    <button onclick="undoMove()">↶ Отменить</button>
-    <button class="primary" onclick="newGame()">Новая игра</button>
-    <button onclick="flipBoard()">⇅ Доска</button>
+<button onclick="undoMove()">↶ Назад</button>
+<button class="primary" onclick="newGame()">Рестарт</button>
+<button onclick="flipBoard()">⇅ Доска</button>
 </div>
 
 <div class="moves-box">
-    <h3>История ходов</h3>
-    <div id="moves">Пока нет ходов</div>
+<h3>История ходов</h3>
+<div id="moves">Пока нет ходов</div>
 </div>
-
-<div class="footer">
-    Chess AI • Mobile Edition
-</div>
-
 </div>
 
 <div class="modal" id="promotionModal">
-    <div class="modal-content">
-        <h3>Выбери фигуру</h3>
-        <div id="promotionChoices"></div>
-    </div>
+<div class="modal-content">
+<h3>Выбери фигуру</h3>
+<div id="promotionChoices"></div>
+</div>
 </div>
 
 <script>
-
-const game = new Chess();
-
 const board = document.getElementById("board");
 const statusText = document.getElementById("status");
 
-const pieces = {
-    w: {
-        k:"♔", q:"♕", r:"♖",
-        b:"♗", n:"♘", p:"♙"
-    },
-    b: {
-        k:"♚", q:"♛", r:"♜",
-        b:"♝", n:"♞", p:"♟"
-    }
+if (typeof Chess === "undefined") {
+    statusText.textContent = "Ошибка загрузки шахматной библиотеки. Проверь интернет.";
+    throw new Error("Chess.js not loaded");
+}
+
+const game = new Chess();
+
+const glyph = {
+ w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+ b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
 };
 
-const values = {
-    p:100,
-    n:320,
-    b:330,
-    r:500,
-    q:900,
-    k:20000
-};
+const values = {p:100,n:320,b:330,r:500,q:900,k:20000};
 
 let selected = null;
 let possibleMoves = [];
-let flipped = false;
-let lastMove = null;
-let botThinking = false;
 let botColor = "b";
-let pendingPromotion = null;
+let flipped = false;
+let botThinking = false;
+let lastMove = null;
 let gameToken = 0;
 
 function renderBoard() {
-
     board.innerHTML = "";
 
-    const files = flipped
-        ? "hgfedcba"
-        : "abcdefgh";
+    const files = flipped ? "hgfedcba" : "abcdefgh";
+    const ranks = flipped ? "12345678" : "87654321";
 
-    const ranks = flipped
-        ? "12345678"
-        : "87654321";
-
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-
-            const name = files[c] + ranks[r];
-
+    for(let r=0;r<8;r++) {
+        for(let c=0;c<8;c++) {
+            const name = files[c]+ranks[r];
             const square = document.createElement("div");
 
-            square.className = "square " +
-                ((r+c)%2 === 0 ? "light" : "dark");
+            square.className = "square "+((r+c)%2===0?"light":"dark");
 
-            if (selected === name)
-                square.classList.add("selected");
+            if(selected===name) square.classList.add("selected");
 
-            if (lastMove &&
-                (lastMove.from === name ||
-                 lastMove.to === name))
+            if(lastMove && (lastMove.from===name || lastMove.to===name))
                 square.classList.add("last");
 
             const piece = game.get(name);
 
-            if (piece) {
-
+            if(piece) {
                 const span = document.createElement("span");
-
-                span.className = "piece " +
-                    (piece.color === "w"
-                        ? "white-piece"
-                        : "black-piece");
-
-                span.textContent =
-                    pieces[piece.color][piece.type];
-
+                span.className = piece.color==="w"?"white-piece":"black-piece";
+                span.textContent = glyph[piece.color][piece.type];
                 square.appendChild(span);
             }
 
-            const move = possibleMoves.find(
-                m => m.to === name
-            );
+            if(possibleMoves.some(m=>m.to===name)) {
+                square.classList.add(piece?"capture":"possible");
+            }
 
-            if (move)
-                square.classList.add(
-                    piece ? "capture" : "possible"
-                );
-
-            if (c === 0) {
-                const coord = document.createElement("span");
-                coord.className = "coordinate";
-                coord.textContent = ranks[r];
+            if(c===0) {
+                const coord=document.createElement("span");
+                coord.className="coordinate";
+                coord.textContent=ranks[r];
                 square.appendChild(coord);
             }
 
-            square.addEventListener("click", () => {
-                clickSquare(name);
-            });
-
+            square.onclick=()=>clickSquare(name);
             board.appendChild(square);
         }
     }
@@ -425,64 +174,43 @@ function renderBoard() {
 }
 
 function clickSquare(name) {
+    if(game.game_over() || botThinking || game.turn()===botColor) return;
 
-    if (game.game_over() || botThinking ||
-        game.turn() === botColor) return;
+    if(selected) {
+        const moves=possibleMoves.filter(m=>m.to===name);
 
-    const piece = game.get(name);
-
-    if (selected) {
-
-        const moves = possibleMoves.filter(
-            m => m.to === name
-        );
-
-        if (moves.length) {
-
-            if (moves.some(m => m.flags.includes("p"))) {
+        if(moves.length) {
+            if(moves.some(m=>m.flags.includes("p"))) {
                 showPromotion(name);
                 return;
             }
 
-            makeMove(selected, name);
+            if(makeMove(selected,name)) scheduleBot();
             return;
         }
     }
 
-    if (piece && piece.color === game.turn()) {
+    const piece=game.get(name);
 
-        selected = name;
-
-        possibleMoves = game.moves({
-            square: name,
-            verbose: true
-        });
-
+    if(piece && piece.color===game.turn()) {
+        selected=name;
+        possibleMoves=game.moves({square:name,verbose:true});
     } else {
-        selected = null;
-        possibleMoves = [];
+        selected=null;
+        possibleMoves=[];
     }
 
     renderBoard();
 }
 
-function makeMove(from, to, promotion="q") {
+function makeMove(from,to,promotion="q") {
+    const move=game.move({from,to,promotion});
 
-    const move = game.move({
-        from,
-        to,
-        promotion
-    });
+    if(!move) return false;
 
-    if (!move) return false;
-
-    lastMove = {
-        from: move.from,
-        to: move.to
-    };
-
-    selected = null;
-    possibleMoves = [];
+    lastMove={from:move.from,to:move.to};
+    selected=null;
+    possibleMoves=[];
 
     renderBoard();
     renderMoves();
@@ -490,364 +218,233 @@ function makeMove(from, to, promotion="q") {
     return true;
 }
 
-// Оценка позиции для компьютера
+// Оценка позиции с точки зрения бота
+function evaluatePosition() {
+    let score=0;
+    const pieces=game.board();
 
-function evaluate() {
+    for(let row of pieces) {
+        for(let piece of row) {
+            if(!piece) continue;
 
-    const boardState = game.board();
+            const value=values[piece.type];
 
-    let score = 0;
-
-    for (let row of boardState) {
-        for (let piece of row) {
-
-            if (!piece) continue;
-
-            let value = values[piece.type];
-
-            score += piece.color === "w"
-                ? value : -value;
+            score += piece.color===botColor ? value : -value;
         }
+    }
+
+    if(game.in_check()) {
+        score += game.turn()===botColor ? -35 : 35;
     }
 
     return score;
 }
 
-// Минимакс с альфа-бета отсечением
+// Бот выбирает только легальные ходы
+function chooseBotMove() {
+    const moves=game.moves({verbose:true});
+    if(!moves.length) return null;
 
-function minimax(depth, alpha, beta) {
+    const level=Number(document.getElementById("difficulty").value);
 
-    if (depth === 0 || game.game_over()) {
-        return evaluate();
-    }
+    let scored=[];
 
-    const moves = game.moves({verbose:true});
-
-    if (game.turn() === "w") {
-
-        let best = -Infinity;
-
-        for (const m of moves) {
-
-            game.move({
-                from:m.from,
-                to:m.to,
-                promotion:m.promotion || "q"
-            });
-
-            const score = minimax(
-                depth-1, alpha, beta
-            );
-
-            game.undo();
-
-            best = Math.max(best, score);
-            alpha = Math.max(alpha, score);
-
-            if (beta <= alpha) break;
-        }
-
-        return best;
-
-    } else {
-
-        let best = Infinity;
-
-        for (const m of moves) {
-
-            game.move({
-                from:m.from,
-                to:m.to,
-                promotion:m.promotion || "q"
-            });
-
-            const score = minimax(
-                depth-1, alpha, beta
-            );
-
-            game.undo();
-
-            best = Math.min(best, score);
-            beta = Math.min(beta, score);
-
-            if (beta <= alpha) break;
-        }
-
-        return best;
-    }
-}
-
-function getBestMove() {
-
-    const depth = Number(
-        document.getElementById("difficulty").value
-    );
-
-    const moves = game.moves({verbose:true});
-
-    if (!moves.length) return null;
-
-    let bestScore = botColor === "w"
-        ? -Infinity : Infinity;
-
-    let bestMoves = [];
-
-    for (const m of moves) {
-
+    for(const move of moves) {
         game.move({
-            from:m.from,
-            to:m.to,
-            promotion:m.promotion || "q"
+            from:move.from,
+            to:move.to,
+            promotion:move.promotion||"q"
         });
 
-        const score = minimax(
-            depth-1, -Infinity, Infinity
-        );
+        let score=evaluatePosition();
+
+        // Предпочтение взятию фигур
+        if(move.captured) {
+            score += (values[move.captured]||0)*0.7;
+        }
+
+        // Предпочтение шаху
+        if(game.in_check()) score+=30;
+
+        // Небольшая случайность для разнообразия
+        score += Math.random()*(level===1?180:level===2?60:12);
 
         game.undo();
 
-        const better = botColor === "w"
-            ? score > bestScore
-            : score < bestScore;
-
-        if (better) {
-            bestScore = score;
-            bestMoves = [m];
-        } else if (score === bestScore) {
-            bestMoves.push(m);
-        }
+        scored.push({move,score});
     }
 
-    return bestMoves[
-        Math.floor(Math.random()*bestMoves.length)
-    ];
+    scored.sort((a,b)=>b.score-a.score);
+
+    // На лёгком уровне иногда выбирает не лучший ход
+    if(level===1 && Math.random()<0.35) {
+        return scored[Math.floor(Math.random()*Math.min(5,scored.length))].move;
+    }
+
+    if(level===2 && Math.random()<0.12) {
+        return scored[Math.floor(Math.random()*Math.min(3,scored.length))].move;
+    }
+
+    return scored[0].move;
 }
 
-// Ход компьютера
+// Автоматический ответ компьютера
+function scheduleBot() {
+    if(game.game_over() || game.turn()!==botColor || botThinking) return;
 
-function botMove() {
+    botThinking=true;
+    const token=gameToken;
 
-    if (game.game_over() ||
-        game.turn() !== botColor ||
-        botThinking) return;
+    renderBoard();
+    statusText.textContent="🤖 Компьютер думает...";
 
-    botThinking = true;
-    const token = gameToken;
-
-    statusText.textContent = "🤖 Компьютер думает...";
-
-    renderPlayers();
-
-    setTimeout(() => {
-
-        if (token !== gameToken || game.game_over()) {
-            botThinking = false;
+    setTimeout(()=>{
+        if(token!==gameToken || game.game_over()) {
+            botThinking=false;
             renderBoard();
             return;
         }
 
-        const move = getBestMove();
+        try {
+            const move=chooseBotMove();
 
-        if (move) {
-            makeMove(
-                move.from,
-                move.to,
-                move.promotion || "q"
-            );
+            if(move) {
+                const success=makeMove(
+                    move.from,
+                    move.to,
+                    move.promotion||"q"
+                );
+
+                if(!success) statusText.textContent="Не удалось сделать ход.";
+            }
+        } catch(error) {
+            console.error(error);
+            statusText.textContent="Ошибка хода компьютера.";
         }
 
-        botThinking = false;
-
+        botThinking=false;
         renderBoard();
-        renderMoves();
-
-    }, 250);
+    },350);
 }
 
 function showPromotion(to) {
+    const modal=document.getElementById("promotionModal");
+    const choices=document.getElementById("promotionChoices");
 
-    const modal = document.getElementById("promotionModal");
-    const choices = document.getElementById("promotionChoices");
+    choices.innerHTML="";
 
-    choices.innerHTML = "";
+    ["q","r","b","n"].forEach(type=>{
+        const button=document.createElement("button");
+        button.className="promotion";
+        button.textContent=glyph[game.turn()][type];
 
-    const color = game.turn();
+        button.onclick=()=>{
+            modal.style.display="none";
 
-    ["q","r","b","n"].forEach(type => {
-
-        const button = document.createElement("button");
-
-        button.className = "promotion";
-        button.textContent = pieces[color][type];
-
-        button.onclick = () => {
-
-            modal.style.display = "none";
-
-            makeMove(selected, to, type);
-            botMove();
+            if(makeMove(selected,to,type)) scheduleBot();
         };
 
         choices.appendChild(button);
     });
 
-    modal.style.display = "flex";
+    modal.style.display="flex";
 }
 
 function updateStatus() {
+    const white=document.getElementById("whitePlayer");
+    const black=document.getElementById("blackPlayer");
 
-    if (game.in_checkmate()) {
-        statusText.textContent =
-            "♛ Мат! " +
-            (game.turn() === botColor
-                ? "Ты победил!"
-                : "Компьютер победил!");
+    white.classList.toggle("active",game.turn()==="w"&&!game.game_over());
+    black.classList.toggle("active",game.turn()==="b"&&!game.game_over());
+
+    if(game.in_checkmate()) {
+        statusText.textContent=game.turn()===botColor
+            ?"Мат! Ты победил!"
+            :"Мат! Компьютер победил!";
+    } else if(game.in_stalemate() || game.in_draw()) {
+        statusText.textContent="Ничья!";
+    } else if(botThinking) {
+        statusText.textContent="🤖 Компьютер думает...";
+    } else if(game.in_check()) {
+        statusText.textContent="Шах! "+(game.turn()===botColor?"Ход компьютера":"Твой ход");
+    } else {
+        statusText.textContent=game.turn()===botColor?"Ход компьютера":"Твой ход!";
     }
 
-    else if (game.in_stalemate() ||
-             game.in_draw()) {
-        statusText.textContent = "Ничья!";
-    }
+    const userSide=document.getElementById("side").value;
 
-    else if (botThinking) {
-        statusText.textContent = "🤖 Компьютер думает...";
-    }
+    white.querySelector("b").textContent=
+        userSide==="w"?"👤 Ты / Белые":"🤖 Бот / Белые";
 
-    else if (game.in_check()) {
-        statusText.textContent =
-            "Шах! " +
-            (game.turn() === botColor
-                ? "Компьютер должен ответить"
-                : "Твой ход — шах!");
-    }
-
-    else {
-        statusText.textContent =
-            game.turn() === botColor
-                ? "Ход компьютера"
-                : "Твой ход!";
-    }
-
-    renderPlayers();
-}
-
-function renderPlayers() {
-
-    const white = document.getElementById("whitePlayer");
-    const black = document.getElementById("blackPlayer");
-
-    white.classList.toggle(
-        "active",
-        game.turn() === "w" && !game.game_over()
-    );
-
-    black.classList.toggle(
-        "active",
-        game.turn() === "b" && !game.game_over()
-    );
-
-    const side = document.getElementById("side").value;
-
-    white.querySelector("b").textContent =
-        side === "w" ? "👤 Ты / Белые" : "🤖 Бот / Белые";
-
-    black.querySelector("b").textContent =
-        side === "b" ? "👤 Ты / Чёрные" : "🤖 Бот / Чёрные";
+    black.querySelector("b").textContent=
+        userSide==="b"?"👤 Ты / Чёрные":"🤖 Бот / Чёрные";
 }
 
 function renderMoves() {
+    const history=game.history();
+    const container=document.getElementById("moves");
 
-    const history = game.history();
+    container.innerHTML="";
 
-    const container = document.getElementById("moves");
-
-    if (!history.length) {
-        container.textContent = "Пока нет ходов";
+    if(!history.length) {
+        container.textContent="Пока нет ходов";
         return;
     }
 
-    container.innerHTML = "";
-
-    for (let i = 0; i < history.length; i += 2) {
-
-        const item = document.createElement("span");
-
-        item.textContent =
-            (Math.floor(i/2)+1) + ". " +
-            history[i] + " " +
-            (history[i+1] || "");
-
-        container.appendChild(item);
+    for(let i=0;i<history.length;i+=2) {
+        const span=document.createElement("span");
+        span.textContent=(Math.floor(i/2)+1)+". "+history[i]+" "+(history[i+1]||"");
+        container.appendChild(span);
     }
 }
 
 function undoMove() {
+    if(botThinking || !game.history().length) return;
 
-    if (botThinking) return;
+    game.undo();
 
-    if (game.history().length) {
-
+    // Если сейчас ход бота, отменяем также последний ход человека
+    if(game.turn()===botColor && game.history().length) {
         game.undo();
-
-        // Если последний ход был твой, отменяем
-        // также предыдущий ход бота.
-        if (game.history().length &&
-            game.turn() === botColor) {
-            game.undo();
-        }
     }
 
-    lastMove = null;
-    selected = null;
-    possibleMoves = [];
+    lastMove=null;
+    selected=null;
+    possibleMoves=[];
 
     renderBoard();
     renderMoves();
 }
 
 function newGame() {
-
     gameToken++;
+    botThinking=false;
 
     game.reset();
 
-    selected = null;
-    possibleMoves = [];
-    lastMove = null;
-    botThinking = false;
+    selected=null;
+    possibleMoves=[];
+    lastMove=null;
 
-    pendingPromotion = null;
+    botColor=document.getElementById("side").value==="w"?"b":"w";
 
-    botColor =
-        document.getElementById("side").value === "w"
-            ? "b" : "w";
-
-    document.getElementById("promotionModal").style.display = "none";
+    document.getElementById("promotionModal").style.display="none";
 
     renderBoard();
     renderMoves();
 
-    if (botColor === "w") {
-        botMove();
-    }
+    // Если пользователь выбрал чёрные, бот ходит первым
+    if(botColor==="w") scheduleBot();
 }
 
 function flipBoard() {
-
-    flipped = !flipped;
+    flipped=!flipped;
     renderBoard();
 }
 
-// Начало игры
+document.getElementById("side").addEventListener("change",newGame);
 
-document.getElementById("side").addEventListener(
-    "change", newGame
-);
-
-renderBoard();
-renderMoves();
-
+newGame();
 </script>
-
 </body>
 </html>
