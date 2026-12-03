@@ -9,6 +9,8 @@
 html,body{height:100%;background:#0d0d14;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 #menu{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px;background:linear-gradient(#1b1b2f,#0d0d14);touch-action:pan-y}
 #menu h1{text-align:center;font-size:44px;color:#ff3b3b;text-shadow:0 0 18px #ff3b3b;margin:10px 0 24px;letter-spacing:4px}
+#unlockAll{display:block;margin:0 auto 22px;padding:12px 24px;border:none;border-radius:8px;background:#43a047;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+#unlockAll:hover{filter:brightness(1.15)}
 .world{max-width:840px;margin:0 auto 22px;background:rgba(255,255,255,.05);border-radius:12px;padding:14px 16px}
 .world h2{font-size:18px;margin-bottom:10px}
 .world h2 span{opacity:.6;font-size:14px;font-weight:normal;margin-left:10px}
@@ -38,6 +40,7 @@ canvas{width:960px;height:544px;display:block;border-radius:8px}
 
 <div id="menu">
   <h1>RED BALL</h1>
+  <button id="unlockAll">Открыть все уровни</button>
   <div id="levels"></div>
 </div>
 
@@ -48,6 +51,7 @@ canvas{width:960px;height:544px;display:block;border-radius:8px}
       <h2 id="winTitle"></h2>
       <p id="winText"></p>
       <button class="btn" id="nextBtn">Далее ▶</button>
+      <button class="btn" id="retryBtn">Заново</button>
       <button class="btn alt" id="toMenu">В меню</button>
     </div>
   </div>
@@ -60,7 +64,7 @@ canvas{width:960px;height:544px;display:block;border-radius:8px}
 
 <script>
 const $ = id => document.getElementById(id);
-const CW = 960, CH = 544, TS = 32, ROWS = 17, HB = 11, MAXV = 6.2;
+const CW = 960, CH = 544, TS = 32, ROWS = 17, HB = 11, MAXV = 6.2, BALL_R = 13;
 const canvas = $('c'), ctx = canvas.getContext('2d');
 const dark = document.createElement('canvas');
 dark.width = CW; dark.height = CH;
@@ -146,16 +150,53 @@ function genLevel(idx) {
   }
 
   for (let x = c; x < W; x++) ground(x, g);
+
+  // Арена босса (последние 22 колонки делаем ровными)
+  let boss = null;
+  if (L === 14) {
+    const x0 = W - 22;
+    for (let x = x0; x < W; x++) {
+      for (let r = 0; r < ROWS; r++) T[r][x] = 0;
+      ground(x, g);
+    }
+    for (let i = coins.length - 1; i >= 0; i--) if (coins[i].x >= x0 * TS) coins.splice(i, 1);
+    for (let i = saws.length - 1; i >= 0; i--) if (saws[i].x1 >= x0 * TS) saws.splice(i, 1);
+    boss = {
+      x: (W - 20) * TS, y: g * TS - 64, s: 64, dir: -1, sp: 1.2, hp: 3, flash: 0, alive: true,
+      minX: (W - 20) * TS, maxX: (W - 12) * TS
+    };
+  }
+
+  // Чёрные квадраты (со 2 уровня), бомбы на 46–60
+  const enemies = [];
+  if (idx >= 1) {
+    const count = (wi === 3 ? 3 : 2) + Math.floor(L / 4);
+    for (let k = 0; k < count; k++) {
+      const c0 = 8 + Math.floor(R() * (W - 40));
+      let fr = -1;
+      for (let rr = 1; rr < ROWS; rr++) {
+        if (T[rr][c0] === 1 && T[rr - 1][c0] === 0) { fr = rr; break; }
+      }
+      if (fr < 0 || T[fr][c0 + 1] !== 1) continue;
+      enemies.push({
+        x: c0 * TS + 3, y: fr * TS - 26, s: 26, fr,
+        dir: R() < 0.5 ? -1 : 1, sp: 0.6 + L * 0.03,
+        bomb: wi === 3, fuse: 0, alive: true
+      });
+    }
+  }
+
   const goalC = W - 6, goalR = g - 1;
   put(goalC, goalR, 5);
 
   for (let i = 0; i < 45; i++) decor.push({ x: R() * (W * TS), y: R(), s: R() });
 
-  return { W, T, saws, coins, decor, startR, goalC, goalR, wi, got: 0 };
+  return { W, T, saws, coins, decor, startR, goalC, goalR, wi, got: 0, enemies, boss };
 }
 
 /* ---------- Состояние игры ---------- */
-let lv = null, ball = null, cam = 0, curIdx = 0, maxIdx = 0, deaths = 0;
+let lv = null, ball = null, cam = 0, curIdx = 0, maxIdx = 0, deaths = 0, lives = 3;
+let blasts = [];
 let state = 'menu', jumpBuf = 0, coyote = 0, jumpWas = false;
 const keys = {}, touch = { l: false, r: false, j: false };
 
@@ -167,6 +208,7 @@ function startLevel(idx) {
   curIdx = idx;
   lv = genLevel(idx);
   ball = { x: 2 * TS + TS / 2, y: lv.startR * TS - 40, vx: 0, vy: 0, ang: 0, onG: false };
+  blasts = [];
   jumpBuf = 0; coyote = 0; jumpWas = false; cam = 0;
   state = 'play';
   $('win').classList.add('hidden');
@@ -219,7 +261,47 @@ function sawHit() {
   return false;
 }
 
-function die() { deaths++; startLevel(curIdx); }
+function touchRect(x, y, s) {
+  const cx = Math.max(x, Math.min(ball.x, x + s));
+  const cy = Math.max(y, Math.min(ball.y, y + s));
+  const dx = ball.x - cx, dy = ball.y - cy;
+  return dx * dx + dy * dy < BALL_R * BALL_R;
+}
+
+// Перемещение чёрного квадрата с проверкой пола и стены
+function stepEnemy(e, dir, sp) {
+  const nx = e.x + dir * sp;
+  const edge = dir > 0 ? nx + e.s - 1 : nx;
+  const col = Math.floor(edge / TS);
+  if (col < 0 || col >= lv.W) return false;
+  if (solidAt(col, e.fr) && !solidAt(col, e.fr - 1)) { e.x = nx; return true; }
+  return false;
+}
+
+// Взрыв бомбы: возвращает урон в зависимости от расстояния
+function explode(e) {
+  e.alive = false;
+  const cx = e.x + e.s / 2, cy = e.y + e.s / 2;
+  blasts.push({ x: cx, y: cy, t: 0 });
+  const d = Math.hypot(ball.x - cx, ball.y - cy);
+  return d <= 70 ? 3 : d <= 140 ? 2 : d <= 210 ? 1 : 0;
+}
+
+function hurt(n) {
+  lives -= n;
+  if (lives <= 0) { lives = 0; gameOver(); return; }
+  deaths++;
+  startLevel(curIdx);
+}
+
+function gameOver() {
+  state = 'over';
+  $('winTitle').textContent = 'Игра окончена';
+  $('winText').textContent = 'Жизни закончились. Попробуй ещё раз!';
+  $('nextBtn').classList.add('hidden');
+  $('retryBtn').classList.remove('hidden');
+  $('win').classList.remove('hidden');
+}
 
 function win() {
   state = 'won';
@@ -229,6 +311,7 @@ function win() {
   $('winText').textContent = last ? 'Вы прошли все 75 уровней Red Ball!'
                                   : `Монеты: ${lv.got} из ${lv.coins.length}`;
   $('nextBtn').classList.toggle('hidden', last);
+  $('retryBtn').classList.add('hidden');
   $('win').classList.remove('hidden');
 }
 
@@ -269,8 +352,65 @@ function update() {
   ball.ang += ball.vx / 13;
 
   for (const s of lv.saws) s.t += s.sp;
+  for (const b of blasts) b.t++;
+  blasts = blasts.filter(b => b.t < 25);
 
-  if (boxTouches(2) || sawHit() || ball.y > ROWS * TS + 40) { die(); return; }
+  let pend = 0;
+
+  // Движение чёрных квадратов и бомб
+  for (const e of lv.enemies) {
+    if (!e.alive) continue;
+    if (!e.bomb) {
+      if (!stepEnemy(e, e.dir, e.sp)) e.dir = -e.dir;
+    } else if (e.fuse > 0) {
+      e.fuse--;
+      stepEnemy(e, ball.x > e.x + e.s / 2 ? 1 : -1, 1.6);
+      if (e.fuse === 0) pend += explode(e);
+    } else if (Math.hypot(ball.x - (e.x + e.s / 2), ball.y - (e.y + e.s / 2)) < 300) {
+      e.fuse = 50;
+    } else if (!stepEnemy(e, e.dir, 0.5)) {
+      e.dir = -e.dir;
+    }
+  }
+
+  // Движение босса
+  const boss = lv.boss;
+  if (boss && boss.alive) {
+    if (boss.flash > 0) boss.flash--;
+    boss.x += boss.dir * boss.sp;
+    if (boss.x <= boss.minX) { boss.x = boss.minX; boss.dir = 1; }
+    if (boss.x >= boss.maxX) { boss.x = boss.maxX; boss.dir = -1; }
+  }
+
+  // Смертельные препятствия
+  if (boxTouches(2) || sawHit() || ball.y > ROWS * TS + 40) { hurt(1 + pend); return; }
+
+  // Касания квадратов
+  for (const e of lv.enemies) {
+    if (!e.alive) continue;
+    if (touchRect(e.x, e.y, e.s)) {
+      if (e.bomb) pend += explode(e);
+      else pend += 1;
+    }
+  }
+
+  // Босс: прыжок сверху наносит урон, касание сбоку отнимает жизнь
+  if (boss && boss.alive && touchRect(boss.x, boss.y, boss.s)) {
+    if (ball.vy > 0 && ball.y < boss.y + 18) {
+      boss.hp--;
+      boss.flash = 12;
+      boss.sp += 0.35;
+      ball.vy = -10;
+      if (boss.hp <= 0) {
+        boss.alive = false;
+        blasts.push({ x: boss.x + 32, y: boss.y + 32, t: 0 });
+      }
+    } else {
+      pend += 1;
+    }
+  }
+
+  if (pend > 0) { hurt(pend); return; }
 
   for (const cn of lv.coins) {
     if (!cn.got) {
@@ -279,8 +419,9 @@ function update() {
     }
   }
 
+  const bossAlive = boss && boss.alive;
   const gx = ball.x - (lv.goalC * TS + TS / 2), gy = ball.y - (lv.goalR * TS + TS / 2);
-  if (gx * gx + gy * gy < 30 * 30) { win(); return; }
+  if (!bossAlive && gx * gx + gy * gy < 30 * 30) { win(); return; }
 
   const target = Math.max(0, Math.min(lv.W * TS - CW, ball.x - CW * 0.35));
   cam += (target - cam) * 0.12;
@@ -408,24 +549,90 @@ function draw() {
     ctx.restore();
   }
 
+  // Чёрные квадраты и бомбы
+  for (const e of lv.enemies) {
+    if (!e.alive) continue;
+    const x = e.x - cam;
+    if (x < -40 || x > CW + 40) continue;
+    if (e.bomb) {
+      const blink = e.fuse > 0 && Math.floor(e.fuse / 5) % 2 === 0;
+      ctx.fillStyle = blink ? '#ff1744' : '#263238';
+      ctx.fillRect(x, e.y, e.s, e.s);
+      ctx.strokeStyle = '#ff8a80'; ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, e.y + 1, e.s - 2, e.s - 2);
+    } else {
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(x, e.y, e.s, e.s);
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, e.y + 1, e.s - 2, e.s - 2);
+    }
+    const px = ball.x > e.x ? 1 : -1;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x + 5, e.y + 7, 6, 6); ctx.fillRect(x + 15, e.y + 7, 6, 6);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x + 7 + px, e.y + 9, 2, 2); ctx.fillRect(x + 17 + px, e.y + 9, 2, 2);
+  }
+
+  // Босс
+  const boss = lv.boss;
+  if (boss && boss.alive) {
+    const x = boss.x - cam;
+    if (x > -100 && x < CW + 100) {
+      ctx.fillStyle = (boss.flash > 0 && boss.flash % 2 === 1) ? '#fff' : '#000';
+      ctx.fillRect(x, boss.y, boss.s, boss.s);
+      ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 3;
+      ctx.strokeRect(x + 1.5, boss.y + 1.5, boss.s - 3, boss.s - 3);
+      ctx.fillStyle = '#ff1744';
+      ctx.beginPath(); ctx.arc(x + 20, boss.y + 26, 6, 0, 7); ctx.arc(x + 44, boss.y + 26, 6, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, boss.y + 14); ctx.lineTo(x + 28, boss.y + 20);
+      ctx.moveTo(x + 52, boss.y + 14); ctx.lineTo(x + 36, boss.y + 20);
+      ctx.stroke();
+      ctx.fillRect(x + 18, boss.y + 42, 28, 4);
+      ctx.fillStyle = '#333'; ctx.fillRect(x, boss.y - 12, boss.s, 6);
+      ctx.fillStyle = '#ff1744'; ctx.fillRect(x, boss.y - 12, boss.s * boss.hp / 3, 6);
+    }
+  }
+
+  // Взрывы
+  for (const b of blasts) {
+    const r = Math.min(210, b.t * 14), a = Math.max(0, 1 - b.t / 25);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#ffab00';
+    ctx.beginPath(); ctx.arc(b.x - cam, b.y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff3d00';
+    ctx.beginPath(); ctx.arc(b.x - cam, b.y, r * 0.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  // Шарик
   ctx.save();
   ctx.translate(ball.x - cam, ball.y);
   ctx.rotate(ball.ang);
   const bg = ctx.createRadialGradient(-4, -4, 2, 0, 0, 14);
   bg.addColorStop(0, '#ff8a80'); bg.addColorStop(0.5, '#e53935'); bg.addColorStop(1, '#8e0000');
   ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(60,0,0,.45)'; ctx.lineWidth = 2;
   for (let k = 0; k < 3; k++) {
     ctx.rotate(Math.PI / 3);
-    ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-BALL_R, 0); ctx.lineTo(BALL_R, 0); ctx.stroke();
   }
   ctx.restore();
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.beginPath(); ctx.arc(ball.x - cam - 4, ball.y - 5, 3, 0, 7); ctx.fill();
+
+  // Лицо шарика (не вращается)
+  const bx = ball.x - cam, by = ball.y;
+  const look = ball.vx > 0.3 ? 1 : ball.vx < -0.3 ? -1 : 0;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(bx - 4.5, by - 3, 3.8, 0, 7); ctx.arc(bx + 4.5, by - 3, 3.8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(bx - 4.5 + look * 1.5, by - 3, 1.9, 0, 7); ctx.arc(bx + 4.5 + look * 1.5, by - 3, 1.9, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#3a0000'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(bx, by + 1, 5, 0.25, Math.PI - 0.25); ctx.stroke();
 
   if (wd.mods === 'dark') {
-    const bx = ball.x - cam, by = ball.y;
     dctx.globalCompositeOperation = 'source-over';
     dctx.fillStyle = 'rgba(0,0,0,0.95)';
     dctx.fillRect(0, 0, CW, CH);
@@ -437,12 +644,27 @@ function draw() {
     ctx.drawImage(dark, 0, 0);
   }
 
+  // HUD
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(10, 10, 400, 34);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial';
   ctx.fillText(`${wd.name} · Уровень ${curIdx + 1}/75`, 20, 33);
+
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(CW - 230, 10, 220, 34);
   ctx.fillStyle = '#fff';
   ctx.fillText(`Монеты ${lv.got}/${lv.coins.length}   Смерти ${deaths}`, CW - 220, 33);
+
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(10, 50, 120, 38);
+  ctx.font = 'bold 26px Arial';
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i < lives ? '#ff1744' : '#444';
+    ctx.fillText('♥', 20 + i * 36, 81);
+  }
+
+  if (boss && boss.alive) {
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(CW / 2 - 110, 10, 220, 34);
+    ctx.fillStyle = '#ff1744'; ctx.font = 'bold 16px Arial';
+    ctx.fillText(`БОСС · HP ${boss.hp}`, CW / 2 - 60, 33);
+  }
 
   ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0, CH - 6, CW, 6);
   ctx.fillStyle = '#ff3b3b'; ctx.fillRect(0, CH - 6, CW * (ball.x / (lv.W * TS)), 6);
@@ -466,7 +688,8 @@ function buildMenu() {
     for (let li = 0; li < 15; li++) {
       const idx = wi * 15 + li;
       const b = document.createElement('button');
-      b.className = 'lvl'; b.textContent = idx + 1;
+      b.className = 'lvl';
+      b.textContent = (idx + 1) + (li === 14 ? ' ★' : '');
       b.disabled = idx > maxIdx;
       b.onclick = () => playLevel(idx);
       grid.appendChild(b);
@@ -486,10 +709,18 @@ function playLevel(idx) {
   $('game').style.display = 'flex';
   document.body.classList.add('playing');
   fitStage();
+  lives = 3;
   startLevel(idx);
 }
 
+function unlockAll() {
+  maxIdx = 74;
+  buildMenu();
+}
+$('unlockAll').onclick = unlockAll;
+
 $('nextBtn').onclick = () => { if (curIdx < 74) playLevel(curIdx + 1); };
+$('retryBtn').onclick = () => playLevel(curIdx);
 $('toMenu').onclick = showMenu;
 
 const CODES = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyZ']);
@@ -521,7 +752,7 @@ function frame(t) {
   acc += Math.min(100, t - last);
   last = t;
   while (acc >= STEP) { update(); acc -= STEP; }
-  if (state === 'play' || state === 'won') draw();
+  if (state === 'play' || state === 'won' || state === 'over') draw();
   requestAnimationFrame(frame);
 }
 
