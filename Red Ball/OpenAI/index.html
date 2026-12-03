@@ -230,6 +230,7 @@ footer {
             <p id="overlayText">75 уровней. 5 миров. Одно приключение!</p>
             <button id="playBtn">ИГРАТЬ</button>
             <button id="levelsBtn" class="secondary">ВЫБРАТЬ УРОВЕНЬ</button>
+            <button id="unlockAllBtn" class="secondary" style="display:none;background:#278653">ОТКРЫТЬ ВСЕ 75 УРОВНЕЙ</button>
             <div id="levelGrid"></div>
           </div>
         </div>
@@ -425,6 +426,7 @@ function showOverlay(title, text, buttonText) {
   document.getElementById("levelGrid").style.display = "none";
   document.getElementById("playBtn").style.display = "block";
   document.getElementById("levelsBtn").style.display = "block";
+  document.getElementById("unlockAllBtn").style.display = "none";
 }
 
 function drawBackground() {
@@ -819,11 +821,9 @@ document.getElementById("pauseBtn").onclick = () => {
   showOverlay("ПАУЗА", "Игра остановлена.", "ПРОДОЛЖИТЬ");
 };
 
-document.getElementById("levelsBtn").onclick = () => {
+function renderLevelGrid() {
   const grid = document.getElementById("levelGrid");
   grid.style.display = "grid";
-  document.getElementById("playBtn").style.display = "none";
-  document.getElementById("levelsBtn").style.display = "none";
   grid.innerHTML = "";
 
   for (let i = 1; i <= 75; i++) {
@@ -845,6 +845,21 @@ document.getElementById("levelsBtn").onclick = () => {
 
     grid.appendChild(btn);
   }
+}
+
+document.getElementById("levelsBtn").onclick = () => {
+  document.getElementById("playBtn").style.display = "none";
+  document.getElementById("levelsBtn").style.display = "none";
+  document.getElementById("unlockAllBtn").style.display = "block";
+  renderLevelGrid();
+};
+
+document.getElementById("unlockAllBtn").onclick = () => {
+  unlocked = 75;
+  localStorage.setItem("redballUnlocked", "75");
+  renderLevelGrid();
+  document.getElementById("unlockAllBtn").textContent = "✓ ВСЕ 75 УРОВНЕЙ ОТКРЫТЫ";
+  document.getElementById("unlockAllBtn").disabled = true;
 };
 
 document.getElementById("playBtn").textContent = "ИГРАТЬ";
