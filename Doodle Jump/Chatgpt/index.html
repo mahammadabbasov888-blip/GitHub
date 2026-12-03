@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Doodle Jump</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#dff5ff;
+ font-family:Arial,sans-serif;
+ overflow:hidden;
+ touch-action:none;
+}
+#game{
+ display:block;
+ width:100vw;
+ height:100dvh;
+ background:linear-gradient(#bcecff,#f5fcff);
+}
+#score{
+ position:absolute;
+ top:15px;
+ left:15px;
+ font-size:23px;
+ font-weight:bold;
+ color:#24516a;
+ z-index:2;
+}
+#controls{
+ position:absolute;
+ bottom:25px;
+ width:100%;
+ display:flex;
+ justify-content:space-between;
+ padding:0 25px;
+}
+.control{
+ width:85px;
+ height:75px;
+ border:3px solid #fff;
+ border-radius:20px;
+ background:#ffffffaa;
+ font-size:35px;
+ color:#24617d;
+ touch-action:none;
+ user-select:none;
+}
+#overlay{
+ position:absolute;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:#0006;
+}
+.panel{
+ background:white;
+ padding:30px;
+ border-radius:22px;
+ text-align:center;
+ width:85%;
+ max-width:330px;
+ box-shadow:0 8px 25px #0003;
+}
+h1{color:#328bb5;margin:0 0 12px}
+#start{
+ border:0;
+ padding:14px 30px;
+ border-radius:12px;
+ background:#35a8df;
+ color:white;
+ font-size:19px;
+ font-weight:bold;
+}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="score">Счёт: 0</div>
+<canvas id="game"></canvas>
+
+<div id="controls">
+<button class="control" id="left">⬅️</button>
+<button class="control" id="right">➡️</button>
+</div>
+
+<div id="overlay">
+<div class="panel">
+<h1 id="title">Doodle Jump</h1>
+<p id="message">Прыгай как можно выше!</p>
+<p id="record">Рекорд: 0</p>
+<button id="start">ИГРАТЬ</button>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const scoreEl=document.getElementById("score");
+const overlay=document.getElementById("overlay");
+const startBtn=document.getElementById("start");
+
+let W,H,player,platforms,monsters,score,record;
+let running=false;
+let camera=0;
+let left=false,right=false;
+let animationId;
+let difficulty=1;
+
+record=Number(localStorage.getItem("doodleRecord")||0);
+document.getElementById("record").textContent="Рекорд: "+record;
+
+function resize(){
+ W=canvas.width=window.innerWidth*devicePixelRatio;
+ H=canvas.height=window.innerHeight*devicePixelRatio;
+ canvas.style.width=innerWidth+"px";
+ canvas.style.height=innerHeight+"px";
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ W=innerWidth;
+ H=innerHeight;
+}
+window.addEventListener("resize",resize);
+resize();
+
+function random(min,max){
+ return Math.random()*(max-min)+min;
+}
+
+function newPlatform(y){
+ return {
+  x:random(5,W-75),
+  y,
+  w:random(55,75),
+  h:12,
+  type:Math.random()<0.12?"spring":"normal"
+ };
+}
+
+function startGame(){
+ cancelAnimationFrame(animationId);
+ score=0;
+ camera=0;
+ difficulty=1;
+ player={
+  x:W/2-18,
+  y:H-130,
+  w:36,
+  h:40,
+  vx:0,
+  vy:-10
+ };
+ platforms=[];
+ monsters=[];
+ platforms.push({
+  x:W/2-40,
+  y:H-65,
+  w:80,
+  h:12,
+  type:"normal"
+ });
+ for(let i=1;i<12;i++){
+  platforms.push(newPlatform(H-i*75));
+ }
+ overlay.classList.add("hidden");
+ running=true;
+ loop();
+}
+
+function drawPlayer(){
+ ctx.fillStyle="#36b94d";
+ ctx.beginPath();
+ ctx.roundRect(player.x,player.y-camera,player.w,player.h,12);
+ ctx.fill();
+
+ ctx.fillStyle="white";
+ ctx.beginPath();
+ ctx.arc(player.x+11,player.y-camera+13,5,0,Math.PI*2);
+ ctx.arc(player.x+26,player.y-camera+13,5,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="#222";
+ ctx.beginPath();
+ ctx.arc(player.x+12,player.y-camera+13,2,0,Math.PI*2);
+ ctx.arc(player.x+27,player.y-camera+13,2,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.strokeStyle="#176b2a";
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.arc(player.x+19,player.y-camera+24,6,0.1,Math.PI-0.1);
+ ctx.stroke();
+}
+
+function drawPlatforms(){
+ platforms.forEach(p=>{
+  const y=p.y-camera;
+  ctx.fillStyle=p.type==="spring"?"#e8a12c":"#35ae53";
+  ctx.beginPath();
+  ctx.roundRect(p.x,y,p.w,p.h,6);
+  ctx.fill();
+
+  if(p.type==="spring"){
+   ctx.strokeStyle="#d66c12";
+   ctx.lineWidth=3;
+   ctx.beginPath();
+   ctx.moveTo(p.x+p.w/2,y);
+   ctx.lineTo(p.x+p.w/2-5,y-9);
+   ctx.lineTo(p.x+p.w/2+5,y-15);
+   ctx.lineTo(p.x+p.w/2,y-21);
+   ctx.stroke();
+  }
+ });
+}
+
+function drawMonsters(){
+ monsters.forEach(m=>{
+  let y=m.y-camera;
+  ctx.fillStyle="#e95b68";
+  ctx.beginPath();
+  ctx.arc(m.x,y,17,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="white";
+  ctx.beginPath();
+  ctx.arc(m.x-6,y-3,5,0,Math.PI*2);
+  ctx.arc(m.x+6,y-3,5,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="#222";
+  ctx.fillRect(m.x-7,y+7,14,3);
+ });
+}
+
+function endGame(){
+ running=false;
+ if(score>record){
+  record=score;
+  localStorage.setItem("doodleRecord",record);
+ }
+ document.getElementById("title").textContent="Игра окончена!";
+ document.getElementById("message").textContent="Твой счёт: "+score;
+ document.getElementById("record").textContent="Рекорд: "+record;
+ startBtn.textContent="ЕЩЁ РАЗ";
+ overlay.classList.remove("hidden");
+}
+
+function update(){
+ if(left)player.vx=-5;
+ else if(right)player.vx=5;
+ else player.vx*=0.85;
+
+ player.x+=player.vx;
+ player.y+=player.vy;
+ player.vy+=0.24+difficulty*0.015;
+
+ if(player.x>W)player.x=-player.w;
+ if(player.x<-player.w)player.x=W;
+
+ // Прыжки по платформам
+ if(player.vy>0){
+  platforms.forEach(p=>{
+   if(
+    player.x+player.w>p.x &&
+    player.x<p.x+p.w &&
+    player.y+player.h>=p.y &&
+    player.y+player.h<=p.y+15 &&
+    player.vy>0
+   ){
+    player.vy=p.type==="spring"?-17:-10.5;
+   }
+  });
+ }
+
+ // Камера следует за игроком
+ if(player.y-camera<H*0.42){
+  camera=player.y-H*0.42;
+ }
+
+ // Генерация платформ
+ platforms=platforms.filter(p=>p.y-camera<H+100);
+ while(platforms.length<13){
+  let highest=Math.min(...platforms.map(p=>p.y));
+  platforms.push(newPlatform(highest-random(65,105)));
+ }
+
+ // Сложность растёт
+ difficulty=1+score/1500;
+ score=Math.max(score,Math.floor(-camera));
+ scoreEl.textContent="Счёт: "+score;
+
+ // Монстры
+ if(score>500 && Math.random()<0.003*difficulty){
+  monsters.push({
+   x:random(25,W-25),
+   y:camera-100,
+   vx:random(-1,1)
+  });
+ }
+ monsters=monsters.filter(m=>m.y-camera<H+100);
+
+ monsters.forEach(m=>{
+  m.x+=m.vx;
+  if(m.x<20||m.x>W-20)m.vx*=-1;
+  if(
+   player.x+player.w>m.x-15&&
+   player.x<m.x+15&&
+   player.y+player.h>m.y-15&&
+   player.y<m.y+15
+  )endGame();
+ });
+
+ if(player.y-camera>H+70)endGame();
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+
+ // Декоративные облака
+ ctx.fillStyle="#ffffffaa";
+ for(let i=0;i<6;i++){
+  let x=(i*137)%W;
+  let y=((i*190-camera*0.3)%(H+100)+H+100)%(H+100);
+  ctx.beginPath();
+  ctx.arc(x,y,18,0,Math.PI*2);
+  ctx.arc(x+18,y-5,23,0,Math.PI*2);
+  ctx.arc(x+40,y,16,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ drawPlatforms();
+ drawMonsters();
+ drawPlayer();
+}
+
+function loop(){
+ if(!running)return;
+ update();
+ if(running)draw();
+ if(running)animationId=requestAnimationFrame(loop);
+}
+
+// Надёжное управление: pointerdown + pointerup
+function setupButton(id,direction){
+ const btn=document.getElementById(id);
+ const down=e=>{
+  e.preventDefault();
+  if(direction==="left")left=true;
+  else right=true;
+ };
+ const up=e=>{
+  e.preventDefault();
+  if(direction==="left")left=false;
+  else right=false;
+ };
+ btn.addEventListener("pointerdown",down);
+ btn.addEventListener("pointerup",up);
+ btn.addEventListener("pointercancel",up);
+ btn.addEventListener("lostpointercapture",up);
+ btn.addEventListener("pointerleave",up);
+}
+
+setupButton("left","left");
+setupButton("right","right");
+
+window.addEventListener("pointerup",()=>{
+ left=false;
+ right=false;
+});
+window.addEventListener("blur",()=>{
+ left=false;
+ right=false;
+});
+
+window.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")left=true;
+ if(e.key==="ArrowRight"||e.key==="d")right=true;
+});
+window.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")left=false;
+ if(e.key==="ArrowRight"||e.key==="d")right=false;
+});
+
+startBtn.addEventListener("click",startGame);
+</script>
+</body>
+</html>
