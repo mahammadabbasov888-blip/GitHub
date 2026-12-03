@@ -282,6 +282,8 @@ let world = worlds[0];
 let platforms = [];
 let coins = [];
 let enemies = [];
+let boss = null;
+let explosions = [];
 let goal = 0;
 let checkpoints = [];
 let particles = [];
@@ -304,6 +306,8 @@ function makeLevel(n) {
   platforms = [];
   coins = [];
   enemies = [];
+  boss = null;
+  explosions = [];
   checkpoints = [];
   particles = [];
   levelCoins = 0;
@@ -361,8 +365,19 @@ function makeLevel(n) {
       x: ex, y: groundY - 22, startX: ex,
       min: ex - patrol, max: ex + patrol,
       vx: (1.05 + difficulty * 2.15) * (i % 2 ? -1 : 1),
-      alive: true, r: 17
+      alive: true, r: 17,
+      explosive: n >= 32 && n <= 45,
+      triggered: false
     });
+  }
+
+  // Боссы появляются на каждом пятнадцатом уровне.
+  if ([15, 30, 45, 60, 75].includes(n)) {
+    boss = {
+      x: length - 260, y: groundY - 34, w: 58, h: 58,
+      hp: 5, maxHp: 5, vx: 1.5 + difficulty * 1.2,
+      min: length - 430, max: length - 125, alive: true
+    };
   }
 
   // Контрольные точки
@@ -502,19 +517,51 @@ function drawCoins() {
 function drawEnemies() {
   for (const e of enemies) {
     if (!e.alive) continue;
+    const size = e.explosive ? 34 : 30;
+    const x = e.x - camera;
+    ctx.fillStyle = "#080a0f";
+    ctx.fillRect(x - size / 2, e.y - size / 2, size, size);
+    ctx.fillStyle = e.explosive ? "#ff6b35" : "#ffffff";
+    ctx.fillRect(x - 9, e.y - 6, 5, 5);
+    ctx.fillRect(x + 4, e.y - 6, 5, 5);
+    if (e.explosive) {
+      ctx.strokeStyle = "#ff7b35";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x - size / 2 - 3, e.y - size / 2 - 3, size + 6, size + 6);
+    }
+  }
+}
 
-    ctx.fillStyle = "#7c283b";
+function drawBoss() {
+  if (!boss || !boss.alive) return;
+  const x = boss.x - camera;
+  ctx.fillStyle = "#090b12";
+  ctx.fillRect(x - boss.w / 2, boss.y - boss.h / 2, boss.w, boss.h);
+  ctx.fillStyle = "#ff3434";
+  ctx.fillRect(x - 17, boss.y - 10, 9, 9);
+  ctx.fillRect(x + 8, boss.y - 10, 9, 9);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x - 12, boss.y + 12, 24, 5);
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x - 35, boss.y - 48, 70, 8);
+  ctx.fillStyle = "#ff4545";
+  ctx.fillRect(x - 35, boss.y - 48, 70 * boss.hp / boss.maxHp, 8);
+}
+
+function drawExplosions() {
+  for (const ex of explosions) {
+    const progress = 1 - ex.time / 420;
+    const radius = 18 + progress * ex.maxRadius;
+    ctx.globalAlpha = Math.max(0, 1 - progress);
+    ctx.fillStyle = "#ff9b28";
     ctx.beginPath();
-    ctx.arc(e.x - camera, e.y, e.r, 0, Math.PI * 2);
+    ctx.arc(ex.x - camera, ex.y, radius, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.fillStyle = "white";
-    ctx.fillRect(e.x - camera - 9, e.y - 7, 6, 7);
-    ctx.fillRect(e.x - camera + 3, e.y - 7, 6, 7);
-
-    ctx.fillStyle = "#171717";
-    ctx.fillRect(e.x - camera - 7, e.y - 5, 3, 4);
-    ctx.fillRect(e.x - camera + 5, e.y - 5, 3, 4);
+    ctx.fillStyle = "#fff3a0";
+    ctx.beginPath();
+    ctx.arc(ex.x - camera, ex.y, radius * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -583,6 +630,8 @@ function draw() {
   drawCheckpoints();
   drawCoins();
   drawEnemies();
+  drawBoss();
+  drawExplosions();
   drawGoal();
   drawPlayer();
 }
@@ -648,7 +697,7 @@ function update(dt) {
     }
   }
 
-  // Враги
+  // Враги и взрывающиеся чёрные квадраты на уровнях 32–45.
   for (const e of enemies) {
     if (!e.alive) continue;
 
@@ -656,6 +705,22 @@ function update(dt) {
     if (e.x > e.max || e.x < e.min) e.vx *= -1;
 
     const distance = Math.hypot(player.x - e.x, player.y - e.y);
+
+    if (e.explosive && !e.triggered && distance < 190) {
+      e.triggered = true;
+      e.alive = false;
+      explosions.push({ x: e.x, y: e.y, time: 420, maxRadius: 115 });
+      const damage = distance < 62 ? 3 : distance < 125 ? 2 : 1;
+      lives = Math.max(0, lives - damage);
+      document.getElementById("livesHud").textContent = "❤️ " + lives;
+      if (lives <= 0) {
+        showOverlay("ИГРА ОКОНЧЕНА", "Взрыв оказался слишком близко. Попробуй ещё раз!", "ПОВТОРИТЬ");
+        lives = 3;
+        return;
+      }
+      resetPlayer();
+      return;
+    }
 
     if (distance < player.r + e.r) {
       if (player.vy > 1 && player.y < e.y - 8) {
@@ -665,6 +730,31 @@ function update(dt) {
         loseLife();
         return;
       }
+    }
+  }
+
+  // Взрывы постепенно исчезают.
+  for (const ex of explosions) ex.time -= dt;
+  explosions = explosions.filter(ex => ex.time > 0);
+
+  // Босс: преследует игрока в пределах арены, его можно победить прыжками сверху.
+  if (boss && boss.alive) {
+    if (Math.abs(player.x - boss.x) < 390) {
+      boss.x += Math.sign(player.x - boss.x) * boss.vx * frame;
+    }
+    boss.x = Math.max(boss.min, Math.min(boss.max, boss.x));
+    const dx = Math.abs(player.x - boss.x);
+    const dy = player.y + player.r - (boss.y - boss.h / 2);
+    if (dx < boss.w / 2 + player.r - 3 && dy >= -8 && dy < 24 && player.vy > 0) {
+      boss.hp--;
+      player.vy = -10;
+      if (boss.hp <= 0) {
+        boss.alive = false;
+        document.getElementById("checkpointHud").textContent = "Босс побеждён!";
+      }
+    } else if (dx < boss.w / 2 + player.r - 3 && Math.abs(player.y - boss.y) < boss.h / 2 + player.r - 4) {
+      loseLife();
+      return;
     }
   }
 
@@ -691,7 +781,7 @@ function update(dt) {
   camera = Math.max(0, Math.min(player.x - 300, goal - 650));
 
   // Финиш
-  if (player.x >= goal) {
+  if (player.x >= goal && (!boss || !boss.alive)) {
     completeLevel();
   }
 }
