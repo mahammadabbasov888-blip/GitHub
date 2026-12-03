@@ -467,57 +467,88 @@ function loop(time) {
   }
 }
 
-// Кнопки
+// Управление: каждое касание учитывается отдельно.
+// Если отпустить один палец, остальные удерживаемые кнопки продолжают работать.
+const pointerHolds = {
+  left: new Set(),
+  right: new Set(),
+  jump: new Set()
+};
+const keyboardHolds = { left: false, right: false, jump: false };
+
+function syncControl(key) {
+  keys[key] = pointerHolds[key].size > 0 || keyboardHolds[key];
+}
+
+function releasePointer(pointerId) {
+  for (const key of ["left", "right", "jump"]) {
+    if (pointerHolds[key].delete(pointerId)) syncControl(key);
+  }
+}
+
 function bindHold(id, key) {
   const btn = document.getElementById(id);
 
+  // Не даём браузеру превращать касания в прокрутку/жесты.
+  btn.style.touchAction = "none";
+
   btn.addEventListener("pointerdown", e => {
     e.preventDefault();
-    keys[key] = true;
+    pointerHolds[key].add(e.pointerId);
+    syncControl(key);
     try { btn.setPointerCapture(e.pointerId); } catch (_) {}
   });
 
-  // Отпускаем управление даже если палец ушёл за кнопку или Safari
-  // не отправил lostpointercapture.
-  const release = () => { keys[key] = false; };
-  window.addEventListener("pointerup", release);
-  window.addEventListener("pointercancel", release);
-  btn.addEventListener("lostpointercapture", release);
+  btn.addEventListener("pointerup", e => {
+    e.preventDefault();
+    releasePointer(e.pointerId);
+  });
+  btn.addEventListener("pointercancel", e => releasePointer(e.pointerId));
+  btn.addEventListener("lostpointercapture", e => releasePointer(e.pointerId));
   btn.addEventListener("contextmenu", e => e.preventDefault());
 }
+
+// Резервный сброс конкретного пальца, если Safari завершил касание вне кнопки.
+window.addEventListener("pointerup", e => releasePointer(e.pointerId));
+window.addEventListener("pointercancel", e => releasePointer(e.pointerId));
 
 bindHold("leftBtn", "left");
 bindHold("rightBtn", "right");
 bindHold("jumpBtn", "jump");
+
+function setKeyboardControl(key, pressed) {
+  keyboardHolds[key] = pressed;
+  syncControl(key);
+}
 
 document.addEventListener("keydown", e => {
   if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(e.key)) {
     e.preventDefault();
   }
 
-  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
-  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
-  if (e.key === " " || e.key === "ArrowUp" || e.key === "w") keys.jump = true;
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") setKeyboardControl("left", true);
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") setKeyboardControl("right", true);
+  if (e.key === " " || e.key === "ArrowUp" || e.key.toLowerCase() === "w") setKeyboardControl("jump", true);
 });
 
 document.addEventListener("keyup", e => {
-  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
-  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
-  if (e.key === " " || e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.jump = false;
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") setKeyboardControl("left", false);
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") setKeyboardControl("right", false);
+  if (e.key === " " || e.key === "ArrowUp" || e.key.toLowerCase() === "w") setKeyboardControl("jump", false);
 });
 
-// Сброс всех нажатий при сворачивании вкладки, потере фокуса
-// или системном прерывании касания на телефоне.
+// Полный сброс при сворачивании вкладки или потере фокуса.
 function releaseAllControls() {
-  keys.left = false;
-  keys.right = false;
-  keys.jump = false;
+  for (const key of ["left", "right", "jump"]) {
+    pointerHolds[key].clear();
+    keyboardHolds[key] = false;
+    syncControl(key);
+  }
 }
 window.addEventListener("blur", releaseAllControls);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) releaseAllControls();
 });
-document.addEventListener("pointercancel", releaseAllControls);
 
 document.getElementById("playBtn").onclick = () => {
   if (level === 75 && unlocked > 75) {
