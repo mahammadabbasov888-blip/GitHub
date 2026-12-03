@@ -2,365 +2,540 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Jump Jelly</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Red Ball — 75 уровней</title>
 <style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    overflow: hidden;
-    background: #1d2b3a;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  canvas { display: block; width: 100vw; height: 100vh; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0d0d14;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#menu{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px;background:linear-gradient(#1b1b2f,#0d0d14);touch-action:pan-y}
+#menu h1{text-align:center;font-size:44px;color:#ff3b3b;text-shadow:0 0 18px #ff3b3b;margin:10px 0 24px;letter-spacing:4px}
+#unlockAll{display:block;margin:0 auto 22px;padding:12px 24px;border:none;border-radius:8px;background:#43a047;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+#unlockAll:hover{filter:brightness(1.15)}
+.world{max-width:840px;margin:0 auto 22px;background:rgba(255,255,255,.05);border-radius:12px;padding:14px 16px}
+.world h2{font-size:18px;margin-bottom:10px}
+.world h2 span{opacity:.6;font-size:14px;font-weight:normal;margin-left:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px}
+.lvl{height:46px;border:none;border-radius:8px;background:#2b6cb0;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+.lvl:hover:not(:disabled){filter:brightness(1.25)}
+.lvl:disabled{background:#2a2a35;color:#555;cursor:default}
+
+#game{position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:hidden;background:#000}
+#stage{position:relative;width:960px;height:544px;flex-shrink:0;transform-origin:center center}
+canvas{width:960px;height:544px;display:block;border-radius:8px}
+
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.6);text-align:center;border-radius:8px}
+.overlay h2{font-size:34px;color:#ffd54f}
+.overlay p{font-size:18px}
+.btn{padding:12px 24px;border:none;border-radius:8px;background:#ff3b3b;color:#fff;font-size:18px;font-weight:bold;cursor:pointer}
+.btn.alt{background:#455a64}
+.hidden{display:none!important}
+
+#touch{position:fixed;left:0;right:0;bottom:14px;display:none;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:10}
+#touch div{display:flex;gap:14px}
+#touch button{pointer-events:auto;width:84px;height:84px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;font-size:30px}
+@media (pointer:coarse){body.playing #touch{display:flex}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+
+<div id="menu">
+  <h1>RED BALL</h1>
+  <button id="unlockAll">Открыть все уровни</button>
+  <div id="levels"></div>
+</div>
+
+<div id="game">
+  <div id="stage">
+    <canvas id="c" width="960" height="544"></canvas>
+    <div id="win" class="overlay hidden">
+      <h2 id="winTitle"></h2>
+      <p id="winText"></p>
+      <button class="btn" id="nextBtn">Далее ▶</button>
+      <button class="btn alt" id="toMenu">В меню</button>
+    </div>
+  </div>
+</div>
+
+<div id="touch">
+  <div><button id="tL">◀</button><button id="tR">▶</button></div>
+  <div><button id="tJ">⤒</button></div>
+</div>
+
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const CW = 960, CH = 544, TS = 32, ROWS = 17, HB = 11, MAXV = 6.2;
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const dark = document.createElement('canvas');
+dark.width = CW; dark.height = CH;
+const dctx = dark.getContext('2d');
 
-let W = 0, H = 0;
-function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
+const WORLDS = [
+  { name: 'Зелёные Холмы',    sky: ['#7ec8ff', '#e3f6ff'], block: '#6d4c41', top: '#4caf50', grav: 0.55, jump: -12.5, mods: 'none' },
+  { name: 'Дремучий Лес',     sky: ['#1f3d2b', '#5b8a45'], block: '#4e342e', top: '#2e7d32', grav: 0.55, jump: -12.5, mods: 'ice'  },
+  { name: 'Мрачная Фабрика',  sky: ['#263238', '#607d8b'], block: '#455a64', top: '#ff9800', grav: 0.55, jump: -12.5, mods: 'none' },
+  { name: 'Битва за Луну',    sky: ['#03030c', '#1d1d3d'], block: '#757575', top: '#e0e0e0', grav: 0.25, jump: -9.5,  mods: 'lowg' },
+  { name: 'Подземные Ходы',   sky: ['#140b06', '#2e1b10'], block: '#3e2723', top: '#8d6e63', grav: 0.55, jump: -12.5, mods: 'dark' }
+];
 
-// ---------- Константы ----------
-const GRAVITY = 0.35;
-const BOUNCE = -11;
-const SPRING = -17;
-const MAX_SPEED = 7;
-const PW = 40;   // ширина персонажа
-const PH = 40;   // высота персонажа
-const PLAT_H = 14;
-
-// ---------- Состояние ----------
-let player, platforms = [], score = 0, best = 0, camY = 0, state = 'play', overAt = 0;
-let stars = [];
-let errorText = null;
-
-const keys = {};
-let pointerX = null, pointerDown = false, tilt = 0;
-
-function rand(a, b) { return a + Math.random() * (b - a); }
-
-// ---------- Генерация ----------
-function makePlatform(y) {
-  const r = Math.random();
-  let type = 'normal';
-  if (score > 60 && r < 0.15) type = 'break';
-  else if (score > 100 && r < 0.3) type = 'moving';
-  else if (r > 0.92) type = 'spring';
-
-  const w = type === 'break' ? 70 : 90;
-  return {
-    x: rand(0, Math.max(0, W - w)),
-    y: y,
-    w: w,
-    type: type,
-    dx: type === 'moving' ? rand(1, 2.5) * (Math.random() < 0.5 ? -1 : 1) : 0,
-    broken: false
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
 
-function fillPlatforms() {
-  let minY = platforms.length ? Math.min(...platforms.map(p => p.y)) : camY;
-  while (minY > camY - H) {
-    minY -= rand(85, 130 + Math.min(score * 0.2, 50));
-    platforms.push(makePlatform(minY));
+/* ---------- Генерация уровня ---------- */
+function genLevel(idx) {
+  const wi = Math.floor(idx / 15), L = idx % 15;
+  const R = mulberry32(idx * 7919 + 101);
+  const diff = L / 14 + wi * 0.3;
+  const W = 95 + L * 4 + wi * 4;
+  const T = Array.from({ length: ROWS }, () => new Array(W).fill(0));
+  const saws = [], coins = [], decor = [];
+
+  const put = (c, r, v) => { if (c >= 0 && c < W && r >= 0 && r < ROWS) T[r][c] = v; };
+  const ground = (c, g, top = 1) => { for (let r = g; r < ROWS; r++) put(c, r, r === g ? top : 1); };
+  const coin = (c, r) => coins.push({ x: c * TS + TS / 2, y: r * TS + TS / 2, got: false });
+
+  let g = 12, c = 0, wasPit = false;
+  const startR = 12;
+  for (; c < 4; c++) ground(c, g);
+
+  const end = W - 10;
+  while (c < end) {
+    const r = R(), rem = end - c;
+    let isPit = false;
+    if (r < 0.24) {
+      const n = Math.min(rem, 3 + Math.floor(R() * 5));
+      for (let k = 0; k < n; k++) { ground(c + k, g); if (R() < 0.2) coin(c + k, g - 2); }
+      c += n;
+    } else if (r < 0.36 && !wasPit && rem > 8) {
+      c += Math.min(4, 2 + Math.floor(R() * (1 + diff * 1.2)));
+      isPit = true;
+    } else if (r < 0.5) {
+      const d = R() < 0.5 ? -1 : 1;
+      const ng = Math.max(6, Math.min(13, g + d * (1 + Math.floor(R() * 2))));
+      ground(c, g); ground(c + 1, ng);
+      g = ng; c += 2;
+    } else if (r < 0.64) {
+      const n = 1 + Math.floor(R() * (2 + Math.floor(diff)));
+      for (let k = 0; k < n; k++) { ground(c + k, g); put(c + k, g - 1, 2); }
+      c += n;
+    } else if (r < 0.78) {
+      const n = 3 + Math.floor(R() * 3), pr = Math.max(3, g - 3);
+      for (let k = 0; k < n; k++) {
+        ground(c + k, g); put(c + k, pr, 1);
+        if (R() < 0.5) coin(c + k, pr - 1);
+      }
+      c += n;
+    } else if (r < 0.9 && wi === 2) {
+      const n = 4 + Math.floor(R() * 4), v = R() < 0.5 ? 3 : 4;
+      for (let k = 0; k < n; k++) ground(c + k, g, v);
+      c += n;
+    } else {
+      const n = 5 + Math.floor(R() * 4);
+      for (let k = 0; k < n; k++) ground(c + k, g);
+      if ((wi > 0 || L >= 4) && R() < 0.6) {
+        saws.push({ x0: (c + 1) * TS, x1: (c + n - 1) * TS, cy: g * TS - 14,
+                    t: R() * 6.28, sp: 0.025 + diff * 0.012 });
+      } else {
+        for (let k = 0; k < n; k++) if (R() < 0.3) coin(c + k, g - 2);
+      }
+      c += n;
+    }
+    wasPit = isPit;
   }
-  // Удаляем платформы, которые ушли вниз за экран или сломались
-  platforms = platforms.filter(p => p.y < camY + H + 100 && !p.broken);
+
+  for (let x = c; x < W; x++) ground(x, g);
+  const goalC = W - 6, goalR = g - 1;
+  put(goalC, goalR, 5);
+
+  for (let i = 0; i < 45; i++) decor.push({ x: R() * (W * TS), y: R(), s: R() });
+
+  return { W, T, saws, coins, decor, startR, goalC, goalR, wi, got: 0 };
 }
 
-function makeStars() {
-  stars = [];
-  for (let i = 0; i < 80; i++) {
-    stars.push({ x: Math.random(), y: Math.random(), s: rand(0.8, 2.2) });
-  }
-}
+/* ---------- Состояние игры ---------- */
+let lv = null, ball = null, cam = 0, curIdx = 0, maxIdx = 0, deaths = 0;
+let state = 'menu', jumpBuf = 0, coyote = 0, jumpWas = false;
+const keys = {}, touch = { l: false, r: false, j: false };
 
-// ---------- Сброс ----------
-function reset() {
-  score = 0;
-  platforms = [{ x: W / 2 - 45, y: 300, w: 90, type: 'normal', dx: 0, broken: false }];
-  player = { x: W / 2 - PW / 2, y: 300 - PH, vx: 0, vy: BOUNCE };
-  camY = player.y - H * 0.6;
-  fillPlatforms();
+const leftHeld  = () => keys.ArrowLeft || keys.KeyA || touch.l;
+const rightHeld = () => keys.ArrowRight || keys.KeyD || touch.r;
+const jumpHeld  = () => keys.Space || keys.ArrowUp || keys.KeyW || keys.KeyZ || touch.j;
+
+function startLevel(idx) {
+  curIdx = idx;
+  lv = genLevel(idx);
+  ball = { x: 2 * TS + TS / 2, y: lv.startR * TS - 40, vx: 0, vy: 0, ang: 0, onG: false };
+  jumpBuf = 0; coyote = 0; jumpWas = false; cam = 0;
   state = 'play';
+  $('win').classList.add('hidden');
 }
 
-// ---------- Обновление ----------
+function solidAt(c, r) {
+  if (c < 0 || c >= lv.W) return true;
+  if (r < 0 || r >= ROWS) return false;
+  const v = lv.T[r][c];
+  return v === 1 || v === 3 || v === 4;
+}
+function boxHit() {
+  const x0 = Math.floor((ball.x - HB) / TS), x1 = Math.floor((ball.x + HB - 0.01) / TS);
+  const y0 = Math.floor((ball.y - HB) / TS), y1 = Math.floor((ball.y + HB - 0.01) / TS);
+  for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) if (solidAt(c, r)) return true;
+  return false;
+}
+function boxTouches(val) {
+  const x0 = Math.floor((ball.x - HB) / TS), x1 = Math.floor((ball.x + HB - 0.01) / TS);
+  const y0 = Math.floor((ball.y - HB) / TS), y1 = Math.floor((ball.y + HB - 0.01) / TS);
+  for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++)
+    if (c >= 0 && c < lv.W && r >= 0 && r < ROWS && lv.T[r][c] === val) return true;
+  return false;
+}
+function tileVal(x, y) {
+  const c = Math.floor(x / TS), r = Math.floor(y / TS);
+  if (c < 0 || c >= lv.W || r < 0 || r >= ROWS) return 0;
+  return lv.T[r][c];
+}
+function moveX(dx) {
+  const n = Math.max(1, Math.ceil(Math.abs(dx))), s = dx / n;
+  for (let i = 0; i < n; i++) {
+    ball.x += s;
+    if (boxHit()) { ball.x -= s; ball.vx = 0; return; }
+  }
+}
+function moveY(dy) {
+  const n = Math.max(1, Math.ceil(Math.abs(dy))), s = dy / n;
+  for (let i = 0; i < n; i++) {
+    ball.y += s;
+    if (boxHit()) { ball.y -= s; ball.vy = 0; return; }
+  }
+}
+function sawX(s) { return s.x0 + (s.x1 - s.x0) * (0.5 - 0.5 * Math.cos(s.t)); }
+function sawHit() {
+  for (const s of lv.saws) {
+    const dx = ball.x - sawX(s), dy = ball.y - s.cy;
+    if (dx * dx + dy * dy < 24 * 24) return true;
+  }
+  return false;
+}
+
+function die() { deaths++; startLevel(curIdx); }
+
+function win() {
+  state = 'won';
+  maxIdx = Math.min(74, Math.max(maxIdx, curIdx + 1));
+  const last = curIdx === 74;
+  $('winTitle').textContent = last ? 'Игра пройдена!' : 'Уровень пройден!';
+  $('winText').textContent = last ? 'Вы прошли все 75 уровней Red Ball!'
+                                  : `Монеты: ${lv.got} из ${lv.coins.length}`;
+  $('nextBtn').classList.toggle('hidden', last);
+  $('win').classList.remove('hidden');
+}
+
 function update() {
-  // Управление
-  let dir = 0;
-  if (keys.ArrowLeft || keys.KeyA) dir -= 1;
-  if (keys.ArrowRight || keys.KeyD) dir += 1;
-  if (pointerX !== null) {
-    const cx = player.x + PW / 2;
-    if (pointerX < cx - 10) dir = -1;
-    else if (pointerX > cx + 10) dir = 1;
+  if (state !== 'play') return;
+  const wd = WORLDS[lv.wi];
+  const ice = wd.mods === 'ice';
+  const ax = (rightHeld() ? 1 : 0) - (leftHeld() ? 1 : 0);
+  const onG = ball.onG;
+
+  const acc = onG ? (ice ? 0.2 : 0.55) : 0.3;
+  if (ax) ball.vx += ax * acc;
+  else ball.vx *= onG ? (ice ? 0.99 : 0.78) : 0.98;
+
+  if (onG) {
+    const under = tileVal(ball.x, ball.y + HB + 2);
+    if (under === 3) ball.vx += 0.14;
+    else if (under === 4) ball.vx -= 0.14;
   }
-  if (dir === 0 && Math.abs(tilt) > 3) {
-    dir = Math.max(-1, Math.min(1, tilt / 15));
+  ball.vx = Math.max(-MAXV, Math.min(MAXV, ball.vx));
+  if (!ax && Math.abs(ball.vx) < 0.02) ball.vx = 0;
+
+  const jd = jumpHeld();
+  if (jd && !jumpWas) jumpBuf = 8;
+  jumpWas = jd;
+  if (jumpBuf > 0) jumpBuf--;
+  coyote = onG ? 6 : Math.max(0, coyote - 1);
+  if (jumpBuf > 0 && coyote > 0) {
+    ball.vy = wd.jump; ball.onG = false; jumpBuf = 0; coyote = 0;
   }
+  if (!jd && ball.vy < -4) ball.vy = -4;
+  ball.vy = Math.min(ball.vy + wd.grav, 14);
 
-  player.vx += (dir * MAX_SPEED - player.vx) * 0.2;
-  player.x += player.vx;
-  if (player.x + PW < 0) player.x = W;
-  if (player.x > W) player.x = -PW;
+  moveX(ball.vx);
+  moveY(ball.vy);
 
-  // Физика
-  const prevBottom = player.y + PH;
-  player.vy += GRAVITY;
-  player.y += player.vy;
+  ball.y += 1; ball.onG = boxHit(); ball.y -= 1;
+  ball.ang += ball.vx / 13;
 
-  // Движущиеся платформы
-  for (const p of platforms) {
-    if (p.type === 'moving') {
-      p.x += p.dx;
-      if (p.x < 0 || p.x + p.w > W) p.dx *= -1;
+  for (const s of lv.saws) s.t += s.sp;
+
+  if (boxTouches(2) || sawHit() || ball.y > ROWS * TS + 40) { die(); return; }
+
+  for (const cn of lv.coins) {
+    if (!cn.got) {
+      const dx = ball.x - cn.x, dy = ball.y - cn.y;
+      if (dx * dx + dy * dy < 22 * 22) { cn.got = true; lv.got++; }
     }
   }
 
-  // Столкновения (только при падении)
-  if (player.vy > 0) {
-    for (const p of platforms) {
-      if (p.broken) continue;
-      const overlapX = player.x + PW > p.x + 5 && player.x < p.x + p.w - 5;
-      const crossed = prevBottom <= p.y + 1 && player.y + PH >= p.y;
-      if (overlapX && crossed) {
-        player.y = p.y - PH;
-        player.vy = p.type === 'spring' ? SPRING : BOUNCE;
-        if (p.type === 'break') p.broken = true;
+  const gx = ball.x - (lv.goalC * TS + TS / 2), gy = ball.y - (lv.goalR * TS + TS / 2);
+  if (gx * gx + gy * gy < 30 * 30) { win(); return; }
+
+  const target = Math.max(0, Math.min(lv.W * TS - CW, ball.x - CW * 0.35));
+  cam += (target - cam) * 0.12;
+}
+
+/* ---------- Отрисовка ---------- */
+function drawDecor() {
+  const span = CW + 400;
+  for (const d of lv.decor) {
+    const sx = ((d.x - cam * 0.4) % span + span) % span - 200;
+    ctx.save();
+    switch (lv.wi) {
+      case 0:
+        if (d.s < 0.5) {
+          ctx.fillStyle = 'rgba(255,255,255,.85)';
+          const cy = 70 + d.y * 60;
+          ctx.beginPath();
+          ctx.arc(sx, cy, 22, 0, 7); ctx.arc(sx + 26, cy - 8, 28, 0, 7); ctx.arc(sx + 54, cy, 22, 0, 7);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#8bc34a';
+          ctx.beginPath();
+          ctx.ellipse(sx, CH - 30, 90 + d.s * 100, 60 + d.y * 60, 0, Math.PI, 2 * Math.PI);
+          ctx.fill();
+        }
         break;
+      case 1: {
+        const h = 120 + d.s * 160, base = CH - 20;
+        ctx.fillStyle = '#3e2723'; ctx.fillRect(sx - 6, base - 30, 12, 30);
+        ctx.fillStyle = '#1b3d24';
+        ctx.beginPath(); ctx.moveTo(sx, base - h); ctx.lineTo(sx - 45, base - 20); ctx.lineTo(sx + 45, base - 20); ctx.fill();
+        break;
+      }
+      case 2:
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(sx, CH - 60 - d.s * 180, 36, 200 + d.s * 180);
+        ctx.fillStyle = '#546e7a';
+        ctx.beginPath(); ctx.arc(sx + 60, CH - 60, 24 + d.s * 16, 0, 7); ctx.fill();
+        break;
+      case 3:
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(sx, d.y * CH * 0.6, 1.6, 0, 7); ctx.fill();
+        if (d.s > 0.6) {
+          ctx.fillStyle = '#4a4a4a';
+          ctx.beginPath(); ctx.arc(sx, CH - 20, 40 + d.s * 60, Math.PI, 2 * Math.PI); ctx.fill();
+        }
+        break;
+      case 4:
+        ctx.fillStyle = '#2e1b10';
+        ctx.beginPath(); ctx.moveTo(sx - 18, 0); ctx.lineTo(sx, 40 + d.s * 120); ctx.lineTo(sx + 18, 0); ctx.fill();
+        ctx.fillStyle = 'rgba(79,195,247,.55)';
+        ctx.beginPath(); ctx.moveTo(sx - 12, CH); ctx.lineTo(sx, CH - 50 - d.s * 60); ctx.lineTo(sx + 12, CH); ctx.fill();
+        break;
+    }
+    ctx.restore();
+  }
+}
+
+function draw() {
+  const wd = WORLDS[lv.wi], now = performance.now();
+
+  const sky = ctx.createLinearGradient(0, 0, 0, CH);
+  sky.addColorStop(0, wd.sky[0]); sky.addColorStop(1, wd.sky[1]);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, CW, CH);
+  drawDecor();
+
+  const c0 = Math.max(0, Math.floor(cam / TS));
+  const c1 = Math.min(lv.W - 1, Math.floor((cam + CW) / TS) + 1);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const v = lv.T[r][c];
+      if (!v) continue;
+      const x = c * TS - cam, y = r * TS;
+      if (v === 1) {
+        ctx.fillStyle = wd.block; ctx.fillRect(x, y, TS, TS);
+        const a = r > 0 ? lv.T[r - 1][c] : 0;
+        if (!(a === 1 || a === 3 || a === 4)) { ctx.fillStyle = wd.top; ctx.fillRect(x, y, TS, 6); }
+        ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.strokeRect(x + .5, y + .5, TS - 1, TS - 1);
+      } else if (v === 3 || v === 4) {
+        ctx.fillStyle = '#37474f'; ctx.fillRect(x, y, TS, TS);
+        ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 3;
+        const off = ((now / 40) * (v === 3 ? 1 : -1)) % 16;
+        ctx.beginPath();
+        for (let i = -16; i < TS + 16; i += 16) {
+          ctx.moveTo(x + i + off, y + TS); ctx.lineTo(x + i + off + 8, y + 2);
+        }
+        ctx.stroke(); ctx.lineWidth = 1;
+        ctx.fillStyle = '#ffb300'; ctx.fillRect(x, y, TS, 5);
+      } else if (v === 2) {
+        ctx.fillStyle = '#cfd8dc';
+        ctx.beginPath();
+        for (let k = 0; k < 2; k++) {
+          const bx = x + k * 16;
+          ctx.moveTo(bx, y + TS); ctx.lineTo(bx + 8, y + 4); ctx.lineTo(bx + 16, y + TS);
+        }
+        ctx.fill();
+      } else if (v === 5) {
+        ctx.fillStyle = '#eceff1'; ctx.fillRect(x + 14, y - TS * 2, 4, TS * 3);
+        ctx.fillStyle = '#ff1744';
+        ctx.beginPath(); ctx.moveTo(x + 18, y - TS * 2); ctx.lineTo(x + 40, y - TS * 2 + 10);
+        ctx.lineTo(x + 18, y - TS * 2 + 20); ctx.fill();
       }
     }
   }
 
-  // Камера поднимается только вверх
-  const target = player.y - H * 0.5;
-  if (target < camY) camY = target;
-
-  fillPlatforms();
-
-  // Счёт
-  const h = Math.max(0, Math.floor((300 - player.y) / 10));
-  if (h > score) score = h;
-  if (score > best) best = score;
-
-  // Проигрыш: персонаж упал ниже экрана
-  if (player.y > camY + H + 50) {
-    state = 'over';
-    overAt = performance.now();
-  }
-}
-
-// ---------- Отрисовка ----------
-function rr(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function drawBg() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#1d2b3a');
-  g.addColorStop(1, '#3b5b7a');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  for (const s of stars) {
-    ctx.beginPath();
-    ctx.arc(s.x * W, s.y * H, s.s, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawPlatform(p) {
-  const sy = p.y - camY;
-  if (sy < -40 || sy > H + 40) return;
-
-  let c1, c2;
-  if (p.type === 'moving') { c1 = '#42a5f5'; c2 = '#1565c0'; }
-  else if (p.type === 'break') { c1 = '#d7a87a'; c2 = '#8d6e63'; }
-  else { c1 = '#7cd34a'; c2 = '#4e9a26'; }
-
-  ctx.fillStyle = c2;
-  rr(p.x, sy + 4, p.w, PLAT_H, 7);
-  ctx.fill();
-  ctx.fillStyle = c1;
-  rr(p.x, sy, p.w, PLAT_H, 7);
-  ctx.fill();
-
-  if (p.type === 'break') {
-    ctx.strokeStyle = '#5d4037';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(p.x + p.w * 0.3, sy + 2);
-    ctx.lineTo(p.x + p.w * 0.4, sy + 8);
-    ctx.lineTo(p.x + p.w * 0.35, sy + 14);
-    ctx.moveTo(p.x + p.w * 0.7, sy + 3);
-    ctx.lineTo(p.x + p.w * 0.6, sy + 10);
-    ctx.stroke();
+  for (const cn of lv.coins) {
+    if (cn.got) continue;
+    const x = cn.x - cam;
+    if (x < -20 || x > CW + 20) continue;
+    const rad = 7 + Math.sin(now / 150 + cn.x) * 1;
+    ctx.fillStyle = '#ffd600'; ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, cn.y, rad, 0, 7); ctx.fill(); ctx.stroke();
   }
 
-  if (p.type === 'moving') {
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.fillRect(p.x + 10, sy + 6, 14, 3);
-    ctx.fillRect(p.x + p.w - 24, sy + 6, 14, 3);
+  for (const s of lv.saws) {
+    const x = sawX(s) - cam;
+    if (x < -40 || x > CW + 40) continue;
+    ctx.save(); ctx.translate(x, s.cy); ctx.rotate(s.t * 6);
+    ctx.fillStyle = '#bdbdbd'; ctx.strokeStyle = '#616161'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#9e9e9e';
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4); ctx.fillRect(-2, -18, 4, 8);
+    }
+    ctx.restore();
   }
-
-  if (p.type === 'spring') {
-    ctx.fillStyle = '#e53935';
-    rr(p.x + p.w / 2 - 9, sy - 9, 18, 9, 3);
-    ctx.fill();
-  }
-}
-
-function drawPlayer() {
-  const x = player.x + PW / 2;
-  const y = player.y - camY + PH / 2;
-  const face = player.vx < -0.5 ? -1 : 1;
 
   ctx.save();
-  ctx.translate(x, y);
-
-  // Антенка
-  ctx.strokeStyle = '#5d4037';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, -17);
-  ctx.quadraticCurveTo(6 * face, -30, 4 * face, -34);
-  ctx.stroke();
-  ctx.fillStyle = '#ff5252';
-  ctx.beginPath();
-  ctx.arc(4 * face, -34, 4, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Ноги
-  ctx.fillStyle = '#e65100';
-  ctx.fillRect(-12, 12, 7, 10);
-  ctx.fillRect(5, 12, 7, 10);
-
-  // Тело
-  ctx.fillStyle = '#ffb300';
-  ctx.strokeStyle = '#e65100';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 20, 18, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Глаза
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(-7, -3, 6, 0, Math.PI * 2);
-  ctx.arc(7, -3, 6, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#222';
-  ctx.beginPath();
-  ctx.arc(-7 + face * 2, -3, 2.6, 0, Math.PI * 2);
-  ctx.arc(7 + face * 2, -3, 2.6, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Рот
-  ctx.strokeStyle = '#4e2a00';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 6, 5, 0.1 * Math.PI, 0.9 * Math.PI);
-  ctx.stroke();
-
+  ctx.translate(ball.x - cam, ball.y);
+  ctx.rotate(ball.ang);
+  const bg = ctx.createRadialGradient(-4, -4, 2, 0, 0, 14);
+  bg.addColorStop(0, '#ff8a80'); bg.addColorStop(0.5, '#e53935'); bg.addColorStop(1, '#8e0000');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,0,0,.45)'; ctx.lineWidth = 2;
+  for (let k = 0; k < 3; k++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
+  }
   ctx.restore();
-}
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.beginPath(); ctx.arc(ball.x - cam - 4, ball.y - 5, 3, 0, 7); ctx.fill();
 
-function drawHUD() {
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 26px Arial';
-  ctx.fillText('Счёт: ' + score, 16, 36);
-  ctx.font = '16px Arial';
-  ctx.fillText('Рекорд: ' + best, 16, 60);
-}
-
-function drawOver() {
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 42px Arial';
-  ctx.fillText('Игра окончена', W / 2, H / 2 - 40);
-  ctx.font = '26px Arial';
-  ctx.fillText('Счёт: ' + score, W / 2, H / 2 + 5);
-  ctx.fillText('Рекорд: ' + best, W / 2, H / 2 + 40);
-  ctx.font = '18px Arial';
-  ctx.fillText('Нажмите, чтобы начать заново', W / 2, H / 2 + 90);
-}
-
-function draw() {
-  drawBg();
-  for (const p of platforms) if (!p.broken) drawPlatform(p);
-  drawPlayer();
-  drawHUD();
-  if (state === 'over') drawOver();
-  if (errorText) {
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#ff8a80';
-    ctx.font = '16px monospace';
-    ctx.fillText(errorText, 10, H - 20);
+  if (wd.mods === 'dark') {
+    const bx = ball.x - cam, by = ball.y;
+    dctx.globalCompositeOperation = 'source-over';
+    dctx.fillStyle = 'rgba(0,0,0,0.95)';
+    dctx.fillRect(0, 0, CW, CH);
+    dctx.globalCompositeOperation = 'destination-out';
+    const gr = dctx.createRadialGradient(bx, by, 10, bx, by, 170);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = gr; dctx.fillRect(0, 0, CW, CH);
+    dctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(dark, 0, 0);
   }
+
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(10, 10, 400, 34);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial';
+  ctx.fillText(`${wd.name} · Уровень ${curIdx + 1}/75`, 20, 33);
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(CW - 230, 10, 220, 34);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`Монеты ${lv.got}/${lv.coins.length}   Смерти ${deaths}`, CW - 220, 33);
+
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0, CH - 6, CW, 6);
+  ctx.fillStyle = '#ff3b3b'; ctx.fillRect(0, CH - 6, CW * (ball.x / (lv.W * TS)), 6);
 }
 
-// ---------- Управление ----------
+/* ---------- Масштабирование под экран ---------- */
+function fitStage() {
+  const s = Math.min(window.innerWidth / CW, window.innerHeight / CH);
+  $('stage').style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', () => setTimeout(fitStage, 200));
+
+/* ---------- Меню и управление ---------- */
+function buildMenu() {
+  const box = $('levels'); box.innerHTML = '';
+  WORLDS.forEach((w, wi) => {
+    const sec = document.createElement('div'); sec.className = 'world';
+    sec.innerHTML = `<h2>${w.name}<span>уровни ${wi * 15 + 1}–${wi * 15 + 15}</span></h2>`;
+    const grid = document.createElement('div'); grid.className = 'grid';
+    for (let li = 0; li < 15; li++) {
+      const idx = wi * 15 + li;
+      const b = document.createElement('button');
+      b.className = 'lvl'; b.textContent = idx + 1;
+      b.disabled = idx > maxIdx;
+      b.onclick = () => playLevel(idx);
+      grid.appendChild(b);
+    }
+    sec.appendChild(grid); box.appendChild(sec);
+  });
+}
+function showMenu() {
+  state = 'menu';
+  document.body.classList.remove('playing');
+  $('game').style.display = 'none';
+  $('menu').style.display = 'block';
+  buildMenu();
+}
+function playLevel(idx) {
+  $('menu').style.display = 'none';
+  $('game').style.display = 'flex';
+  document.body.classList.add('playing');
+  fitStage();
+  startLevel(idx);
+}
+
+function unlockAll() {
+  maxIdx = 74;
+  buildMenu();
+}
+$('unlockAll').onclick = unlockAll;
+
+$('nextBtn').onclick = () => { if (curIdx < 74) playLevel(curIdx + 1); };
+$('toMenu').onclick = showMenu;
+
+const CODES = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyZ']);
 window.addEventListener('keydown', e => {
-  if (['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  if (CODES.has(e.code)) e.preventDefault();
+  if (state === 'menu') return;
   keys[e.code] = true;
-  if (state === 'over' && performance.now() - overAt > 700 && (e.code === 'Space' || e.code === 'Enter')) {
-    reset();
-  }
+  if (e.code === 'KeyR' && state === 'play') startLevel(curIdx);
+  if (e.code === 'Escape') showMenu();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-canvas.addEventListener('pointerdown', e => {
-  pointerDown = true;
-  pointerX = e.clientX;
-  if (state === 'over' && performance.now() - overAt > 700) reset();
-});
-canvas.addEventListener('pointermove', e => {
-  if (pointerDown) pointerX = e.clientX;
-});
-window.addEventListener('pointerup', () => { pointerDown = false; pointerX = null; });
-window.addEventListener('pointercancel', () => { pointerDown = false; pointerX = null; });
-
-window.addEventListener('deviceorientation', e => { tilt = e.gamma || 0; });
-
-// ---------- Запуск ----------
-makeStars();
-reset();
-
-function loop() {
-  try {
-    if (state === 'play') update();
-    draw();
-  } catch (e) {
-    errorText = 'Ошибка: ' + e.message;
-    console.error(e);
-  }
-  requestAnimationFrame(loop);
+function bindTouch(id, key) {
+  const el = $(id);
+  const on = e => { e.preventDefault(); touch[key] = true; };
+  const off = e => { e.preventDefault(); touch[key] = false; };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('pointerleave', off);
 }
-loop();
+bindTouch('tL', 'l'); bindTouch('tR', 'r'); bindTouch('tJ', 'j');
+
+/* ---------- Игровой цикл ---------- */
+const STEP = 1000 / 60;
+let last = 0, acc = 0;
+function frame(t) {
+  if (!last) last = t;
+  acc += Math.min(100, t - last);
+  last = t;
+  while (acc >= STEP) { update(); acc -= STEP; }
+  if (state === 'play' || state === 'won') draw();
+  requestAnimationFrame(frame);
+}
+
+showMenu();
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
