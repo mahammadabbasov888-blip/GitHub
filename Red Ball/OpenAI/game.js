@@ -48,51 +48,58 @@ function makeLevel(n) {
   levelCoins = 0;
   camera = 0;
 
-  const difficulty = (n - 1) % 15;
-  const length = 1900 + difficulty * 65;
+  // Сложность растёт плавно от уровня 1 до 75.
+  const difficulty = (n - 1) / 74;
+  const length = 1900 + Math.round(difficulty * 1250);
   const groundY = 460;
 
-  // Основные участки земли с пропастями
+  // Отдельный seed делает каждый уровень узнаваемым и воспроизводимым.
+  let seed = (n * 9301 + 49297) % 233280;
+  const random = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+
+  // У каждого уровня своя последовательность участков и пропастей.
   let x = 0;
+  let section = 0;
   while (x < length) {
-    const gap = (x > 250 && Math.floor(x / 280) % 3 === 1)
-      ? 65 + difficulty * 3 : 0;
+    if (section > 0 && random() < 0.34 + difficulty * 0.28) {
+      x += 42 + random() * (35 + difficulty * 48);
+    }
 
-    if (gap > 0) x += gap;
-
-    const width = 170 + ((x / 10 + n * 7) % 120);
-
+    const width = 235 - difficulty * 75 + random() * 95;
     platforms.push({
-      x, y: groundY, w: Math.min(width, length - x + 100),
+      x, y: groundY, w: Math.min(width, length - x + 80),
       h: 100, type: "ground"
     });
-
     x += width;
+    section++;
   }
 
-  // Дополнительные платформы
-  for (let i = 0; i < 12 + difficulty; i++) {
-    const px = 180 + i * 145;
-    const py = 350 - ((i * 73 + n * 17) % 150);
+  // Платформы становятся уже и расположены разнообразнее.
+  const platformCount = 9 + Math.floor(difficulty * 15);
+  for (let i = 0; i < platformCount; i++) {
+    const px = 170 + (i + random() * 0.45) * (length - 340) / platformCount;
+    const py = 345 - random() * (75 + difficulty * 105);
+    const pw = 132 - difficulty * 48 + random() * 28;
 
     platforms.push({
-      x: px, y: py, w: 100 + (i % 3) * 25,
+      x: px, y: py, w: Math.max(72, pw),
       h: 18, type: "platform"
     });
-
-    coins.push({
-      x: px + 45, y: py - 35, collected: false
-    });
+    coins.push({ x: px + Math.max(36, pw / 2), y: py - 35, collected: false });
   }
 
-  // Враги
-  for (let i = 0; i < 3 + Math.floor(difficulty / 2); i++) {
-    const ex = 400 + i * 270;
-
+  // Чем дальше уровень, тем больше и быстрее противники.
+  const enemyCount = 2 + Math.floor(difficulty * 9);
+  for (let i = 0; i < enemyCount; i++) {
+    const ex = 430 + (i + 0.5) * (length - 650) / enemyCount;
+    const patrol = 45 + difficulty * 35;
     enemies.push({
       x: ex, y: groundY - 22, startX: ex,
-      min: ex - 60, max: ex + 60,
-      vx: 1.1 + difficulty * 0.07,
+      min: ex - patrol, max: ex + patrol,
+      vx: (1.05 + difficulty * 2.15) * (i % 2 ? -1 : 1),
       alive: true, r: 17
     });
   }
@@ -467,12 +474,16 @@ function bindHold(id, key) {
   btn.addEventListener("pointerdown", e => {
     e.preventDefault();
     keys[key] = true;
-    btn.setPointerCapture(e.pointerId);
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
   });
 
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(event => {
-    btn.addEventListener(event, () => keys[key] = false);
-  });
+  // Отпускаем управление даже если палец ушёл за кнопку или Safari
+  // не отправил lostpointercapture.
+  const release = () => { keys[key] = false; };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+  btn.addEventListener("lostpointercapture", release);
+  btn.addEventListener("contextmenu", e => e.preventDefault());
 }
 
 bindHold("leftBtn", "left");
@@ -492,8 +503,21 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => {
   if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
   if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
-  if (e.key === " " || e.key === "ArrowUp" || e.key === "w") keys.jump = false;
+  if (e.key === " " || e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.jump = false;
 });
+
+// Сброс всех нажатий при сворачивании вкладки, потере фокуса
+// или системном прерывании касания на телефоне.
+function releaseAllControls() {
+  keys.left = false;
+  keys.right = false;
+  keys.jump = false;
+}
+window.addEventListener("blur", releaseAllControls);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) releaseAllControls();
+});
+document.addEventListener("pointercancel", releaseAllControls);
 
 document.getElementById("playBtn").onclick = () => {
   if (level === 75 && unlocked > 75) {
