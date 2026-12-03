@@ -286,6 +286,7 @@ let checkpoints = [];
 let particles = [];
 let levelCoins = 0;
 let lastTime = 0;
+let animationFrameId = null;
 
 const keys = { left: false, right: false, jump: false };
 
@@ -395,15 +396,28 @@ function resetPlayer() {
 }
 
 function startGame() {
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  }
   document.getElementById("overlay").style.display = "none";
   running = true;
   paused = false;
+  document.getElementById("pauseBtn").textContent = "Ⅱ";
+  releaseAllControls();
   lastTime = performance.now();
-  requestAnimationFrame(loop);
+  animationFrameId = requestAnimationFrame(loop);
 }
 
 function showOverlay(title, text, buttonText) {
   running = false;
+  paused = title === "ПАУЗА";
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  }
+  releaseAllControls();
+  document.getElementById("pauseBtn").textContent = paused ? "▶" : "Ⅱ";
   document.getElementById("overlay").style.display = "flex";
   document.getElementById("overlayTitle").textContent = title;
   document.getElementById("overlayText").textContent = text;
@@ -713,6 +727,7 @@ function completeLevel() {
 }
 
 function loop(time) {
+  animationFrameId = null;
   if (!running || paused) return;
 
   const dt = Math.min(time - lastTime, 40);
@@ -721,8 +736,8 @@ function loop(time) {
   update(dt);
   draw();
 
-  if (running && !paused) {
-    requestAnimationFrame(loop);
+  if (running && !paused && animationFrameId === null) {
+    animationFrameId = requestAnimationFrame(loop);
   }
 }
 
@@ -791,15 +806,17 @@ document.getElementById("playBtn").onclick = () => {
 };
 
 document.getElementById("pauseBtn").onclick = () => {
+  const overlayTitle = document.getElementById("overlayTitle").textContent;
+
+  // Если игра уже на паузе, повторное нажатие продолжает её.
+  if (paused || overlayTitle === "ПАУЗА") {
+    startGame();
+    return;
+  }
+
   if (!running) return;
 
-  paused = !paused;
-
-  if (paused) {
-    showOverlay("ПАУЗА", "Игра остановлена.", "ПРОДОЛЖИТЬ");
-  } else {
-    startGame();
-  }
+  showOverlay("ПАУЗА", "Игра остановлена.", "ПРОДОЛЖИТЬ");
 };
 
 document.getElementById("levelsBtn").onclick = () => {
