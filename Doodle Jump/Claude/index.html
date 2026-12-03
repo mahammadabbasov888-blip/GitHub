@@ -14,17 +14,16 @@
     user-select: none;
     -webkit-user-select: none;
   }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100vw; height: 100vh; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-
 <script>
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
-let W, H;
+let W = 0, H = 0;
 function resize() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
@@ -35,35 +34,333 @@ resize();
 // ---------- Константы ----------
 const GRAVITY = 0.35;
 const BOUNCE = -11;
-const SPRING_BOUNCE = -17;
-const PLAYER_W = 40;
-const PLAYER_H = 40;
+const SPRING = -17;
 const MAX_SPEED = 7;
+const PW = 40;   // ширина персонажа
+const PH = 40;   // высота персонажа
+const PLAT_H = 14;
 
 // ---------- Состояние ----------
-let player, platforms = [], stars = [];
-let score = 0, best = 0, camY = 0, startY = 0;
-let state = 'play';
-let overAt = 0;
+let player, platforms = [], score = 0, best = 0, camY = 0, state = 'play', overAt = 0;
+let stars = [];
+let errorText = null;
 
 const keys = {};
-let touchX = null, pointerDown = false, tiltX = 0;
+let pointerX = null, pointerDown = false, tilt = 0;
 
 function rand(a, b) { return a + Math.random() * (b - a); }
 
-// ---------- Генерация мира ----------
+// ---------- Генерация ----------
 function makePlatform(y) {
   const r = Math.random();
-  const hard = Math.min(score / 300, 1);
   let type = 'normal';
-  if (score > 60 && r < 0.12 + 0.15 * hard) type = 'break';
-  else if (score > 120 && r < 0.3 + 0.12 * hard) type = 'moving';
-  else if (r > 0.9) type = 'spring';
+  if (score > 60 && r < 0.15) type = 'break';
+  else if (score > 100 && r < 0.3) type = 'moving';
+  else if (r > 0.92) type = 'spring';
 
   const w = type === 'break' ? 70 : 90;
   return {
-    x: rand(0, Math.max(1, W - w)),
-    y,
-    w,
-    type,
-    dx: type === 'moving' ? (Math.random()
+    x: rand(0, Math.max(0, W - w)),
+    y: y,
+    w: w,
+    type: type,
+    dx: type === 'moving' ? rand(1, 2.5) * (Math.random() < 0.5 ? -1 : 1) : 0,
+    broken: false
+  };
+}
+
+function fillPlatforms() {
+  let minY = platforms.length ? Math.min(...platforms.map(p => p.y)) : camY;
+  while (minY > camY - H) {
+    minY -= rand(85, 130 + Math.min(score * 0.2, 50));
+    platforms.push(makePlatform(minY));
+  }
+  // Удаляем платформы, которые ушли вниз за экран или сломались
+  platforms = platforms.filter(p => p.y < camY + H + 100 && !p.broken);
+}
+
+function makeStars() {
+  stars = [];
+  for (let i = 0; i < 80; i++) {
+    stars.push({ x: Math.random(), y: Math.random(), s: rand(0.8, 2.2) });
+  }
+}
+
+// ---------- Сброс ----------
+function reset() {
+  score = 0;
+  platforms = [{ x: W / 2 - 45, y: 300, w: 90, type: 'normal', dx: 0, broken: false }];
+  player = { x: W / 2 - PW / 2, y: 300 - PH, vx: 0, vy: BOUNCE };
+  camY = player.y - H * 0.6;
+  fillPlatforms();
+  state = 'play';
+}
+
+// ---------- Обновление ----------
+function update() {
+  // Управление
+  let dir = 0;
+  if (keys.ArrowLeft || keys.KeyA) dir -= 1;
+  if (keys.ArrowRight || keys.KeyD) dir += 1;
+  if (pointerX !== null) {
+    const cx = player.x + PW / 2;
+    if (pointerX < cx - 10) dir = -1;
+    else if (pointerX > cx + 10) dir = 1;
+  }
+  if (dir === 0 && Math.abs(tilt) > 3) {
+    dir = Math.max(-1, Math.min(1, tilt / 15));
+  }
+
+  player.vx += (dir * MAX_SPEED - player.vx) * 0.2;
+  player.x += player.vx;
+  if (player.x + PW < 0) player.x = W;
+  if (player.x > W) player.x = -PW;
+
+  // Физика
+  const prevBottom = player.y + PH;
+  player.vy += GRAVITY;
+  player.y += player.vy;
+
+  // Движущиеся платформы
+  for (const p of platforms) {
+    if (p.type === 'moving') {
+      p.x += p.dx;
+      if (p.x < 0 || p.x + p.w > W) p.dx *= -1;
+    }
+  }
+
+  // Столкновения (только при падении)
+  if (player.vy > 0) {
+    for (const p of platforms) {
+      if (p.broken) continue;
+      const overlapX = player.x + PW > p.x + 5 && player.x < p.x + p.w - 5;
+      const crossed = prevBottom <= p.y + 1 && player.y + PH >= p.y;
+      if (overlapX && crossed) {
+        player.y = p.y - PH;
+        player.vy = p.type === 'spring' ? SPRING : BOUNCE;
+        if (p.type === 'break') p.broken = true;
+        break;
+      }
+    }
+  }
+
+  // Камера поднимается только вверх
+  const target = player.y - H * 0.5;
+  if (target < camY) camY = target;
+
+  fillPlatforms();
+
+  // Счёт
+  const h = Math.max(0, Math.floor((300 - player.y) / 10));
+  if (h > score) score = h;
+  if (score > best) best = score;
+
+  // Проигрыш: персонаж упал ниже экрана
+  if (player.y > camY + H + 50) {
+    state = 'over';
+    overAt = performance.now();
+  }
+}
+
+// ---------- Отрисовка ----------
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawBg() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1d2b3a');
+  g.addColorStop(1, '#3b5b7a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (const s of stars) {
+    ctx.beginPath();
+    ctx.arc(s.x * W, s.y * H, s.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawPlatform(p) {
+  const sy = p.y - camY;
+  if (sy < -40 || sy > H + 40) return;
+
+  let c1, c2;
+  if (p.type === 'moving') { c1 = '#42a5f5'; c2 = '#1565c0'; }
+  else if (p.type === 'break') { c1 = '#d7a87a'; c2 = '#8d6e63'; }
+  else { c1 = '#7cd34a'; c2 = '#4e9a26'; }
+
+  ctx.fillStyle = c2;
+  rr(p.x, sy + 4, p.w, PLAT_H, 7);
+  ctx.fill();
+  ctx.fillStyle = c1;
+  rr(p.x, sy, p.w, PLAT_H, 7);
+  ctx.fill();
+
+  if (p.type === 'break') {
+    ctx.strokeStyle = '#5d4037';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x + p.w * 0.3, sy + 2);
+    ctx.lineTo(p.x + p.w * 0.4, sy + 8);
+    ctx.lineTo(p.x + p.w * 0.35, sy + 14);
+    ctx.moveTo(p.x + p.w * 0.7, sy + 3);
+    ctx.lineTo(p.x + p.w * 0.6, sy + 10);
+    ctx.stroke();
+  }
+
+  if (p.type === 'moving') {
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(p.x + 10, sy + 6, 14, 3);
+    ctx.fillRect(p.x + p.w - 24, sy + 6, 14, 3);
+  }
+
+  if (p.type === 'spring') {
+    ctx.fillStyle = '#e53935';
+    rr(p.x + p.w / 2 - 9, sy - 9, 18, 9, 3);
+    ctx.fill();
+  }
+}
+
+function drawPlayer() {
+  const x = player.x + PW / 2;
+  const y = player.y - camY + PH / 2;
+  const face = player.vx < -0.5 ? -1 : 1;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Антенка
+  ctx.strokeStyle = '#5d4037';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, -17);
+  ctx.quadraticCurveTo(6 * face, -30, 4 * face, -34);
+  ctx.stroke();
+  ctx.fillStyle = '#ff5252';
+  ctx.beginPath();
+  ctx.arc(4 * face, -34, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ноги
+  ctx.fillStyle = '#e65100';
+  ctx.fillRect(-12, 12, 7, 10);
+  ctx.fillRect(5, 12, 7, 10);
+
+  // Тело
+  ctx.fillStyle = '#ffb300';
+  ctx.strokeStyle = '#e65100';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 20, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Глаза
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(-7, -3, 6, 0, Math.PI * 2);
+  ctx.arc(7, -3, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.arc(-7 + face * 2, -3, 2.6, 0, Math.PI * 2);
+  ctx.arc(7 + face * 2, -3, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Рот
+  ctx.strokeStyle = '#4e2a00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 6, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawHUD() {
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 26px Arial';
+  ctx.fillText('Счёт: ' + score, 16, 36);
+  ctx.font = '16px Arial';
+  ctx.fillText('Рекорд: ' + best, 16, 60);
+}
+
+function drawOver() {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 42px Arial';
+  ctx.fillText('Игра окончена', W / 2, H / 2 - 40);
+  ctx.font = '26px Arial';
+  ctx.fillText('Счёт: ' + score, W / 2, H / 2 + 5);
+  ctx.fillText('Рекорд: ' + best, W / 2, H / 2 + 40);
+  ctx.font = '18px Arial';
+  ctx.fillText('Нажмите, чтобы начать заново', W / 2, H / 2 + 90);
+}
+
+function draw() {
+  drawBg();
+  for (const p of platforms) if (!p.broken) drawPlatform(p);
+  drawPlayer();
+  drawHUD();
+  if (state === 'over') drawOver();
+  if (errorText) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ff8a80';
+    ctx.font = '16px monospace';
+    ctx.fillText(errorText, 10, H - 20);
+  }
+}
+
+// ---------- Управление ----------
+window.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (state === 'over' && performance.now() - overAt > 700 && (e.code === 'Space' || e.code === 'Enter')) {
+    reset();
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+canvas.addEventListener('pointerdown', e => {
+  pointerDown = true;
+  pointerX = e.clientX;
+  if (state === 'over' && performance.now() - overAt > 700) reset();
+});
+canvas.addEventListener('pointermove', e => {
+  if (pointerDown) pointerX = e.clientX;
+});
+window.addEventListener('pointerup', () => { pointerDown = false; pointerX = null; });
+window.addEventListener('pointercancel', () => { pointerDown = false; pointerX = null; });
+
+window.addEventListener('deviceorientation', e => { tilt = e.gamma || 0; });
+
+// ---------- Запуск ----------
+makeStars();
+reset();
+
+function loop() {
+  try {
+    if (state === 'play') update();
+    draw();
+  } catch (e) {
+    errorText = 'Ошибка: ' + e.message;
+    console.error(e);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
