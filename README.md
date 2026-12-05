@@ -7,3 +7,4 @@ I test and compare AI models such as **Claude**, **ChatGPT**, and **Gemini** —
 Feel free to test the projects and share your feedback or evaluation. I'll keep experimenting, improving things, and publishing more tests.
 
 Thanks for visiting!
+View AI sites **https://mahammadabbasov888-blip.github.io/GitHub/folder/folder/file**
