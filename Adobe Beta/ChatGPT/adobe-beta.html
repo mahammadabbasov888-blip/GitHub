@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111114"><title>Adobe beta</title>
+<style>
+:root{--bg:#111114;--panel:#202026;--line:#393943;--muted:#a5a5b1;--accent:#ff5558}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#30202a 0,transparent 28%),var(--bg);color:#f7f7fa;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;background:#111114ed;backdrop-filter:blur(15px);z-index:5}
+.brand{font-size:21px;font-weight:850}.brand b{color:var(--accent)}.beta{font-size:10px;color:#ffb5a8;border:1px solid #88483e;padding:3px 7px;border-radius:6px;margin-left:7px}
+nav,.tabs{display:flex;gap:7px}nav button,.tab{border:0;background:transparent;color:var(--muted);padding:9px 13px;border-radius:9px;cursor:pointer;font:inherit}nav button.active,.tab.active{background:#393039;color:white}
+main{max-width:1160px;margin:auto;padding:36px 20px 70px}.hero{margin-bottom:26px}.eyebrow{color:#ff887a;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}.hero h1{font-size:clamp(30px,5vw,47px);letter-spacing:-1.6px;line-height:1.1;margin:8px 0}.hero p,.sub,.note{color:var(--muted)}.hero p{max-width:700px}
+.tabs{padding:7px;background:#19191e;border:1px solid var(--line);border-radius:13px;width:max-content;max-width:100%;margin:24px 0 17px;overflow:auto}
+.workspace{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(320px,1.18fr);gap:17px}.panel{background:linear-gradient(145deg,#202026,#19191e);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.panel h2{font-size:17px;margin:0 0 4px}.sub{font-size:13px;margin:0 0 17px}
+.field{margin:15px 0}.field label{display:block;font-size:13px;margin-bottom:7px;color:#e3e3e9}.field input[type=text],.field textarea,.field select{width:100%;background:#121216;color:white;border:1px solid #41414b;border-radius:10px;padding:12px;font:inherit}.field textarea{min-height:110px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{outline:1px solid #ff6969}
+.upload{display:block;border:1px dashed #65616c;border-radius:13px;padding:20px 14px;text-align:center;background:#17171c;cursor:pointer}.upload:hover{border-color:#ff7777}.upload strong{display:block;margin:6px 0 2px}.upload small{color:var(--muted)}.upload input{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.btn{border:1px solid #494952;background:#292930;color:white;border-radius:10px;padding:10px 14px;font:600 13px system-ui;cursor:pointer}.btn.primary{border:0;background:linear-gradient(100deg,#ef3d54,#ff7848)}.btn:hover{filter:brightness(1.12)}
+.preview{min-height:390px;display:flex;flex-direction:column}.previewtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.stage{flex:1;min-height:320px;border:1px solid #3b3b44;border-radius:13px;overflow:hidden;background-color:#17171c;background-image:linear-gradient(45deg,#24242b 25%,transparent 25%),linear-gradient(-45deg,#24242b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#24242b 75%),linear-gradient(-45deg,transparent 75%,#24242b 75%);background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0;display:flex;align-items:center;justify-content:center;position:relative;padding:14px}
+.stage canvas{max-width:100%;max-height:360px;width:auto;height:auto;object-fit:contain}.empty{text-align:center;color:#8e8e9b;padding:25px}.empty .symbol{font-size:40px;opacity:.65}.note{font-size:12px;margin-top:10px}.status{font-size:12px;color:#ffb19f;min-height:20px;margin-top:9px}.pill{font-size:11px;background:#343039;color:#ffc1b7;border-radius:30px;padding:4px 9px}.hidden{display:none!important}
+.voicebox{grid-column:1/-1}.voicegrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.voicepreview{background:#141419;border:1px solid var(--line);border-radius:12px;padding:18px;min-height:160px}
+.object-wrap{perspective:1000px;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:290px;touch-action:none;cursor:grab}.object-wrap:active{cursor:grabbing}.object-wrap canvas{max-width:78%;max-height:290px;filter:drop-shadow(0 18px 18px #0009);transform-style:preserve-3d;will-change:transform}
+.small{font-size:12px;color:var(--muted)}.colorrow{display:flex;align-items:center;gap:10px}.colorrow input{height:36px;width:60px;background:none;border:0}
+@media(max-width:760px){header{padding:0 14px}nav{gap:0}nav button{padding:8px 7px;font-size:12px}main{padding:27px 13px}.workspace{grid-template-columns:1fr}.preview{min-height:350px}.voicegrid{grid-template-columns:1fr}.tabs{width:100%}}
+</style></head>
+<body>
+<header><div class="brand">Adobe<b>●</b> beta <span class="beta">PREVIEW</span></div><nav><button class="active" data-page="font">Font</button><button data-page="voice">Voice</button><button data-page="object">2v3D</button></nav></header>
+<main><section class="hero"><div class="eyebrow">Creative studio · beta</div><h1>Твои идеи. Новое измерение.</h1><p>Создавай надписи из загруженного алфавита, озвучивай текст и вращай вырезанные объекты.</p></section>
+<div class="tabs"><button class="tab active" data-page="font">✦ 3D Font</button><button class="tab" data-page="voice">♫ Voice</button><button class="tab" data-page="object">◈ 2v3D</button></div>
+
+<section id="fontPage" class="workspace">
+<div class="panel"><h2>3D Font</h2><p class="sub">Загрузи картинку с алфавитом. Сайт распознает отдельные буквы и соберёт из них новое слово — исходная картинка не будет фоном.</p>
+<label class="upload" for="fontFile">＋<strong>Загрузить алфавит шрифта</strong><small>Фото или файл с буквами A–Z · JPG, PNG, WEBP<input id="fontFile" type="file" accept="image/*"></small></label>
+<div class="actions"><button class="btn" id="fontCamera">Сфотографировать алфавит</button><input id="fontCamFile" type="file" accept="image/*" capture="environment" hidden></div>
+<div class="field"><label for="fontText">Текст для создания</label><input id="fontText" type="text" value="ADOBE" maxlength="30"></div>
+<div class="field"><label for="fontFill">Цвет букв</label><div class="colorrow"><input id="fontFill" type="color" value="#ffffff"><span class="small">Можно перекрасить извлечённые буквы</span></div></div>
+<div class="field"><label for="fontDepth">Глубина 3D</label><input id="fontDepth" type="range" min="0" max="35" value="14" style="width:100%"></div>
+<div class="field"><label for="fontSide">Цвет боковой грани</label><input id="fontSide" type="color" value="#ff4d58" style="width:60px;height:36px;background:none;border:0"></div>
+<div class="actions"><button class="btn primary" id="fontGenerate">Создать надпись</button><button class="btn" id="fontDownload">Скачать PNG</button></div><div class="status" id="fontStatus">Поддерживается алфавитная таблица: строки A–E, F–J, K–O, P–T, U–Y, Z.</div>
+</div><div class="panel preview"><div class="previewtop"><h2>Предпросмотр надписи</h2><span class="pill">GLYPH FONT</span></div><div class="stage" id="fontStage"><div class="empty"><div class="symbol">Aa</div>Загрузи картинку с алфавитом</div></div><p class="note">Каждая буква вырезается из листа отдельно. Пробелы, буквы и их форма сохраняются; вокруг текста прозрачный фон.</p></div></section>
+
+<section id="voicePage" class="workspace hidden"><div class="panel voicebox"><h2>Voice</h2><p class="sub">Озвучивание использует системные голоса iPhone или браузера.</p><div class="voicegrid"><div><div class="field"><label for="voiceText">Текст для озвучивания</label><textarea id="voiceText" placeholder="Напиши текст..."></textarea></div><div class="field"><label for="voiceSelect">Голос</label><select id="voiceSelect"><option value="">Автоматический русский голос</option></select></div><div class="field"><label for="voiceRate">Скорость речи</label><input id="voiceRate" type="range" min=".65" max="1.4" step=".05" value="1" style="width:100%"></div><div class="actions"><button class="btn primary" id="speakBtn">▶ Озвучить</button><button class="btn" id="stopBtn">Остановить</button></div><div class="status" id="voiceStatus">Сначала нажми «Проверить звук».</div></div><div class="voicepreview"><span class="pill">VOICE</span><h3>Проверка воспроизведения</h3><p class="sub">На iPhone Safari запуск речи должен происходить после нажатия кнопки. Проверь громкость и беззвучный режим.</p><button class="btn" id="testVoice">Проверить звук</button><button class="btn" id="reloadVoices">Обновить список голосов</button><p class="note">Ограничение браузера: встроенная озвучка не позволяет скачать MP3. Для этого нужен отдельный сервис синтеза речи.</p></div></div></div></section>
+
+<section id="objectPage" class="workspace hidden"><div class="panel"><h2>2v3D</h2><p class="sub">Вырезай объект с простого фона. В режиме 3D его можно крутить пальцем или мышью.</p>
+<label class="upload" for="objectFile">◈<strong>Загрузить изображение объекта</strong><small>JPG, PNG, WEBP<input id="objectFile" type="file" accept="image/*"></small></label>
+<div class="actions"><button class="btn" id="objectCamera">Сфотографировать</button><input id="objectCamFile" type="file" accept="image/*" capture="environment" hidden></div>
+<div class="field"><label>Режим результата</label><div class="actions"><button class="btn modeBtn" data-mode="2D">2D</button><button class="btn primary modeBtn" data-mode="3D">3D — вращение</button></div></div>
+<div class="field"><label for="tolerance">Удаление похожего фона</label><input id="tolerance" type="range" min="10" max="140" value="48" style="width:100%"><small class="note">Лучше работает, если объект снят на однотонном фоне.</small></div>
+<div class="field"><label for="extrude">Толщина 3D-объекта</label><input id="extrude" type="range" min="2" max="24" value="10" style="width:100%"></div>
+<div class="actions"><button class="btn primary" id="objectGenerate">Создать объект</button><button class="btn" id="objectDownload">Скачать PNG</button></div><div class="status" id="objectStatus"></div></div>
+<div class="panel preview"><div class="previewtop"><h2>Объект — крути его</h2><span class="pill" id="objectPill">3D</span></div><div class="stage" id="objectStage"><div class="empty"><div class="symbol">◈</div>Загрузи фото, создай объект и вращай его пальцем</div></div><p class="note">Проведи пальцем по объекту в 3D-режиме, чтобы поворачивать его. Это интерактивный псевдо-3D предпросмотр, не экспорт настоящей 3D-модели.</p></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let fontImage=null,fontCanvas=null,fontGlyphs={},objectImage=null,objectCanvas=null,objectMode='3D',objectDepthCanvas=null;
+function loadImage(file,cb,status){if(!file)return;const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{cb(im);URL.revokeObjectURL(url)};im.onerror=()=>{status.textContent='Не удалось открыть изображение.';URL.revokeObjectURL(url)};im.src=url}
+function setFontFile(f){loadImage(f,im=>{fontImage=im;fontGlyphs={};$('fontStatus').textContent='Алфавит загружен. Нажми «Создать надпись».';},$('fontStatus'))}
+$('fontFile').onchange=e=>setFontFile(e.target.files[0]);$('fontCamFile').onchange=e=>setFontFile(e.target.files[0]);$('fontCamera').onclick=()=>$('fontCamFile').click();
+function extractGlyphs(img){
+ const scale=Math.min(1,1400/img.width),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+ const src=document.createElement('canvas');src.width=w;src.height=h;const sx=src.getContext('2d',{willReadFrequently:true});sx.drawImage(img,0,0,w,h);
+ const data=sx.getImageData(0,0,w,h).data,ink=new Uint8Array(w*h),row=new Int32Array(h),col=new Int32Array(w);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let k=(y*w+x)*4,g=(data[k]*.299+data[k+1]*.587+data[k+2]*.114);if(g<205){ink[y*w+x]=1;row[y]++;col[x]++}}
+ const bands=[];let on=false,start=0;for(let y=0;y<h;y++){let active=row[y]>Math.max(1,w*.0015);if(active&&!on){start=y;on=true}if(!active&&on){if(y-start>5)bands.push([start,y]);on=false}}if(on)bands.push([start,h]);
+ let boxes=[];
+ for(const [y0,y1] of bands){let xOn=false,xStart=0;const threshold=Math.max(1,(y1-y0)*.006);for(let x=0;x<w;x++){let n=0;for(let y=y0;y<y1;y++)n+=ink[y*w+x];let active=n>threshold;if(active&&!xOn){xStart=x;xOn=true}if(!active&&xOn){if(x-xStart>3)boxes.push([xStart,y0,x,y1]);xOn=false}}if(xOn&&w-xStart>3)boxes.push([xStart,y0,w,y1])}
+ // If the image is a regular alphabet chart, read glyphs row by row.
+ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ&'.split('');let idx=0;
+ for(const [x0,y0,x1,y1] of boxes){if(idx>=chars.length)break;let pad=2,gw=x1-x0,gh=y1-y0;const c=document.createElement('canvas');c.width=gw+pad*2;c.height=gh+pad*2;const cx=c.getContext('2d');const image=sx.getImageData(x0,y0,gw,gh),id=cx.createImageData(gw,gh);
+  for(let i=0;i<gw*gh;i++){let p=i*4,gray=(image.data[p]*.299+image.data[p+1]*.587+image.data[p+2]*.114);let alpha=Math.max(0,Math.min(255,(220-gray)*3.2));id.data[p]=0;id.data[p+1]=0;id.data[p+2]=0;id.data[p+3]=alpha}
+  cx.putImageData(id,pad,pad);fontGlyphs[chars[idx++]]=c;
+ }
+ return {count:idx,bands:bands.length,boxes:boxes.length};
+}
+function tintGlyph(g,color){const c=document.createElement('canvas');c.width=g.width;c.height=g.height;const x=c.getContext('2d');x.drawImage(g,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return c}
+function renderFont(){
+ if(!fontImage){$('fontStatus').textContent='Сначала загрузи картинку алфавита.';return}
+ const info=extractGlyphs(fontImage);if(info.count<20){$('fontStatus').textContent='Не удалось найти достаточно букв. Нужна картинка с чёрными буквами на светлом фоне, расположенными по строкам A–E, F–J, K–O, P–T, U–Y, Z.';return}
+ const text=$('fontText').value.toUpperCase();if(!text){$('fontStatus').textContent='Введи слово или текст.';return}
+ const color=$('fontFill').value,depth=+$('fontDepth').value,side=$('fontSide').value,items=[];let total=0,maxH=0;
+ for(const ch of text){if(ch===' '){items.push({space:true,w:34});total+=34;continue}const g=fontGlyphs[ch];if(!g){items.push({space:true,w:20});total+=20;continue}let tinted=tintGlyph(g,color),ratio=g.width/g.height,hh=170,ww=Math.max(22,hh*ratio);items.push({canvas:tinted,w:ww,h:hh});total+=ww+8;maxH=Math.max(maxH,hh)}
+ total=Math.max(1,total-8);const factor=Math.min(1,1080/total);const W=Math.max(360,Math.ceil(total*factor+80)),H=310;const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');let x=(W-total*factor)/2;
+ // Extrusion layers behind glyph faces.
+ for(let d=depth;d>=1;d--){let px=x;for(const it of items){if(it.canvas){ctx.drawImage(it.canvas,px+ d*.75,68-d*.45,it.w*factor,it.h*factor)}px+=(it.w+8)*factor}}
+ // Repaint extrusion in selected side color, preserving alpha.
+ const back=document.createElement('canvas');back.width=W;back.height=H;back.getContext('2d').drawImage(c,0,0);const bx=back.getContext('2d');bx.globalCompositeOperation='source-in';bx.fillStyle=side;bx.fillRect(0,0,W,H);ctx.clearRect(0,0,W,H);ctx.drawImage(back,0,0);
+ let px=x;for(const it of items){if(it.canvas)ctx.drawImage(it.canvas,px,68,it.w*factor,it.h*factor);px+=(it.w+8)*factor}
+ fontCanvas=c;$('fontStage').replaceChildren(c);$('fontStatus').textContent=`Готово: извлечено ${info.count} символов. Надпись собрана из отдельных букв алфавита.`}
+$('fontGenerate').onclick=renderFont;$('fontDownload').onclick=()=>download(fontCanvas,'adobe-beta-font.png',$('fontStatus'));
+['fontText','fontDepth','fontSide','fontFill'].forEach(id=>$(id).addEventListener('change',()=>{if(fontImage)renderFont()}));
+
+function download(c,name,status){if(!c){status.textContent='Сначала создай результат.';return}const a=document.createElement('a');a.download=name;a.href=c.toDataURL('image/png');a.click()}
+function setObjectFile(f){loadImage(f,im=>{objectImage=im;$('objectStatus').textContent='Фото загружено. Нажми «Создать объект».'},$('objectStatus'))}
+$('objectFile').onchange=e=>setObjectFile(e.target.files[0]);$('objectCamFile').onchange=e=>setObjectFile(e.target.files[0]);$('objectCamera').onclick=()=>$('objectCamFile').click();
+document.querySelectorAll('.modeBtn').forEach(b=>b.onclick=()=>{objectMode=b.dataset.mode;document.querySelectorAll('.modeBtn').forEach(x=>x.classList.toggle('primary',x===b));$('objectPill').textContent=objectMode;if(objectCanvas)showObject()});
+function cutBackground(img,tolerance){const max=1100,s=Math.min(1,max/img.width,max/img.height),w=Math.max(1,Math.round(img.width*s)),h=Math.max(1,Math.round(img.height*s));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);const id=x.getImageData(0,0,w,h),a=id.data,seen=new Uint8Array(w*h),stack=[];let sums=[0,0,0],n=0;for(const [cx,cy] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]]){let k=(cy*w+cx)*4;sums[0]+=a[k];sums[1]+=a[k+1];sums[2]+=a[k+2];n++}const bg=sums.map(v=>v/n),tol=tolerance*tolerance*3;
+ function push(px,py){if(px<0||py<0||px>=w||py>=h)return;let p=py*w+px;if(seen[p])return;seen[p]=1;let k=p*4,dr=a[k]-bg[0],dg=a[k+1]-bg[1],db=a[k+2]-bg[2];if(dr*dr+dg*dg+db*db<=tol){a[k+3]=0;stack.push([px-1,py],[px+1,py],[px,py-1],[px,py+1])}}
+ for(const q of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]])push(...q);while(stack.length){let q=stack.pop();push(...q)}x.putImageData(id,0,0);return c}
+function makeExtrusion(src,depth){const w=src.width,h=src.height,out=document.createElement('canvas');out.width=w;out.height=h;const x=out.getContext('2d');for(let i=depth;i>=1;i--){x.globalAlpha=.92;x.drawImage(src,i*.8,i*.8)}x.globalAlpha=1;x.drawImage(src,0,0);return out}
+function showObject(){if(!objectCanvas)return;const c=objectMode==='3D'?makeExtrusion(objectCanvas,+$('extrude').value):objectCanvas;const wrap=document.createElement('div');wrap.className='object-wrap';const display=document.createElement('canvas');display.width=c.width;display.height=c.height;display.getContext('2d').drawImage(c,0,0);wrap.append(display);$('objectStage').replaceChildren(wrap);$('objectPill').textContent=objectMode;
+ let rx=-8,ry=18,down=false,lastX=0,lastY=0;function apply(){display.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg) scale(.92)`}apply();
+ wrap.addEventListener('pointerdown',e=>{if(objectMode!=='3D')return;down=true;lastX=e.clientX;lastY=e.clientY;wrap.setPointerCapture(e.pointerId)});
+ wrap.addEventListener('pointermove',e=>{if(!down)return;ry+=(e.clientX-lastX)*.65;rx-=(e.clientY-lastY)*.55;rx=Math.max(-65,Math.min(65,rx));lastX=e.clientX;lastY=e.clientY;apply()});
+ wrap.addEventListener('pointerup',()=>down=false);wrap.addEventListener('pointercancel',()=>down=false);
+ if(objectMode==='2D'){display.style.transform='none';wrap.style.cursor='default'}
+}
+$('objectGenerate').onclick=()=>{if(!objectImage){$('objectStatus').textContent='Сначала выбери фото.';return}objectCanvas=cutBackground(objectImage,+$('tolerance').value);showObject();$('objectStatus').textContent='Объект создан. В 3D-режиме проведи пальцем по нему, чтобы вращать.'};
+$('objectDownload').onclick=()=>download(objectCanvas,'adobe-beta-object.png',$('objectStatus'));
+$('extrude').oninput=()=>{if(objectCanvas&&objectMode==='3D')showObject()};
+$('tolerance').oninput=()=>{if(objectImage)$('objectStatus').textContent='Нажми «Создать объект», чтобы применить новую силу удаления фона.'};
+
+function switchPage(p){['font','voice','object'].forEach(k=>$(k+'Page').classList.toggle('hidden',k!==p));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p))}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
+
+// Speech: speak directly inside the tap handler, wait briefly for iOS voice list if needed.
+let voices=[];
+function refreshVoices(){if(!window.speechSynthesis)return;voices=speechSynthesis.getVoices()||[];const sel=$('voiceSelect'),old=sel.value;sel.innerHTML='<option value="">Автоматический русский голос</option>';voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`${v.name} (${v.lang})`;sel.append(o)});if(old&&voices[+old])sel.value=old}
+if('speechSynthesis'in window){refreshVoices();speechSynthesis.onvoiceschanged=refreshVoices}
+function speak(text){const status=$('voiceStatus');if(!('speechSynthesis'in window)){status.textContent='Этот браузер не поддерживает системное озвучивание.';return}if(!text.trim()){status.textContent='Введи текст для озвучивания.';return}
+ try{speechSynthesis.cancel();speechSynthesis.resume();refreshVoices();const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';u.rate=+$('voiceRate').value;const chosen=$('voiceSelect').value;if(chosen!==''&&voices[+chosen])u.voice=voices[+chosen];else{const ru=voices.find(v=>/^ru([_-]|$)/i.test(v.lang));if(ru)u.voice=ru}
+ u.onstart=()=>status.textContent='Голос начал говорить…';u.onend=()=>status.textContent='Озвучивание завершено.';u.onerror=e=>status.textContent='Браузер сообщил ошибку: '+e.error+'. Попробуй обновить список голосов.';speechSynthesis.speak(u);status.textContent=voices.length?'Запрос отправлен голосовому движку…':'Запрос отправлен. Если тишина — на устройстве нет доступного голоса.';setTimeout(()=>{if(speechSynthesis.speaking)status.textContent='Идёт озвучивание…'},500)
+ }catch(e){status.textContent='Не удалось запустить речь: '+e.message}}
+$('speakBtn').onclick=()=>speak($('voiceText').value);$('testVoice').onclick=()=>speak('Привет! Это проверка звука Adobe beta.');$('stopBtn').onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();$('voiceStatus').textContent='Остановлено.'};$('reloadVoices').onclick=()=>{refreshVoices();$('voiceStatus').textContent=`Найдено голосов: ${voices.length}.`};
+</script></body></html>
