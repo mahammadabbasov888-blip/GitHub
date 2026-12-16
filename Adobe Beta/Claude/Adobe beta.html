@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Adobe beta: веб-приложение с тремя инструментами. Font заполняет буквы фото без фона. Voice озвучивает текст. 2v3D убирает фон с объекта и позволяет вращать его на 360 градусов в 3D или показывает в 2D.">
+<title>Adobe beta</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--accent:#e1251b;--muted:#6e6e73;--border:#d2d2d7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--border:#3a3a3c}}
+:root[data-theme="dark"]{--bg:#111;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--border:#3a3a3c}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100%}
+header{padding:16px 20px;font-size:22px;font-weight:700;border-bottom:1px solid var(--border);background:var(--card)}
+header span{color:var(--accent)}
+nav{display:flex;gap:8px;padding:12px 16px;overflow-x:auto}
+.tab{flex:1;min-width:90px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:15px;cursor:pointer}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:0 16px 40px;max-width:720px;margin:0 auto}
+.panel{display:none;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+.panel.on{display:block}
+h2{margin:0 0 6px;font-size:19px}
+p.hint{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.4}
+.pick{display:flex;gap:8px;margin-bottom:12px}
+.pick label{flex:1;padding:12px;border:1px dashed var(--border);border-radius:12px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}
+input[type=file]{display:none}
+.prev{display:none;max-height:140px;border-radius:10px;margin:0 0 12px}
+.prev.on{display:block}
+input[type=text],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px;margin-bottom:12px;font-family:inherit}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.btn{padding:11px 18px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn[hidden]{display:none}
+.status{font-size:14px;color:var(--muted);min-height:20px;margin:4px 0 10px}
+.out{margin-top:12px;border-radius:12px;background:repeating-conic-gradient(#8882 0% 25%,transparent 0% 50%) 50%/20px 20px;padding:12px;text-align:center;overflow:hidden}
+canvas{max-width:100%;height:auto;display:inline-block}
+#c-canvas{width:100%;cursor:grab;touch-action:none;display:block}
+label.radio{margin-right:14px;font-size:15px}
+.slider{display:flex;align-items:center;gap:10px;width:100%;font-size:14px;color:var(--muted);margin-bottom:8px}
+.slider input{flex:1}
+</style>
+</head>
+<body>
+<header>Adobe <span>beta</span></header>
+<nav>
+  <button class="tab on" data-p="font">Font</button>
+  <button class="tab" data-p="voice">Voice</button>
+  <button class="tab" data-p="v3d">2v3D</button>
+</nav>
+<main>
+
+  <section class="panel on" id="font">
+    <h2>Font: шрифт из фото</h2>
+    <p class="hint">Выберите фото без фона из галереи или сфотографируйте. Буквы будут заполнены этим фото, фон останется прозрачным.</p>
+    <div class="pick">
+      <label>Из галереи<input type="file" id="f-file" accept="image/*"></label>
+      <label>Сфотографировать<input type="file" id="f-cam" accept="image/*" capture="environment"></label>
+    </div>
+    <img id="f-prev" class="prev" alt="">
+    <input type="text" id="f-text" placeholder="Например: ADOBE" maxlength="20">
+    <div class="row">
+      <button class="btn" id="f-gen">Генерировать</button>
+      <a class="btn ghost" id="f-dl" download="font.png" hidden>Сохранить PNG</a>
+    </div>
+    <div class="status" id="f-status"></div>
+    <div class="out"><canvas id="f-canvas" width="10" height="10"></canvas></div>
+  </section>
+
+  <section class="panel" id="voice">
+    <h2>Voice: озвучка текста</h2>
+    <p class="hint">Напишите текст, выберите голос и нажмите «Озвучить». Голоса берутся из вашего браузера и системы.</p>
+    <textarea id="v-text" placeholder="Введите текст для озвучки"></textarea>
+    <select id="v-voice"><option>Загрузка голосов…</option></select>
+    <div class="row">
+      <label style="font-size:15px">Скорость: <input type="range" id="v-rate" min="0.5" max="2" step="0.1" value="1"></label>
+    </div>
+    <div class="row">
+      <button class="btn" id="v-speak">Озвучить</button>
+      <button class="btn ghost" id="v-stop">Стоп</button>
+    </div>
+    <div class="status" id="v-status"></div>
+  </section>
+
+  <section class="panel" id="v3d">
+    <h2>2v3D: объект без фона</h2>
+    <p class="hint">Выберите фото или сфотографируйте объект. Фон удалится. В 3D объект можно вращать на 360° пальцем или мышью по горизонтали и вертикали, либо ползунками.</p>
+    <div class="pick">
+      <label>Из галереи<input type="file" id="c-file" accept="image/*"></label>
+      <label>Сфотографировать<input type="file" id="c-cam" accept="image/*" capture="environment"></label>
+    </div>
+    <img id="c-prev" class="prev" alt="">
+    <div class="row">
+      <label class="radio"><input type="radio" name="mode" value="2d" checked> 2D</label>
+      <label class="radio"><input type="radio" name="mode" value="3d"> 3D</label>
+    </div>
+    <div id="rot-row" style="display:none;width:100%">
+      <div class="slider">Вправо/влево <input type="range" id="c-ry" min="0" max="360" step="1" value="20"><span id="c-ry-v">20°</span></div>
+      <div class="slider">Вверх/вниз <input type="range" id="c-rx" min="0" max="360" step="1" value="0"><span id="c-rx-v">0°</span></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="c-gen">Генерировать</button>
+      <a class="btn ghost" id="c-dl" download="object.png" hidden>Сохранить PNG</a>
+    </div>
+    <div class="status" id="c-status"></div>
+    <div class="out"><canvas id="c-canvas" width="10" height="10"></canvas></div>
+  </section>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === t.dataset.p));
+});
+
+function loadFile(file, cb){
+  const img = new Image();
+  img.onload = () => cb(img);
+  img.src = URL.createObjectURL(file);
+}
+function bindPick(inputIds, prevId, onLoad){
+  inputIds.forEach(id => $(id).onchange = e => {
+    const f = e.target.files[0]; if(!f) return;
+    loadFile(f, img => {
+      const p = $(prevId);
+      p.src = img.src; p.classList.add('on');
+      onLoad(img);
+    });
+  });
+}
+
+/* ---------- FONT: буквы заполнены фото, без слоёв ---------- */
+let photo = null;
+bindPick(['#f-file','#f-cam'], '#f-prev', img => {
+  photo = img;
+  $('#f-status').textContent = 'Фото загружено, введите слово';
+});
+$('#f-gen').onclick = () => {
+  if(!photo){ $('#f-status').textContent = 'Сначала выберите фото'; return; }
+  const text = $('#f-text').value.trim() || 'ADOBE';
+  const c = $('#f-canvas'), x = c.getContext('2d');
+  const size = 260, pad = 20;
+  const font = `900 ${size}px Impact, "Arial Black", sans-serif`;
+  x.font = font;
+  const tw = Math.ceil(x.measureText(text).width);
+  const w = tw + pad * 2, h = Math.ceil(size * 1.1) + pad * 2;
+  c.width = w; c.height = h;
+  x.font = font;
+  x.textBaseline = 'alphabetic';
+  // фото растягивается на весь размер текста и видно только внутри букв
+  const fill = document.createElement('canvas'); fill.width = w; fill.height = h;
+  const fx = fill.getContext('2d');
+  const s = Math.max(w / photo.width, h / photo.height);
+  fx.drawImage(photo, (w - photo.width * s) / 2, (h - photo.height * s) / 2, photo.width * s, photo.height * s);
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = x.createPattern(fill, 'no-repeat');
+  x.fillText(text, pad, pad + size);
+  $('#f-dl').href = c.toDataURL('image/png');
+  $('#f-dl').hidden = false;
+  $('#f-status').textContent = 'Готово';
+};
+
+/* ---------- VOICE ---------- */
+const synth = window.speechSynthesis;
+function fillVoices(){
+  const vs = synth ? synth.getVoices() : [];
+  const sel = $('#v-voice'); sel.innerHTML = '';
+  vs.forEach((v, i) => sel.add(new Option(`${v.name} (${v.lang})`, i)));
+  if(!vs.length) sel.add(new Option('Голос по умолчанию', -1));
+}
+if(synth){ fillVoices(); synth.onvoiceschanged = fillVoices; }
+$('#v-speak').onclick = () => {
+  if(!synth){ $('#v-status').textContent = 'Браузер не поддерживает озвучку'; return; }
+  const text = $('#v-text').value.trim();
+  if(!text){ $('#v-status').textContent = 'Введите текст'; return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const vs = synth.getVoices(), idx = +$('#v-voice').value;
+  if(vs[idx]){ u.voice = vs[idx]; u.lang = vs[idx].lang; }
+  u.rate = +$('#v-rate').value;
+  u.onstart = () => $('#v-status').textContent = 'Озвучивается…';
+  u.onend = () => $('#v-status').textContent = 'Готово';
+  synth.speak(u);
+};
+$('#v-stop').onclick = () => synth && synth.cancel();
+
+/* ---------- 2v3D ---------- */
+let src = null, cut = null, tintCanvas = null;
+bindPick(['#c-file','#c-cam'], '#c-prev', img => {
+  src = img;
+  $('#c-status').textContent = 'Фото загружено, нажмите «Генерировать»';
+});
+
+function removeBg(img){
+  const s = Math.min(1, 900 / Math.max(img.width, img.height));
+  const w = Math.round(img.width * s), h = Math.round(img.height * s);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), p = d.data;
+  let r = 0, g = 0, b = 0;
+  [[0,0],[w-1,0],[0,h-1],[w-1,h-1]].forEach(([X, Y]) => {
+    const i = (Y * w + X) * 4; r += p[i]; g += p[i+1]; b += p[i+2];
+  });
+  r /= 4; g /= 4; b /= 4;
+  const tol = 70 * 70;
+  const seen = new Uint8Array(w * h), stack = [];
+  for(let X = 0; X < w; X++){ stack.push(X, (h - 1) * w + X); }
+  for(let Y = 0; Y < h; Y++){ stack.push(Y * w, Y * w + w - 1); }
+  while(stack.length){
+    const q = stack.pop();
+    if(seen[q]) continue;
+    seen[q] = 1;
+    const i = q * 4;
+    const dr = p[i] - r, dg = p[i+1] - g, db = p[i+2] - b;
+    if(dr*dr + dg*dg + db*db >= tol) continue;
+    p[i+3] = 0;
+    const X = q % w, Y = (q - X) / w;
+    if(X > 0) stack.push(q - 1);
+    if(X < w - 1) stack.push(q + 1);
+    if(Y > 0) stack.push(q - w);
+    if(Y < h - 1) stack.push(q + w);
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+function makeTint(srcCanvas){
+  const t = document.createElement('canvas'); t.width = srcCanvas.width; t.height = srcCanvas.height;
+  const tx = t.getContext('2d');
+  tx.drawImage(srcCanvas, 0, 0);
+  tx.globalCompositeOperation = 'source-atop';
+  tx.fillStyle = 'rgba(40,40,40,0.95)';
+  tx.fillRect(0, 0, t.width, t.height);
+  return t;
+}
+
+/* three.js сцена */
+const cv = $('#c-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+camera.position.z = 3.4;
+const group = new THREE.Group();
+scene.add(group);
+let mode3d = false;
+let rx = 0, ry = 0.35;
+
+function buildObject(){
+  while(group.children.length){
+    const m = group.children.pop();
+    m.geometry.dispose(); m.material.dispose();
+  }
+  if(!cut) return;
+  const aspect = cut.width / cut.height;
+  const planeH = 1.6, planeW = planeH * aspect;
+  const tex = new THREE.CanvasTexture(cut);
+  const tint = new THREE.CanvasTexture(tintCanvas);
+  const N = mode3d ? 16 : 1;
+  const D = mode3d ? 0.16 : 0;
+  for(let i = 0; i < N; i++){
+    const z = N === 1 ? 0 : -D / 2 + D * i / (N - 1);
+    const front = i === N - 1;
+    const mat = new THREE.MeshBasicMaterial({
+      map: front ? tex : tint,
+      transparent: true, alphaTest: 0.5, side: THREE.DoubleSide
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mat);
+    m.position.z = z;
+    group.add(m);
+  }
+}
+function fitRenderer(){
+  const w = cv.clientWidth || 400;
+  const h = Math.round(w * 0.9);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+function draw(){
+  group.rotation.x = mode3d ? rx : 0;
+  group.rotation.y = mode3d ? ry : 0;
+  renderer.render(scene, camera);
+  $('#c-dl').href = cv.toDataURL('image/png');
+  $('#c-dl').hidden = false;
+}
+function setAngles(){
+  $('#c-ry-v').textContent = Math.round(ry * 180 / Math.PI) % 360 + '°';
+  $('#c-rx-v').textContent = Math.round(rx * 180 / Math.PI) % 360 + '°';
+}
+
+$('#c-gen').onclick = () => {
+  if(!src){ $('#c-status').textContent = 'Сначала выберите фото'; return; }
+  $('#c-status').textContent = 'Обработка…';
+  setTimeout(() => {
+    cut = removeBg(src);
+    tintCanvas = makeTint(cut);
+    fitRenderer();
+    buildObject();
+    draw();
+    $('#c-status').textContent = mode3d ? 'Вращайте объект пальцем или ползунками' : 'Готово';
+  }, 30);
+};
+
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
+  mode3d = document.querySelector('input[name=mode]:checked').value === '3d';
+  $('#rot-row').style.display = mode3d ? 'block' : 'none';
+  if(cut){ buildObject(); draw(); }
+});
+
+const ryS = $('#c-ry'), rxS = $('#c-rx');
+ryS.oninput = () => { ry = +ryS.value * Math.PI / 180; setAngles(); draw(); };
+rxS.oninput = () => { rx = +rxS.value * Math.PI / 180; setAngles(); draw(); };
+
+let drag = null;
+cv.addEventListener('pointerdown', e => { if(!mode3d) return; drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if(!drag) return;
+  ry += (e.clientX - drag.x) * 0.012;
+  rx += (e.clientY - drag.y) * 0.012;
+  drag = { x: e.clientX, y: e.clientY };
+  ryS.value = ((ry * 180 / Math.PI) % 360 + 360) % 360;
+  rxS.value = ((rx * 180 / Math.PI) % 360 + 360) % 360;
+  setAngles();
+  draw();
+});
+const endDrag = () => drag = null;
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+window.addEventListener('resize', () => { if(cut){ fitRenderer(); draw(); } });
+setAngles();
+</script>
+</body>
+</html>
