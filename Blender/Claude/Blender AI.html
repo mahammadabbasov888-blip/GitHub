@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blender AI</title>
+<meta name="claude:search" content="Browser 3D editor inspired by Blender: viewport, primitives, materials, lights, keyframe timeline, AI 3D generation panel and a command assistant. Dark UI, works on desktop and mobile.">
+<style>
+:root{--bg:#2b2b2b;--pn:#303030;--bd:#1d1d1d;--tx:#e6e6e6;--mu:#9a9a9a;--or:#e87d0d;--hi:#3d4f66}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px system-ui,Segoe UI,Roboto,sans-serif}
+body{display:grid;grid-template-rows:auto 1fr auto;padding-top:env(safe-area-inset-top,0px)}
+header{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#232323;padding:4px 8px;border-bottom:1px solid var(--bd)}
+.logo{color:var(--or);font-weight:700;margin-right:8px}
+button,input,select,textarea{font:inherit;color:var(--tx);background:#3d3d3d;border:1px solid #242424;border-radius:4px;padding:4px 8px}
+button{cursor:pointer}button:hover{background:#4a4a4a}button.on{background:var(--or);color:#111}
+.mid{display:grid;grid-template-columns:48px 1fr 300px;min-height:0}
+#tools{background:var(--pn);display:flex;flex-direction:column;gap:4px;padding:4px;border-right:1px solid var(--bd)}
+#tools button{width:38px;height:38px;padding:0}
+#vp{position:relative;overflow:hidden;min-height:0}
+#vp canvas{display:block;width:100%;height:100%}
+#right{background:var(--pn);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:2px;padding:4px;border-bottom:1px solid var(--bd)}
+.pane{overflow:auto;padding:8px;flex:1;min-height:0}
+.pane[hidden]{display:none}
+.row{padding:4px 6px;border-radius:3px;cursor:pointer}.row:hover{background:#3a3a3a}.row.on{background:var(--hi)}
+h4{margin:10px 0 4px;color:var(--mu);font-weight:600;text-transform:uppercase;font-size:11px}
+label{display:block;margin:4px 0;color:var(--mu)}
+label input,label select{display:block;width:100%;margin-top:2px;color:var(--tx)}
+.r3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+textarea{width:100%;min-height:90px;resize:vertical}
+.bar{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+#log{height:260px;overflow:auto;background:#262626;border-radius:4px;padding:6px;margin-bottom:6px}
+#log p{margin:4px 0}.u{color:var(--or)}
+#tl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#232323;border-top:1px solid var(--bd);padding:6px 8px}
+#frame{flex:1;min-width:160px}
+#fps{width:60px}
+@media (max-width:760px){
+ .mid{grid-template-columns:44px 1fr}
+ #right{position:fixed;right:0;top:0;bottom:0;width:86vw;z-index:5;transform:translateX(100%);transition:transform .2s}
+ #right.open{transform:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <span class="logo">▲ Blender AI</span>
+ <button data-act="new">File: Новый</button>
+ <button data-act="save">Сохранить JSON</button>
+ <button data-act="load">Открыть JSON</button>
+ <input type="file" id="file" accept=".json" hidden>
+ <button data-act="glb">Экспорт GLB</button>
+ <button data-act="png">Render PNG</button>
+ <button data-act="undo">Undo</button>
+ <button data-act="redo">Redo</button>
+ <button data-act="dup">Дублировать</button>
+ <button data-act="del">Удалить</button>
+ <select id="addsel" data-act-change="add">
+  <option value="">Add…</option>
+  <option value="cube">Cube</option><option value="sphere">UV Sphere</option><option value="cylinder">Cylinder</option>
+  <option value="cone">Cone</option><option value="torus">Torus</option><option value="plane">Plane</option>
+  <option value="point">Point Light</option><option value="sun">Sun Light</option><option value="spot">Spot Light</option>
+ </select>
+ <button data-act="view" data-arg="persp">Перспектива</button>
+ <button data-act="view" data-arg="ortho">ОртО</button>
+ <button data-act="mode" data-arg="solid">Solid</button>
+ <button data-act="mode" data-arg="mat">Material</button>
+ <button data-act="mode" data-arg="rend">Rendered</button>
+ <button data-act="panel">Панель</button>
+</header>
+
+<div class="mid">
+ <div id="tools">
+  <button data-act="tool" data-arg="select" title="Выделение">↖</button>
+  <button data-act="tool" data-arg="translate" title="Перемещение (G)">✥</button>
+  <button data-act="tool" data-arg="rotate" title="Вращение (R)">⟳</button>
+  <button data-act="tool" data-arg="scale" title="Масштаб (S)">⤢</button>
+ </div>
+
+ <div id="vp"></div>
+
+ <aside id="right">
+  <div class="tabs">
+   <button data-act="tab" data-arg="props">Свойства</button>
+   <button data-act="tab" data-arg="ai">AI Generate</button>
+   <button data-act="tab" data-arg="chat">AI Assistant</button>
+  </div>
+  <div class="pane" id="tab-props">
+   <h4>Outliner</h4>
+   <div id="outliner"></div>
+   <h4>Properties</h4>
+   <div id="props"><i>Ничего не выбрано</i></div>
+  </div>
+  <div class="pane" id="tab-ai" hidden>
+   <h4>AI 3D Object Generator</h4>
+   <textarea id="prompt" placeholder="Например: реалистичный красный спортивный автомобиль с чёрными колёсами и стеклянными окнами"></textarea>
+   <div class="bar">
+    <button data-act="gen">Generate 3D</button>
+    <button data-act="regen">Regenerate</button>
+    <button data-act="addscene">Add to Scene</button>
+   </div>
+   <p id="aistatus" style="color:var(--mu)">Генерация идёт через серверный эндпоинт <code>POST /api/generate-3d</code>. API-ключи хранятся только на сервере.</p>
+  </div>
+  <div class="pane" id="tab-chat" hidden>
+   <div id="log"><p><i>Команды: «добавь сферу», «добавь солнце», «сделай синим», «увеличь», «поверни камеру», «сделай анимацию», «удали».</i></p></div>
+   <div class="bar"><input id="cmd" style="flex:1" placeholder="Команда для сцены"><button data-act="send">OK</button></div>
+  </div>
+ </aside>
+</div>
+
+<div id="tl">
+ <button data-act="stop">■ Stop</button>
+ <button data-act="play">▶ Play</button>
+ <button data-act="pause">❚❚ Pause</button>
+ <button data-act="key">◆ Keyframe (K)</button>
+ <span id="fl">Кадр 0</span>
+ <input type="range" id="frame" min="0" max="240" value="0">
+ <label style="margin:0">FPS <input id="fps" type="number" value="24" min="1" max="120"></label>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const C=$('vp');
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+R.setPixelRatio(devicePixelRatio);R.shadowMap.type=THREE.PCFSoftShadowMap;
+C.appendChild(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#3c3c3c');
+const world=new THREE.Group();scene.add(world);
+scene.add(new THREE.GridHelper(20,20,0x666666,0x4a4a4a));
+const persp=new THREE.PerspectiveCamera(50,1,.1,500);persp.position.set(6,5,8);
+const ortho=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);ortho.position.set(6,5,8);
+let cam=persp;
+const orbit=new THREE.OrbitControls(cam,R.domElement);orbit.target.set(0,.5,0);orbit.enableDamping=true;
+const tc=new THREE.TransformControls(cam,R.domElement);scene.add(tc);
+tc.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+tc.addEventListener('mouseDown',()=>snap());
+tc.addEventListener('objectChange',()=>{const o=sel();if(o){pull(o);props();}});
+
+const S={objs:[],sel:null,frame:0,fps:24,play:false,mode:'mat',tool:'translate'};
+let H=[],F=[],cnt={},lastF=-1,lastPrompt='';
+const meshes=new Map();
+const sel=()=>S.objs.find(o=>o.id===S.sel);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const GEO={cube:()=>new THREE.BoxGeometry(1,1,1),sphere:()=>new THREE.SphereGeometry(.6,32,16),cylinder:()=>new THREE.CylinderGeometry(.5,.5,1.2,32),cone:()=>new THREE.ConeGeometry(.5,1.2,32),torus:()=>new THREE.TorusGeometry(.5,.2,16,48),plane:()=>new THREE.PlaneGeometry(2,2)};
+const RU={cube:'Cube',sphere:'UV Sphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',plane:'Plane',point:'Point Light',sun:'Sun Light',spot:'Spot Light',model:'Model'};
+const LIGHTS=['point','sun','spot'];
+
+function make(o){
+ let m;
+ if(GEO[o.type]) m=new THREE.Mesh(GEO[o.type](),new THREE.MeshStandardMaterial({color:o.c,metalness:o.m,roughness:o.ro,transparent:o.op<1,opacity:o.op}));
+ else if(o.type==='point') m=new THREE.PointLight(o.c,1.5,30);
+ else if(o.type==='sun') m=new THREE.DirectionalLight(o.c,1.2);
+ else if(o.type==='spot') m=new THREE.SpotLight(o.c,2,40,.5,.3);
+ else if(o.type==='model'){ m=new THREE.Group(); new THREE.GLTFLoader().load(o.src,g=>m.add(g.scene)); }
+ m.position.set(...o.p);
+ m.rotation.set(...o.r.map(d=>d*Math.PI/180));
+ m.scale.set(...o.s);
+ return m;
+}
+function applyMode(){
+ const on=S.mode!=='solid';
+ R.shadowMap.enabled=on;
+ R.toneMapping=S.mode==='rend'?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
+ world.traverse(n=>{
+  if(n.isMesh){n.castShadow=n.receiveShadow=on;n.material.needsUpdate=true;}
+  if(n.isLight&&n.shadow) n.castShadow=on;
+ });
+}
+function rebuild(){
+ while(world.children.length) world.remove(world.children[0]);
+ meshes.clear();
+ S.objs.forEach(o=>{const m=make(o);meshes.set(o.id,m);world.add(m);});
+ if(!sel()) S.sel=null;
+ applyMode();lastF=-1;
+ renderList();props();attachSel();ui();
+}
+function attachSel(){
+ tc.detach();
+ const m=S.sel&&meshes.get(S.sel);
+ if(m&&S.tool!=='select') tc.attach(m);
+}
+function pull(o){
+ const m=meshes.get(o.id);if(!m)return;
+ const r=v=>+v.toFixed(3);
+ o.p=m.position.toArray().map(r);
+ o.r=m.rotation.toArray().slice(0,3).map(x=>r(x*180/Math.PI));
+ o.s=m.scale.toArray().map(r);
+}
+function snap(){H.push(JSON.stringify(S.objs));if(H.length>100)H.shift();F=[];}
+function undo(){if(!H.length)return;F.push(JSON.stringify(S.objs));S.objs=JSON.parse(H.pop());rebuild();}
+function redo(){if(!F.length)return;H.push(JSON.stringify(S.objs));S.objs=JSON.parse(F.pop());rebuild();}
+
+function add(type,extra={}){
+ snap();
+ cnt[type]=(cnt[type]||0)+1;
+ const o=Object.assign({id:uid(),type,name:`${RU[type]} ${cnt[type]}`,
+  p:type==='sun'?[3,6,3]:LIGHTS.includes(type)?[0,3,0]:[0,type==='plane'?0:.6,0],
+  r:[0,0,0],s:[1,1,1],c:LIGHTS.includes(type)?'#ffffff':'#e87d0d',m:0,ro:.5,op:1,keys:{}},extra);
+ S.objs.push(o);S.sel=o.id;rebuild();return o;
+}
+function del(){const o=sel();if(!o)return;snap();S.objs=S.objs.filter(x=>x!==o);S.sel=null;rebuild();}
+function dup(){const o=sel();if(!o)return;snap();pull(o);const c=JSON.parse(JSON.stringify(o));c.id=uid();c.name+=' copy';c.p[0]+=1;S.objs.push(c);S.sel=c.id;rebuild();}
+function select(id){S.sel=id;attachSel();renderList();props();}
+
+function renderList(){
+ $('outliner').innerHTML=S.objs.map(o=>`<div class="row ${o.id===S.sel?'on':''}" data-act="select" data-arg="${o.id}">${o.name}</div>`).join('')||'<i style="color:var(--mu)">Пусто. Добавьте объект.</i>';
+}
+function props(){
+ const o=sel();
+ if(!o){$('props').innerHTML='<i style="color:var(--mu)">Ничего не выбрано</i>';return;}
+ const v=a=>a.map((x,i)=>`<input type="number" step="0.1" data-f="${arguments[0]}" data-i="${i}" value="${+x.toFixed(2)}">`);
+ const vec=(k,a)=>`<div class="r3">${a.map((x,i)=>`<input type="number" step="0.1" data-f="${k}" data-i="${i}" value="${+x.toFixed(2)}">`).join('')}</div>`;
+ $('props').innerHTML=`
+ <label>Имя<input data-f="name" value="${o.name}"></label>
+ <label>Position X Y Z</label>${vec('p',o.p)}
+ <label>Rotation X Y Z (°)</label>${vec('r',o.r)}
+ <label>Scale X Y Z</label>${vec('s',o.s)}
+ <label>Цвет / Light color<input type="color" data-f="c" value="${o.c}"></label>
+ ${LIGHTS.includes(o.type)||o.type==='model'?'':`
+ <label>Metallic<input type="number" step="0.05" min="0" max="1" data-f="m" value="${o.m}"></label>
+ <label>Roughness<input type="number" step="0.05" min="0" max="1" data-f="ro" value="${o.ro}"></label>
+ <label>Прозрачность (opacity)<input type="number" step="0.05" min="0" max="1" data-f="op" value="${o.op}"></label>`}
+ <label>Ключевые кадры: ${Object.keys(o.keys).join(', ')||'нет'}</label>`;
+}
+$('props').addEventListener('change',e=>{
+ const o=sel(),f=e.target.dataset.f;if(!o||!f)return;
+ snap();
+ if(['p','r','s'].includes(f)) o[f][+e.target.dataset.i]=+e.target.value;
+ else if(['m','ro','op'].includes(f)) o[f]=+e.target.value;
+ else o[f]=e.target.value;
+ rebuild();
+});
+
+function keyAt(o,f){
+ const ks=Object.keys(o.keys).map(Number).sort((a,b)=>a-b);
+ if(!ks.length) return null;
+ if(f<=ks[0]) return o.keys[ks[0]];
+ if(f>=ks[ks.length-1]) return o.keys[ks[ks.length-1]];
+ const a=ks.filter(k=>k<=f).pop(),b=ks.find(k=>k>f),t=(f-a)/(b-a),A=o.keys[a],B=o.keys[b];
+ const L=(x,y)=>x.map((v,i)=>v+(y[i]-v)*t);
+ return {p:L(A.p,B.p),r:L(A.r,B.r),s:L(A.s,B.s)};
+}
+function key(){
+ const o=sel();if(!o)return;
+ snap();pull(o);
+ o.keys[Math.floor(S.frame)]={p:[...o.p],r:[...o.r],s:[...o.s]};
+ rebuild();
+}
+function ui(){$('frame').value=Math.floor(S.frame);$('fl').textContent='Кадр '+Math.floor(S.frame);}
+
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();}
+function exportGLB(){
+ new THREE.GLTFExporter().parse(world,r=>download(new Blob([r],{type:'model/gltf-binary'}),'scene.glb'),e=>alert('Ошибка экспорта: '+e),{binary:true});
+}
+function png(){R.render(scene,cam);download(dataURLBlob(R.domElement.toDataURL('image/png')),'render.png');}
+function dataURLBlob(u){const b=atob(u.split(',')[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/png'});}
+
+async function gen(){
+ const p=$('prompt').value.trim();if(!p){$('aistatus').textContent='Введите промт.';return;}
+ $('aistatus').textContent='Генерация…';
+ try{
+  const r=await fetch('/api/generate-3d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  if(!d.glb_base64) throw new Error('в ответе нет модели');
+  S.objs=S.objs.filter(o=>!o.draft);
+  lastPrompt=p;
+  add('model',{name:p.slice(0,32),src:'data:model/gltf-binary;base64,'+d.glb_base64,draft:true,s:[1,1,1]});
+  $('aistatus').textContent='Превью в сцене. Нажмите Add to Scene, чтобы оставить, или Regenerate.';
+ }catch(e){
+  $('aistatus').textContent='Генерация недоступна ('+e.message+'). Нужен серверный эндпоинт /api/generate-3d, который вызывает AI-сервис с серверным ключом.';
+ }
+}
+function addScene(){const o=S.objs.find(x=>x.draft);if(!o)return;snap();o.draft=false;rebuild();$('aistatus').textContent='Модель добавлена в сцену.';}
+function regen(){if(!S.objs.some(o=>o.draft)){gen();return;}snap();S.objs=S.objs.filter(o=>!o.draft);rebuild();gen();}
+
+function cmd(t){
+ t=t.toLowerCase();const o=sel();
+ const cols={красн:'#e53935',син:'#1e88e5',зелен:'#43a047',желт:'#fdd835',бел:'#ffffff',черн:'#111111',оранж:'#fb8c00'};
+ const shapes={куб:'cube',сфер:'sphere',цилиндр:'cylinder',конус:'cone',тор:'torus',плоскост:'plane'};
+ let m;
+ if(m=t.match(/добавь\s+(куб|сфер|цилиндр|конус|тор|плоскост)/)){const k=shapes[m[1]];add(k);return 'Добавил '+RU[k]+'.';}
+ if(/точечн/.test(t)){add('point');return 'Добавил Point Light.';}
+ if(/прожектор|spot/.test(t)){add('spot');return 'Добавил Spot Light.';}
+ if(/солнц|sun/.test(t)){add('sun');return 'Добавил Sun Light.';}
+ if(/удали/.test(t)){if(!o)return 'Сначала выберите объект.';del();return 'Удалил объект.';}
+ if(/анимац/.test(t)){
+  if(!o)return 'Сначала выберите объект.';
+  snap();pull(o);
+  o.keys={0:{p:[...o.p],r:[...o.r],s:[...o.s]},60:{p:[o.p[0]+2,o.p[1],o.p[2]],r:[...o.r],s:[...o.s]}};
+  rebuild();return 'Создал простую анимацию движения: ключи на кадрах 0 и 60.';
+ }
+ if(/поверни камеру/.test(t)){persp.position.applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/4);orbit.update();return 'Повернул камеру на 45°.';}
+ if(/сделай|покрась/.test(t)){
+  const c=Object.keys(cols).find(k=>t.includes(k));
+  if(!o)return 'Сначала выберите объект.';
+  if(!c)return 'Не нашёл цвет. Доступно: красный, синий, зелёный, жёлтый, белый, чёрный, оранжевый.';
+  snap();o.c=cols[c];rebuild();return 'Окрасил '+o.name+'.';
+ }
+ if(/увелич/.test(t)){if(!o)return 'Сначала выберите объект.';snap();o.s=o.s.map(v=>v*1.5);rebuild();return 'Увеличил в 1.5 раза.';}
+ if(/уменьш/.test(t)){if(!o)return 'Сначала выберите объект.';snap();o.s=o.s.map(v=>v*.66);rebuild();return 'Уменьшил.';}
+ return 'Не понял. Локальный парсер знает только команды из подсказки выше. Свободный язык требует LLM на сервере.';
+}
+
+const A={
+ new(){snap();S.objs=[];S.sel=null;rebuild();},
+ save(){download(new Blob([JSON.stringify({frame:S.frame,fps:S.fps,objs:S.objs},null,1)],{type:'application/json'}),'project.json');},
+ load(){$('file').click();},
+ glb:exportGLB, png, undo, redo, del, dup,
+ select(id){select(id||null);},
+ tool(m){S.tool=m;if(m!=='select')tc.setMode(m);attachSel();},
+ view(v){cam=v==='ortho'?ortho:persp;orbit.object=cam;tc.camera=cam;resize();},
+ mode(m){S.mode=m;applyMode();},
+ play(){S.play=true;},pause(){S.play=false;},
+ stop(){S.play=false;S.frame=0;lastF=-1;ui();},
+ key,
+ tab(n){['props','ai','chat'].forEach(x=>$('tab-'+x).hidden=x!==n);},
+ panel(){$('right').classList.toggle('open');},
+ gen, regen, addscene:addScene,
+ send(){const t=$('cmd').value.trim();if(!t)return;$('log').insertAdjacentHTML('beforeend',`<p class="u">› ${t}</p><p>${cmd(t)}</p>`);$('log').scrollTop=1e6;$('cmd').value='';},
+};
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const f=A[el.dataset.act];if(f) f(el.dataset.arg);
+});
+$('addsel').addEventListener('change',e=>{if(e.target.value){add(e.target.value);e.target.value='';}});
+$('cmd').addEventListener('keydown',e=>{if(e.key==='Enter')A.send();});
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{try{const d=JSON.parse(rd.result);snap();S.objs=d.objs||[];S.frame=d.frame||0;S.fps=d.fps||24;$('fps').value=S.fps;S.sel=null;rebuild();}catch(err){alert('Не удалось открыть файл');}};
+ rd.readAsText(f);e.target.value='';
+});
+$('frame').addEventListener('input',e=>{S.frame=+e.target.value;S.play=false;lastF=-1;ui();});
+$('fps').addEventListener('change',e=>S.fps=+e.target.value||24);
+
+let down=null;
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4||tc.axis) return;
+ const r=R.domElement.getBoundingClientRect();
+ const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ const ray=new THREE.Raycaster();ray.setFromCamera(v,cam);
+ const h=ray.intersectObjects(world.children,true)[0];
+ let n=h&&h.object;
+ while(n&&![...meshes.values()].includes(n)) n=n.parent;
+ select(n?[...meshes].find(([k,m])=>m===n)[0]:null);
+});
+
+function resize(){
+ const w=C.clientWidth,h=C.clientHeight;if(!w||!h)return;
+ R.setSize(w,h);
+ persp.aspect=w/h;persp.updateProjectionMatrix();
+ const k=10;ortho.left=-k*w/h;ortho.right=k*w/h;ortho.top=k;ortho.bottom=-k;ortho.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);resize();
+
+const clock=new THREE.Clock();
+function loop(){
+ requestAnimationFrame(loop);
+ const dt=clock.getDelta();
+ if(S.play){
+  S.frame+=dt*S.fps;if(S.frame>240)S.frame=0;ui();
+  $('frame').value=Math.floor(S.frame);
+ }
+ if(S.play||Math.floor(S.frame)!==lastF){
+  lastF=Math.floor(S.frame);
+  S.objs.forEach(o=>{
+   const k=keyAt(o,S.frame),m=meshes.get(o.id);
+   if(k&&m){m.position.set(...k.p);m.rotation.set(...k.r.map(d=>d*Math.PI/180));m.scale.set(...k.s);}
+  });
+ }
+ orbit.update();
+ R.render(scene,cam);
+}
+
+// Стартовая сцена как в Blender: куб и солнце
+add('cube');add('sun');H=[];F=[];
+loop();
+</script>
+</body>
+</html>
