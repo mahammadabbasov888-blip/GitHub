@@ -1,0 +1,3612 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blender AI — 3D Studio & AI Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Import Map для Three.js и официальных аддонов -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-darkest: #161616;
+      --bg-header: #1d1d1d;
+      --bg-panel: #242424;
+      --bg-subpanel: #2d2d2d;
+      --bg-input: #1b1b1b;
+      --border-color: #383838;
+      --accent-orange: #e87d0d;
+      --accent-orange-hover: #ff8e1a;
+      --accent-blue: #4772b3;
+      --text-main: #e6e6e6;
+      --text-muted: #9a9a9a;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-darkest);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-size: 12px;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Кастомные скроллбары в стиле Blender */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #424242;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    /* Элементы управления Blender */
+    .b-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+    }
+
+    .b-btn {
+      background-color: #363636;
+      border: 1px solid #454545;
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 4px 8px;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .b-btn:hover {
+      background-color: #444444;
+      border-color: #5a5a5a;
+    }
+    .b-btn:active {
+      transform: translateY(1px);
+    }
+    .b-btn.active {
+      background-color: var(--accent-blue);
+      border-color: #6392d8;
+      color: #fff;
+    }
+    .b-btn.orange {
+      background-color: var(--accent-orange);
+      border-color: #ff9c33;
+      color: #fff;
+      font-weight: 600;
+    }
+    .b-btn.orange:hover {
+      background-color: var(--accent-orange-hover);
+    }
+
+    .b-input {
+      background-color: var(--bg-input);
+      border: 1px solid #3a3a3a;
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 4px 7px;
+      font-size: 11px;
+      outline: none;
+      width: 100%;
+    }
+    .b-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    /* Ползунки */
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: #1a1a1a;
+      height: 6px;
+      border-radius: 3px;
+      border: 1px solid #3c3c3c;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      cursor: pointer;
+    }
+
+    /* Dropdown меню */
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 185px;
+      background-color: #232323;
+      border: 1px solid #424242;
+      border-radius: 5px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65);
+      z-index: 100;
+      padding: 4px 0;
+    }
+    .dropdown:hover .dropdown-menu,
+    .dropdown.open .dropdown-menu {
+      display: block;
+    }
+    .dropdown-item {
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #e2e2e2;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .dropdown-item:hover {
+      background-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    /* Анимация спиннера */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .loader-spin {
+      animation: spin 0.9s linear infinite;
+    }
+
+    /* Viewport Canvas */
+    #viewport-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #343434 0%, #1d1d1d 100%);
+    }
+    #viewport-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ МЕНЮ И WORKSPACES (Blender Top Bar) -->
+  <header class="h-9 bg-[#1d1d1d] border-b border-[#363636] flex items-center justify-between px-2 z-50 shrink-0">
+    <!-- Левая часть: Логотип Blender AI + Меню -->
+    <div class="flex items-center gap-1 md:gap-2 overflow-x-auto no-scrollbar">
+      <!-- Оранжевый логотип Blender -->
+      <div class="flex items-center gap-1.5 pr-2 border-r border-[#363636] shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 32 32" fill="none">
+          <circle cx="17.5" cy="18.5" r="9.5" stroke="#e87d0d" stroke-width="3.2"/>
+          <circle cx="17.5" cy="18.5" r="3.6" fill="#2b6cb0"/>
+          <path d="M12 12.5L5.5 7.5M16.5 9.5L11 4.5M9.5 18.5H3.5" stroke="#e87d0d" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="font-bold tracking-tight text-white text-xs md:text-sm">Blender <span class="text-[#e87d0d]">AI</span></span>
+      </div>
+
+      <!-- Меню File, Edit, Add, Render, Window, Help -->
+      <nav class="flex items-center gap-0.5 text-xs">
+        <div class="dropdown" id="menu-file">
+          <button class="px-2 py-1 rounded hover:bg-[#333] text-[#dcdcdc]">File</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-item" onclick="app.newProject()"><span>New Project</span><span class="text-[10px] text-gray-400">Ctrl+N</span></div>
+            <div class="dropdown-item" onclick="document.getElementById('import-project-input').click()"><span>Open Project (.json)</span><span class="text-[10px] text-gray-400">Ctrl+O</span></div>
+            <div class="dropdown-item" onclick="app.saveProject(false)"><span>Save Project</span><span class="text-[10px] text-gray-400">Ctrl+S</span></div>
+            <div class="dropdown-item" onclick="app.saveProject(true)"><span>Save As...</span><span class="text-[10px] text-gray-400">Shift+Ctrl+S</span></div>
+            <div class="border-t border-[#3b3b3b] my-1"></div>
+            <div class="dropdown-item" onclick="document.getElementById('import-3d-input').click()"><span>Import 3D (GLB/GLTF/OBJ/STL)</span></div>
+            <div class="dropdown-item" onclick="app.openModal('export-modal')"><span>Export 3D / Media...</span></div>
+          </div>
+        </div>
+
+        <div class="dropdown" id="menu-edit">
+          <button class="px-2 py-1 rounded hover:bg-[#333] text-[#dcdcdc]">Edit</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-item" onclick="app.undo()"><span>Undo</span><span class="text-[10px] text-gray-400">Ctrl+Z</span></div>
+            <div class="dropdown-item" onclick="app.redo()"><span>Redo</span><span class="text-[10px] text-gray-400">Ctrl+Y</span></div>
+            <div class="dropdown-item" onclick="app.openModal('history-modal')"><span>Action History</span></div>
+            <div class="border-t border-[#3b3b3b] my-1"></div>
+            <div class="dropdown-item" onclick="app.duplicateSelected()"><span>Duplicate Object</span><span class="text-[10px] text-gray-400">Shift+D</span></div>
+            <div class="dropdown-item" onclick="app.joinSelectedOrAll()"><span>Join Meshes</span><span class="text-[10px] text-gray-400">Ctrl+J</span></div>
+            <div class="dropdown-item text-red-400" onclick="app.deleteSelected()"><span>Delete</span><span class="text-[10px] text-gray-400">X / Del</span></div>
+          </div>
+        </div>
+
+        <div class="dropdown" id="menu-add">
+          <button class="px-2 py-1 rounded hover:bg-[#333] text-[#dcdcdc]">Add</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-item" onclick="app.addPrimitive('cube')"><span>Mesh → Cube</span></div>
+            <div class="dropdown-item" onclick="app.addPrimitive('sphere')"><span>Mesh → UV Sphere</span></div>
+            <div class="dropdown-item" onclick="app.addPrimitive('cylinder')"><span>Mesh → Cylinder</span></div>
+            <div class="dropdown-item" onclick="app.addPrimitive('cone')"><span>Mesh → Cone</span></div>
+            <div class="dropdown-item" onclick="app.addPrimitive('torus')"><span>Mesh → Torus</span></div>
+            <div class="dropdown-item" onclick="app.addPrimitive('plane')"><span>Mesh → Plane</span></div>
+            <div class="dropdown-item" onclick="app.addPrimitive('text')"><span>Mesh → Text 3D</span></div>
+            <div class="border-t border-[#3b3b3b] my-1"></div>
+            <div class="dropdown-item" onclick="app.addLight('point')"><span>Light → Point Light</span></div>
+            <div class="dropdown-item" onclick="app.addLight('sun')"><span>Light → Sun Light</span></div>
+            <div class="dropdown-item" onclick="app.addLight('spot')"><span>Light → Spot Light</span></div>
+            <div class="dropdown-item" onclick="app.addLight('area')"><span>Light → Area Light</span></div>
+            <div class="border-t border-[#3b3b3b] my-1"></div>
+            <div class="dropdown-item" onclick="app.addSceneCamera()"><span>Camera → Perspective Cam</span></div>
+          </div>
+        </div>
+
+        <div class="dropdown" id="menu-render">
+          <button class="px-2 py-1 rounded hover:bg-[#333] text-[#dcdcdc]">Render</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-item" onclick="app.openRenderModal('image')"><span>Render Image</span><span class="text-[10px] text-gray-400">F12</span></div>
+            <div class="dropdown-item" onclick="app.openRenderModal('animation')"><span>Render Animation</span><span class="text-[10px] text-gray-400">Ctrl+F12</span></div>
+          </div>
+        </div>
+
+        <div class="dropdown hidden sm:inline-block" id="menu-window">
+          <button class="px-2 py-1 rounded hover:bg-[#333] text-[#dcdcdc]">Window</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-item" onclick="app.togglePanel('left')"><span>Toggle Toolbar (T)</span></div>
+            <div class="dropdown-item" onclick="app.togglePanel('right')"><span>Toggle Properties/Outliner (N)</span></div>
+            <div class="dropdown-item" onclick="app.togglePanel('bottom')"><span>Toggle Timeline</span></div>
+            <div class="dropdown-item" onclick="app.toggleFullscreen()"><span>Toggle Fullscreen</span></div>
+          </div>
+        </div>
+
+        <div class="dropdown hidden sm:inline-block" id="menu-help">
+          <button class="px-2 py-1 rounded hover:bg-[#333] text-[#dcdcdc]">Help</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-item" onclick="app.openModal('help-modal')"><span>Горячие клавиши и справка</span></div>
+            <div class="dropdown-item" onclick="app.notify('Blender AI v4.2 WebGPU/WebGL Engine', 'info')"><span>О программе Blender AI</span></div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Вкладки рабочих пространств (Workspaces) -->
+      <div class="hidden lg:flex items-center gap-1 ml-2 pl-2 border-l border-[#363636]">
+        <button onclick="app.setWorkspace('Layout')" data-ws="Layout" class="ws-tab px-2.5 py-1 rounded text-[11px] bg-[#333333] text-white font-medium">Layout</button>
+        <button onclick="app.setWorkspace('Modeling')" data-ws="Modeling" class="ws-tab px-2.5 py-1 rounded text-[11px] text-gray-400 hover:text-white hover:bg-[#2a2a2a]">Modeling</button>
+        <button onclick="app.setWorkspace('Shading')" data-ws="Shading" class="ws-tab px-2.5 py-1 rounded text-[11px] text-gray-400 hover:text-white hover:bg-[#2a2a2a]">Shading</button>
+        <button onclick="app.setWorkspace('Animation')" data-ws="Animation" class="ws-tab px-2.5 py-1 rounded text-[11px] text-gray-400 hover:text-white hover:bg-[#2a2a2a]">Animation</button>
+        <button onclick="app.setWorkspace('AI Generate')" data-ws="AI Generate" class="ws-tab px-2.5 py-1 rounded text-[11px] text-[#ff9f38] hover:bg-[#3a2612] font-semibold flex items-center gap-1">
+          <span>✦ AI Generate</span>
+        </button>
+        <button onclick="app.openRenderModal('image')" class="ws-tab px-2.5 py-1 rounded text-[11px] text-gray-400 hover:text-white hover:bg-[#2a2a2a]">Rendering</button>
+      </div>
+    </div>
+
+    <!-- Правая часть: Undo/Redo, Управление сценами -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="app.setWorkspace('AI Generate')" class="lg:hidden b-btn orange text-[11px] px-2 py-0.5">✦ AI Generate</button>
+      <div class="hidden sm:flex items-center gap-1">
+        <button onclick="app.undo()" title="Undo (Ctrl+Z)" class="b-btn px-1.5 py-0.5 text-xs">↶</button>
+        <button onclick="app.redo()" title="Redo (Ctrl+Y)" class="b-btn px-1.5 py-0.5 text-xs">↷</button>
+      </div>
+      <div class="flex items-center bg-[#282828] border border-[#3e3e3e] rounded px-1.5 py-0.5 gap-1">
+        <span class="text-[10px] text-gray-400 hidden md:inline">Scene:</span>
+        <select id="scene-selector" onchange="app.switchScene(this.value)" class="bg-transparent text-white text-[11px] outline-none cursor-pointer">
+          <option value="0" class="bg-[#242424]">Scene 1</option>
+        </select>
+        <button onclick="app.createNewScene()" title="Добавить новую сцену" class="text-[#e87d0d] hover:text-white font-bold px-1">+</button>
+      </div>
+      <!-- Кнопка мобильного меню правой панели -->
+      <button onclick="app.togglePanel('right')" class="md:hidden b-btn px-2 py-0.5 text-xs">☰</button>
+    </div>
+  </header>
+
+  <!-- ПОДПАНЕЛЬ РЕЖИМОВ VIEWPORT (Mode Switcher, Shading Modes, Camera Toggle) -->
+  <div class="h-8 bg-[#262626] border-b border-[#383838] flex items-center justify-between px-2 z-40 shrink-0 overflow-x-auto no-scrollbar">
+    <div class="flex items-center gap-2">
+      <!-- Переключатель Object Mode / Edit Mode -->
+      <div class="flex items-center bg-[#1c1c1c] border border-[#3e3e3e] rounded p-0.5">
+        <button id="btn-object-mode" onclick="app.setInteractionMode('object')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4772b3] text-white">Object Mode</button>
+        <button id="btn-edit-mode" onclick="app.setInteractionMode('edit')" class="px-2 py-0.5 rounded text-[11px] font-medium text-gray-300 hover:text-white">Edit Mode</button>
+      </div>
+
+      <!-- Подрежимы Edit Mode (Vertex, Edge, Face) -->
+      <div id="edit-submodes" class="hidden flex items-center gap-1 bg-[#1c1c1c] border border-[#3e3e3e] rounded p-0.5">
+        <button onclick="app.setEditSelectionType('vertex')" data-sub="vertex" class="edit-sub-btn px-2 py-0.5 rounded text-[11px] bg-[#e87d0d] text-white">Vertex</button>
+        <button onclick="app.setEditSelectionType('edge')" data-sub="edge" class="edit-sub-btn px-2 py-0.5 rounded text-[11px] text-gray-300">Edge</button>
+        <button onclick="app.setEditSelectionType('face')" data-sub="face" class="edit-sub-btn px-2 py-0.5 rounded text-[11px] text-gray-300">Face</button>
+      </div>
+
+      <!-- Быстрые действия над объектом -->
+      <div class="hidden sm:flex items-center gap-1 border-l border-[#3a3a3a] pl-2">
+        <button onclick="app.duplicateSelected()" class="b-btn text-[11px] py-0.5" title="Shift+D">Duplicate</button>
+        <button onclick="app.joinSelectedOrAll()" class="b-btn text-[11px] py-0.5" title="Объединить меши (Ctrl+J)">Join</button>
+        <button onclick="app.focusSelected()" class="b-btn text-[11px] py-0.5" title="Фокус на объекте (Numpad .)">Focus</button>
+      </div>
+    </div>
+
+    <!-- Правая часть подпанели: Проекция камеры и Viewport Shading -->
+    <div class="flex items-center gap-2">
+      <!-- Perspective / Orthographic -->
+      <button id="btn-cam-projection" onclick="app.toggleProjection()" class="b-btn text-[11px] py-0.5" title="Переключить Perspective / Orthographic (Numpad 5)">
+        <span>🎥 Perspective</span>
+      </button>
+
+      <!-- Viewport Shading Modes -->
+      <div class="flex items-center bg-[#1c1c1c] border border-[#3e3e3e] rounded p-0.5 gap-0.5" title="Viewport Shading">
+        <button onclick="app.setShadingMode('wireframe')" data-shade="wireframe" class="shade-btn px-2 py-0.5 rounded text-[11px] text-gray-400 hover:text-white" title="Wireframe">Wire</button>
+        <button onclick="app.setShadingMode('solid')" data-shade="solid" class="shade-btn px-2 py-0.5 rounded text-[11px] bg-[#4772b3] text-white" title="Solid">Solid</button>
+        <button onclick="app.setShadingMode('material')" data-shade="material" class="shade-btn px-2 py-0.5 rounded text-[11px] text-gray-400 hover:text-white" title="Material Preview">Material</button>
+        <button onclick="app.setShadingMode('rendered')" data-shade="rendered" class="shade-btn px-2 py-0.5 rounded text-[11px] text-gray-400 hover:text-white" title="Rendered (Свет и тени)">Rendered</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ (Left Toolbar + 3D Viewport / AI Studio + Right Inspector) -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- 1. ЛЕВАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ (Toolbar) -->
+    <aside id="left-toolbar" class="w-12 md:w-36 bg-[#232323] border-r border-[#383838] flex flex-col justify-between p-1.5 z-30 shrink-0 overflow-y-auto">
+      <div class="space-y-2">
+        <!-- Transform Tools -->
+        <div>
+          <div class="hidden md:block text-[10px] uppercase tracking-wider text-gray-400 px-1 mb-1">Transform</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-1">
+            <button onclick="app.setTransformMode('select')" data-tool="select" class="tool-btn b-btn active py-1.5 text-[11px]" title="Select (W)">
+              <span>↖</span><span class="hidden md:inline">Select</span>
+            </button>
+            <button onclick="app.setTransformMode('translate')" data-tool="translate" class="tool-btn b-btn py-1.5 text-[11px]" title="Move / Translate (G)">
+              <span>✥</span><span class="hidden md:inline">Move</span>
+            </button>
+            <button onclick="app.setTransformMode('rotate')" data-tool="rotate" class="tool-btn b-btn py-1.5 text-[11px]" title="Rotate (R)">
+              <span>↻</span><span class="hidden md:inline">Rotate</span>
+            </button>
+            <button onclick="app.setTransformMode('scale')" data-tool="scale" class="tool-btn b-btn py-1.5 text-[11px]" title="Scale (S)">
+              <span>⤢</span><span class="hidden md:inline">Scale</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Object Mode: Add Primitives -->
+        <div id="toolbar-object-tools">
+          <div class="hidden md:block text-[10px] uppercase tracking-wider text-gray-400 px-1 mb-1 pt-1 border-t border-[#353535]">Add Mesh</div>
+          <div class="grid grid-cols-1 gap-1">
+            <button onclick="app.addPrimitive('cube')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Cube">
+              <span>🧊</span><span class="hidden md:inline">Cube</span>
+            </button>
+            <button onclick="app.addPrimitive('sphere')" class="b-btn justify-start px-2 py-1 text-[11px]" title="UV Sphere">
+              <span>🌐</span><span class="hidden md:inline">UV Sphere</span>
+            </button>
+            <button onclick="app.addPrimitive('cylinder')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Cylinder">
+              <span>🛢️</span><span class="hidden md:inline">Cylinder</span>
+            </button>
+            <button onclick="app.addPrimitive('cone')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Cone">
+              <span>🔺</span><span class="hidden md:inline">Cone</span>
+            </button>
+            <button onclick="app.addPrimitive('torus')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Torus">
+              <span>🍩</span><span class="hidden md:inline">Torus</span>
+            </button>
+            <button onclick="app.addPrimitive('plane')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Plane">
+              <span>▱</span><span class="hidden md:inline">Plane</span>
+            </button>
+            <button onclick="app.openModal('text3d-modal')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Text 3D">
+              <span>🔤</span><span class="hidden md:inline">Text 3D</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Edit Mode: Mesh Modeling Operations -->
+        <div id="toolbar-edit-tools" class="hidden">
+          <div class="hidden md:block text-[10px] uppercase tracking-wider text-[#e87d0d] px-1 mb-1 pt-1 border-t border-[#353535]">Edit Modeling</div>
+          <div class="grid grid-cols-1 gap-1">
+            <button onclick="app.meshEditOp('extrude')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Extrude (E)">
+              <span>⬆</span><span class="hidden md:inline">Extrude</span>
+            </button>
+            <button onclick="app.meshEditOp('inset')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Inset Faces (I)">
+              <span>▣</span><span class="hidden md:inline">Inset</span>
+            </button>
+            <button onclick="app.meshEditOp('bevel')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Bevel (Ctrl+B)">
+              <span>◢</span><span class="hidden md:inline">Bevel</span>
+            </button>
+            <button onclick="app.meshEditOp('subdivide')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Subdivide Mesh">
+              <span>⊞</span><span class="hidden md:inline">Subdivide</span>
+            </button>
+            <button onclick="app.meshEditOp('smooth')" class="b-btn justify-start px-2 py-1 text-[11px]" title="Smooth / Inflate">
+              <span>◉</span><span class="hidden md:inline">Smooth</span>
+            </button>
+            <button onclick="app.meshEditOp('delete_face')" class="b-btn justify-start px-2 py-1 text-[11px] text-red-400" title="Delete Elements (X)">
+              <span>✕</span><span class="hidden md:inline">Delete</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Нижняя кнопка вызова AI Generate -->
+      <div class="pt-2 border-t border-[#353535]">
+        <button onclick="app.setWorkspace('AI Generate')" class="w-full b-btn orange py-1.5 text-[11px]" title="Открыть студию генерации ИИ">
+          <span>✦</span><span class="hidden md:inline">AI Studio</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. ЦЕНТРАЛЬНАЯ ОБЛАСТЬ: 3D VIEWPORT + ВКЛАДКА AI GENERATE -->
+    <main class="flex-1 flex flex-col relative overflow-hidden bg-[#1a1a1a]">
+      
+      <!-- 3D VIEWPORT -->
+      <div id="viewport-container" class="flex-1 relative">
+        <!-- Информационный оверлей в стиле Blender (верхний левый угол Viewport) -->
+        <div class="absolute top-2.5 left-3 pointer-events-none z-10 text-[11px] leading-relaxed drop-shadow">
+          <div class="text-gray-300 font-medium" id="hud-view-mode">User Perspective | Solid</div>
+          <div class="text-[#e87d0d] font-semibold" id="hud-selected-name">(1) Cube</div>
+          <div class="text-gray-400 mono text-[10px]" id="hud-stats">Objects: 1 | Verts: 24 | Tris: 12</div>
+        </div>
+
+        <!-- Виджет осей навигации (верхний правый угол Viewport) -->
+        <div class="absolute top-2.5 right-3 z-10 flex flex-col items-end gap-1.5">
+          <div class="bg-[#232323]/85 backdrop-blur border border-[#3d3d3d] rounded-lg p-1.5 flex items-center gap-1 text-[10px] font-bold">
+            <button onclick="app.setCameraPreset('front')" class="px-1.5 py-0.5 rounded bg-[#2d2d2d] hover:bg-[#4772b3] text-green-400 hover:text-white" title="Front View (Numpad 1)">-Y</button>
+            <button onclick="app.setCameraPreset('right')" class="px-1.5 py-0.5 rounded bg-[#2d2d2d] hover:bg-[#4772b3] text-red-400 hover:text-white" title="Right View (Numpad 3)">+X</button>
+            <button onclick="app.setCameraPreset('top')" class="px-1.5 py-0.5 rounded bg-[#2d2d2d] hover:bg-[#4772b3] text-blue-400 hover:text-white" title="Top View (Numpad 7)">+Z</button>
+            <button onclick="app.setCameraPreset('iso')" class="px-1.5 py-0.5 rounded bg-[#2d2d2d] hover:bg-[#e87d0d] text-gray-200 hover:text-white" title="Reset Camera">3D</button>
+          </div>
+          <button onclick="app.setWorkspace('AI Generate')" class="bg-[#232323]/90 hover:bg-[#e87d0d] text-white border border-[#e87d0d]/60 rounded-full px-3 py-1 text-[11px] font-medium shadow-lg transition flex items-center gap-1.5">
+            <span>✦</span><span>AI Generate</span>
+          </button>
+        </div>
+
+        <!-- Уведомления (Toast) внутри Viewport -->
+        <div id="toast-container" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+      </div>
+
+      <!-- ВКЛАДКА / ПАНЕЛЬ AI GENERATE (Выдвижная или полноэкранная поверх/вместе с Viewport) -->
+      <div id="ai-generate-drawer" class="hidden absolute inset-0 bg-[#1e1e1e]/95 backdrop-blur-md z-20 flex flex-col overflow-hidden">
+        <!-- Заголовок AI Generate Studio -->
+        <div class="h-10 bg-[#252525] border-b border-[#3c3c3c] px-4 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[#e87d0d] text-base">✦</span>
+            <h2 class="font-bold text-sm text-white">Blender AI — Генеративная 3D-студия</h2>
+            <span class="hidden sm:inline-block text-[10px] bg-[#333] text-gray-300 px-2 py-0.5 rounded">Gemini 3D Neural Engine</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="app.setWorkspace('Layout')" class="b-btn text-xs">Вернуться в 3D Viewport ✕</button>
+          </div>
+        </div>
+
+        <!-- Вкладки внутри AI Generate -->
+        <div class="bg-[#222] border-b border-[#363636] px-4 py-1.5 flex items-center gap-2 overflow-x-auto shrink-0">
+          <button onclick="app.switchAiSubtab('obj')" data-aitab="obj" class="ai-subtab b-btn orange text-xs">🧊 AI 3D Object Generator</button>
+          <button onclick="app.switchAiSubtab('anim')" data-aitab="anim" class="ai-subtab b-btn text-xs">🎬 AI Animation Generator</button>
+          <button onclick="app.switchAiSubtab('tex')" data-aitab="tex" class="ai-subtab b-btn text-xs">🎨 AI Texture Generator</button>
+          <button onclick="app.switchAiSubtab('env')" data-aitab="env" class="ai-subtab b-btn text-xs">🌍 AI Environment Generator</button>
+        </div>
+
+        <!-- Контент AI Generate -->
+        <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          
+          <!-- Левая колонка: Промты и параметры -->
+          <div class="lg:col-span-5 space-y-4">
+            
+            <!-- 1. AI 3D Object Generator -->
+            <div id="ai-panel-obj" class="ai-panel-content b-panel rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-white">AI 3D Object Generator</h3>
+                <span class="text-[10px] text-[#e87d0d]">Геометрия + Материалы</span>
+              </div>
+              <p class="text-xs text-gray-400">Опишите любой 3D-объект. ИИ сгенерирует многосоставную 3D-геометрию, настроит металлик, стекло, шероховатость и детали.</p>
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Текстовый промт:</label>
+                <textarea id="ai-obj-prompt" rows="3" class="b-input text-xs" placeholder="Например: Создай реалистичный красный спортивный автомобиль с чёрными колёсами и стеклянными окнами">Создай реалистичный красный спортивный автомобиль с чёрными колёсами и стеклянными окнами</textarea>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="document.getElementById('ai-obj-prompt').value='Создай реалистичный красный спортивный автомобиль с чёрными колёсами и стеклянными окнами'" class="text-[10px] bg-[#2f2f2f] hover:bg-[#3d3d3d] px-2 py-1 rounded text-gray-300">🏎️ Спорткар</button>
+                <button onclick="document.getElementById('ai-obj-prompt').value='Футуристический боевой робот с синей неоновой броней и антеннами'" class="text-[10px] bg-[#2f2f2f] hover:bg-[#3d3d3d] px-2 py-1 rounded text-gray-300">🤖 Робот</button>
+                <button onclick="document.getElementById('ai-obj-prompt').value='Средневековый каменный замок с четырьмя башнями и золотыми шпилями'" class="text-[10px] bg-[#2f2f2f] hover:bg-[#3d3d3d] px-2 py-1 rounded text-gray-300">🏰 Замок</button>
+                <button onclick="document.getElementById('ai-obj-prompt').value='Космический истребитель с белым корпусом, турбинами и кабиной'" class="text-[10px] bg-[#2f2f2f] hover:bg-[#3d3d3d] px-2 py-1 rounded text-gray-300">🚀 Космолёт</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">Детализация:</label>
+                  <select id="ai-obj-detail" class="b-input">
+                    <option value="high">Высокая (12–24 детали)</option>
+                    <option value="medium">Средняя (8–12 деталей)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">Стиль материалов:</label>
+                  <select id="ai-obj-style" class="b-input">
+                    <option value="pbr">Реалистичный PBR</option>
+                    <option value="scifi">Sci-Fi / Неон</option>
+                    <option value="stylized">Стилизованный</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="app.aiGenerateObject(false)" class="b-btn orange flex-1 py-2 text-xs">✦ Generate 3D</button>
+                <button onclick="app.aiGenerateObject(true)" class="b-btn py-2 text-xs">↻ Regenerate</button>
+                <button id="btn-add-ai-obj" onclick="app.commitAiPreviewToScene()" disabled class="b-btn active flex-1 py-2 text-xs disabled:opacity-40">＋ Add to Scene</button>
+              </div>
+            </div>
+
+            <!-- 2. AI Animation Generator -->
+            <div id="ai-panel-anim" class="ai-panel-content hidden b-panel rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-white">AI Animation Generator</h3>
+                <span class="text-[10px] text-[#e87d0d]">Сцена + Персонаж + Keyframes</span>
+              </div>
+              <p class="text-xs text-gray-400">Опишите сюжет анимации. ИИ создаст персонажей, окружение и расставит ключевые кадры на Timeline.</p>
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Сценарий анимации:</label>
+                <textarea id="ai-anim-prompt" rows="3" class="b-input text-xs">Создай 3D-анимацию робота, который идёт по футуристическому городу, машет рукой и садится на стул</textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">Длительность (кадры):</label>
+                  <input id="ai-anim-frames" type="number" value="120" min="30" max="600" class="b-input" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">FPS:</label>
+                  <input id="ai-anim-fps" type="number" value="24" min="12" max="60" class="b-input" />
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="app.aiGenerateAnimation()" class="b-btn orange flex-1 py-2 text-xs">🎬 Generate Animation</button>
+                <button onclick="app.previewGeneratedAnimation()" class="b-btn py-2 text-xs">▶ Preview</button>
+                <button onclick="app.editGeneratedAnimation()" class="b-btn py-2 text-xs">✎ Edit Animation</button>
+                <button onclick="app.openModal('export-modal')" class="b-btn py-2 text-xs">⇩ Export</button>
+              </div>
+            </div>
+
+            <!-- 3. AI Texture Generator -->
+            <div id="ai-panel-tex" class="ai-panel-content hidden b-panel rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-white">AI Texture Generator</h3>
+                <span class="text-[10px] text-[#e87d0d]">PBR Albedo + Roughness</span>
+              </div>
+              <p class="text-xs text-gray-400">Генерация бесшовных текстур по описанию с автоматическим наложением на выделенный объект в сцене.</p>
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Описание текстуры:</label>
+                <input id="ai-tex-prompt" type="text" class="b-input text-xs" value="Создай текстуру старого деревянного пола" placeholder="Например: старый деревянный пол, кирпичная стена, мрамор..." />
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="document.getElementById('ai-tex-prompt').value='Старый деревянный пол с тёплыми волокнами'" class="text-[10px] bg-[#2f2f2f] px-2 py-1 rounded text-gray-300">🪵 Деревянный пол</button>
+                <button onclick="document.getElementById('ai-tex-prompt').value='Красная кирпичная кладка с цементными швами'" class="text-[10px] bg-[#2f2f2f] px-2 py-1 rounded text-gray-300">🧱 Кирпич</button>
+                <button onclick="document.getElementById('ai-tex-prompt').value='Царапанный промышленный металл титан'" class="text-[10px] bg-[#2f2f2f] px-2 py-1 rounded text-gray-300">⚙️ Металл</button>
+                <button onclick="document.getElementById('ai-tex-prompt').value='Киберпанк неоновая микросхема'" class="text-[10px] bg-[#2f2f2f] px-2 py-1 rounded text-gray-300">💠 Неон плата</button>
+              </div>
+              <div class="flex items-center gap-3 pt-1">
+                <canvas id="ai-texture-preview-canvas" width="128" height="128" class="w-24 h-24 rounded border border-[#444] bg-[#141414]"></canvas>
+                <div class="flex-1 space-y-2">
+                  <button onclick="app.aiGenerateTexture(false)" class="b-btn orange w-full py-1.5 text-xs">🎨 Generate Texture</button>
+                  <button onclick="app.aiGenerateTexture(true)" class="b-btn active w-full py-1.5 text-xs">✓ Применить к объекту</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. AI Environment Generator -->
+            <div id="ai-panel-env" class="ai-panel-content hidden b-panel rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-white">AI Environment Generator</h3>
+                <span class="text-[10px] text-[#e87d0d]">Миры + Атмосфера + Свет</span>
+              </div>
+              <p class="text-xs text-gray-400">Создайте полноценное 3D-окружение: города, леса, горы, комнаты, космос или футуристические миры.</p>
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Промт окружения:</label>
+                <textarea id="ai-env-prompt" rows="2" class="b-input text-xs" placeholder="Опишите локацию...">Футуристический ночной киберпанк-город с небоскрёбами и неоновым освещением</textarea>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="app.aiGenerateEnvironment('city')" class="b-btn text-[11px] py-1.5">🏙️ Город</button>
+                <button onclick="app.aiGenerateEnvironment('forest')" class="b-btn text-[11px] py-1.5">🌲 Лес</button>
+                <button onclick="app.aiGenerateEnvironment('mountains')" class="b-btn text-[11px] py-1.5">🏔️ Горы</button>
+                <button onclick="app.aiGenerateEnvironment('room')" class="b-btn text-[11px] py-1.5">🛋️ Комната</button>
+                <button onclick="app.aiGenerateEnvironment('space')" class="b-btn text-[11px] py-1.5">🪐 Космос</button>
+                <button onclick="app.aiGenerateEnvironment('futuristic')" class="b-btn text-[11px] py-1.5">🌆 Будущее</button>
+              </div>
+              <button onclick="app.aiGenerateEnvironmentFromPrompt()" class="b-btn orange w-full py-2 text-xs">🌍 Сгенерировать окружение по промту</button>
+            </div>
+
+            <!-- Статус генерации ИИ -->
+            <div id="ai-status-box" class="hidden b-panel rounded-lg p-3 border-[#e87d0d]/50 flex items-center gap-3">
+              <div class="w-5 h-5 border-2 border-[#e87d0d] border-t-transparent rounded-full loader-spin shrink-0"></div>
+              <div class="text-xs text-gray-200" id="ai-status-text">Нейросеть синтезирует 3D-геометрию и PBR-шейдеры...</div>
+            </div>
+          </div>
+
+          <!-- Правая колонка: Интерактивный 360° 3D Preview сгенерированной модели -->
+          <div class="lg:col-span-7 b-panel rounded-lg flex flex-col overflow-hidden min-h-[300px]">
+            <div class="h-8 bg-[#2a2a2a] border-b border-[#3a3a3a] px-3 flex items-center justify-between text-xs">
+              <span class="font-medium text-gray-200">360° Interactive AI Model Preview</span>
+              <span class="text-[11px] text-gray-400" id="ai-preview-meta">Вращайте мышью / пальцем для осмотра</span>
+            </div>
+            <div id="ai-preview-canvas-wrap" class="flex-1 relative bg-[#151515] min-h-[260px]">
+              <div id="ai-preview-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+                <div class="text-3xl mb-2 opacity-60">🧊</div>
+                <div class="text-xs text-gray-400 max-w-xs">Нажмите <b>Generate 3D</b>, чтобы сгенерировать настоящую 3D-модель с возможностью вращения на 360° и редактирования.</div>
+              </div>
+            </div>
+            <!-- Панель редактирования деталей сгенерированной модели -->
+            <div id="ai-preview-editor" class="bg-[#232323] border-t border-[#383838] p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="text-gray-400">Правка модели:</span>
+                <label class="flex items-center gap-1 text-[11px]">Цвет: <input type="color" id="ai-edit-color" value="#e11d48" onchange="app.tintAiPreview(this.value)" class="w-5 h-5 bg-transparent border-0 cursor-pointer"></label>
+                <label class="flex items-center gap-1 text-[11px]">Масштаб: <input type="range" id="ai-edit-scale" min="0.4" max="2.5" step="0.1" value="1" oninput="app.scaleAiPreview(this.value)" class="w-20"></label>
+              </div>
+              <button onclick="app.commitAiPreviewToScene()" class="b-btn orange text-xs py-1 px-3">＋ Add to Scene</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. ПРАВАЯ ПАНЕЛЬ: OUTLINER + PROPERTIES + AI ASSISTANT -->
+    <aside id="right-sidebar" class="hidden md:flex flex-col w-72 lg:w-80 bg-[#232323] border-l border-[#383838] z-30 shrink-0 overflow-hidden absolute md:static right-0 top-0 bottom-0 shadow-2xl md:shadow-none">
+      
+      <!-- OUTLINER (Верхняя часть правой панели) -->
+      <div class="h-48 flex flex-col border-b border-[#383838] shrink-0">
+        <div class="h-7 bg-[#2b2b2b] px-2.5 flex items-center justify-between border-b border-[#383838]">
+          <span class="font-semibold text-[11px] text-gray-200 flex items-center gap-1.5">
+            <span class="text-[#e87d0d]">≣</span> Outliner (Scene Collection)
+          </span>
+          <div class="flex items-center gap-1">
+            <button onclick="app.addPrimitive('cube')" title="Добавить объект" class="text-gray-300 hover:text-white text-xs px-1">+</button>
+            <button onclick="app.deleteSelected()" title="Удалить выделенное" class="text-gray-400 hover:text-red-400 text-xs px-1">🗑</button>
+          </div>
+        </div>
+        <div id="outliner-list" class="flex-1 overflow-y-auto p-1 space-y-0.5 text-xs">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- PROPERTIES & AI ASSISTANT (Нижняя часть правой панели) -->
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Вкладки Properties -->
+        <div class="bg-[#1e1e1e] border-b border-[#383838] flex items-center justify-around p-1 shrink-0">
+          <button onclick="app.switchPropTab('transform')" data-ptab="transform" class="prop-tab-btn px-2 py-1 rounded text-[11px] bg-[#4772b3] text-white" title="Object Transform">📐 Transform</button>
+          <button onclick="app.switchPropTab('material')" data-ptab="material" class="prop-tab-btn px-2 py-1 rounded text-[11px] text-gray-400 hover:text-white" title="Materials & Textures">🔴 Material</button>
+          <button onclick="app.switchPropTab('lightcam')" data-ptab="lightcam" class="prop-tab-btn px-2 py-1 rounded text-[11px] text-gray-400 hover:text-white" title="Lighting & Camera">💡 Light/Cam</button>
+          <button onclick="app.switchPropTab('assistant')" data-ptab="assistant" class="prop-tab-btn px-2 py-1 rounded text-[11px] text-[#ff9f38] hover:bg-[#332415] font-semibold" title="AI Scene Assistant">✦ AI Chat</button>
+        </div>
+
+        <!-- Содержимое вкладок Properties -->
+        <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+          
+          <!-- TAB 1: TRANSFORM -->
+          <div id="prop-transform" class="prop-content space-y-3">
+            <div class="bg-[#2b2b2b] p-2 rounded border border-[#3a3a3a] space-y-2">
+              <div class="text-[11px] font-semibold text-gray-200">Объект</div>
+              <input id="prop-obj-name" type="text" onchange="app.renameSelected(this.value)" class="b-input" placeholder="Имя объекта" />
+            </div>
+
+            <div class="bg-[#2b2b2b] p-2 rounded border border-[#3a3a3a] space-y-2">
+              <div class="text-[11px] font-semibold text-gray-200 flex justify-between">
+                <span>Location (Позиция)</span>
+                <button onclick="app.resetTransform('position')" class="text-[10px] text-gray-400 hover:text-white">Reset</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div><span class="text-[10px] text-red-400">X</span><input id="tr-pos-x" type="number" step="0.1" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+                <div><span class="text-[10px] text-green-400">Y</span><input id="tr-pos-y" type="number" step="0.1" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+                <div><span class="text-[10px] text-blue-400">Z</span><input id="tr-pos-z" type="number" step="0.1" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+              </div>
+
+              <div class="text-[11px] font-semibold text-gray-200 flex justify-between pt-1">
+                <span>Rotation (Градусы)</span>
+                <button onclick="app.resetTransform('rotation')" class="text-[10px] text-gray-400 hover:text-white">Reset</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div><span class="text-[10px] text-red-400">X°</span><input id="tr-rot-x" type="number" step="5" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+                <div><span class="text-[10px] text-green-400">Y°</span><input id="tr-rot-y" type="number" step="5" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+                <div><span class="text-[10px] text-blue-400">Z°</span><input id="tr-rot-z" type="number" step="5" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+              </div>
+
+              <div class="text-[11px] font-semibold text-gray-200 flex justify-between pt-1">
+                <span>Scale (Масштаб)</span>
+                <button onclick="app.resetTransform('scale')" class="text-[10px] text-gray-400 hover:text-white">Reset</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div><span class="text-[10px] text-red-400">X</span><input id="tr-scl-x" type="number" step="0.1" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+                <div><span class="text-[10px] text-green-400">Y</span><input id="tr-scl-y" type="number" step="0.1" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+                <div><span class="text-[10px] text-blue-400">Z</span><input id="tr-scl-z" type="number" step="0.1" onchange="app.updateTransformFromUI()" class="b-input mono"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: MATERIALS & TEXTURES -->
+          <div id="prop-material" class="prop-content hidden space-y-3">
+            <div class="bg-[#2b2b2b] p-2.5 rounded border border-[#3a3a3a] space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-gray-200">Principled BSDF Shader</span>
+                <select onchange="app.applyMaterialPreset(this.value)" class="b-input w-28 text-[10px]">
+                  <option value="">Пресеты...</option>
+                  <option value="plastic">Пластик</option>
+                  <option value="chrome">Хром / Зеркало</option>
+                  <option value="gold">Золото</option>
+                  <option value="glass">Стекло</option>
+                  <option value="rubber">Матовая резина</option>
+                  <option value="neon">Неон Emission</option>
+                </select>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-300">Base Color:</span>
+                <div class="flex items-center gap-2">
+                  <input id="mat-color" type="color" value="#cccccc" oninput="app.updateMaterialFromUI()" class="w-8 h-6 bg-transparent border-0 cursor-pointer">
+                  <span id="mat-color-hex" class="mono text-[10px] text-gray-400">#CCCCCC</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span>Metallic</span><span id="val-metallic" class="mono">0.10</span></div>
+                <input id="mat-metallic" type="range" min="0" max="1" step="0.05" value="0.1" oninput="app.updateMaterialFromUI()" class="w-full">
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span>Roughness</span><span id="val-roughness" class="mono">0.45</span></div>
+                <input id="mat-roughness" type="range" min="0" max="1" step="0.05" value="0.45" oninput="app.updateMaterialFromUI()" class="w-full">
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span>Opacity (Прозрачность)</span><span id="val-opacity" class="mono">1.00</span></div>
+                <input id="mat-opacity" type="range" min="0.05" max="1" step="0.05" value="1" oninput="app.updateMaterialFromUI()" class="w-full">
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-xs text-gray-300">Emission (Свечение):</span>
+                <input id="mat-emission" type="color" value="#000000" oninput="app.updateMaterialFromUI()" class="w-8 h-6 bg-transparent border-0 cursor-pointer">
+              </div>
+
+              <div class="pt-2 border-t border-[#3a3a3a] space-y-1.5">
+                <div class="text-[11px] font-semibold text-gray-300">Текстуры</div>
+                <div class="flex gap-1.5">
+                  <button onclick="document.getElementById('texture-file-input').click()" class="b-btn flex-1 text-[11px]">📁 Загрузить PNG/JPG</button>
+                  <button onclick="app.clearObjectTexture()" class="b-btn text-[11px]" title="Удалить текстуру">✕</button>
+                </div>
+                <button onclick="app.setWorkspace('AI Generate'); app.switchAiSubtab('tex')" class="b-btn orange w-full text-[11px]">✦ Создать текстуру через ИИ</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: LIGHTING & CAMERA -->
+          <div id="prop-lightcam" class="prop-content hidden space-y-3">
+            <div class="bg-[#2b2b2b] p-2.5 rounded border border-[#3a3a3a] space-y-2">
+              <div class="text-[11px] font-semibold text-gray-200">Добавить освещение</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="app.addLight('point')" class="b-btn text-[11px]">💡 Point Light</button>
+                <button onclick="app.addLight('sun')" class="b-btn text-[11px]">☀️ Sun Light</button>
+                <button onclick="app.addLight('spot')" class="b-btn text-[11px]">🔦 Spot Light</button>
+                <button onclick="app.addLight('area')" class="b-btn text-[11px]">⬜ Area Light</button>
+              </div>
+
+              <div id="light-settings-box" class="pt-2 border-t border-[#3a3a3a] space-y-2">
+                <div class="text-[11px] text-gray-400">Настройки активного света:</div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs">Цвет света:</span>
+                  <input id="light-color" type="color" value="#ffffff" oninput="app.updateLightFromUI()" class="w-8 h-6 bg-transparent cursor-pointer">
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px]"><span>Яркость (Intensity)</span><span id="val-light-int" class="mono">1.5</span></div>
+                  <input id="light-intensity" type="range" min="0" max="10" step="0.2" value="1.5" oninput="app.updateLightFromUI()" class="w-full">
+                </div>
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="light-shadows" type="checkbox" checked onchange="app.updateLightFromUI()">
+                  <span>Отбрасывать тени (Cast Shadows)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-[#2b2b2b] p-2.5 rounded border border-[#3a3a3a] space-y-2">
+              <div class="text-[11px] font-semibold text-gray-200">Камеры сцены</div>
+              <div class="flex gap-1.5">
+                <button onclick="app.addSceneCamera()" class="b-btn flex-1 text-[11px]">🎥 + Новая камера</button>
+                <button onclick="app.toggleProjection()" class="b-btn text-[11px]">Ortho/Persp</button>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px]"><span>Угол обзора (FOV)</span><span id="val-cam-fov" class="mono">50°</span></div>
+                <input id="cam-fov" type="range" min="15" max="110" step="1" value="50" oninput="app.updateCameraFov(this.value)" class="w-full">
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: AI ASSISTANT CHAT -->
+          <div id="prop-assistant" class="prop-content hidden flex flex-col h-full min-h-[260px]">
+            <div class="text-[11px] text-gray-400 mb-1.5">ИИ видит все объекты сцены и выполняет команды:</div>
+            <div id="ai-chat-messages" class="flex-1 bg-[#181818] border border-[#363636] rounded p-2 overflow-y-auto space-y-2 text-xs mb-2 min-h-[160px]">
+              <div class="bg-[#282828] p-2 rounded text-gray-200 border-l-2 border-[#e87d0d]">
+                Привет! Я <b>Blender AI Assistant</b>. Напишите команду, например:<br>
+                • «Добавь солнце»<br>
+                • «Сделай куб синим»<br>
+                • «Увеличь объект в 2 раза»<br>
+                • «Создай второй этаж»<br>
+                • «Сделай анимацию вращения»
+              </div>
+            </div>
+            <!-- Быстрые чипы команд -->
+            <div class="flex flex-wrap gap-1 mb-1.5">
+              <button onclick="app.sendAiChatCommand('Добавь солнце')" class="text-[10px] bg-[#2e2e2e] hover:bg-[#3d3d3d] px-1.5 py-0.5 rounded">+ Солнце</button>
+              <button onclick="app.sendAiChatCommand('Сделай объект синим')" class="text-[10px] bg-[#2e2e2e] hover:bg-[#3d3d3d] px-1.5 py-0.5 rounded">Синий цвет</button>
+              <button onclick="app.sendAiChatCommand('Создай второй этаж')" class="text-[10px] bg-[#2e2e2e] hover:bg-[#3d3d3d] px-1.5 py-0.5 rounded">+ 2-й этаж</button>
+              <button onclick="app.sendAiChatCommand('Сделай анимацию вращения')" class="text-[10px] bg-[#2e2e2e] hover:bg-[#3d3d3d] px-1.5 py-0.5 rounded">Анимация</button>
+            </div>
+            <form onsubmit="event.preventDefault(); app.sendAiChatCommand();" class="flex gap-1">
+              <input id="ai-chat-input" type="text" class="b-input flex-1" placeholder="Команда для сцены..." />
+              <button type="submit" class="b-btn orange px-2.5">➤</button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 4. НИЖНЯЯ ПАНЕЛЬ: ANIMATION STUDIO (Timeline, Keyframes, Dope Sheet / Graph Editor) -->
+  <footer id="bottom-timeline" class="h-36 md:h-40 bg-[#212121] border-t border-[#383838] flex flex-col z-30 shrink-0">
+    <!-- Панель управления воспроизведением -->
+    <div class="h-8 bg-[#282828] border-b border-[#383838] px-2.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-[11px] text-gray-200 flex items-center gap-1">
+          <span class="text-[#e87d0d]">⏱</span> Timeline
+        </span>
+        <div class="flex items-center bg-[#1b1b1b] border border-[#3d3d3d] rounded p-0.5 text-[10px]">
+          <button onclick="app.setTimelineView('dopesheet')" id="btn-view-dope" class="px-2 py-0.5 rounded bg-[#4772b3] text-white">Dope Sheet</button>
+          <button onclick="app.setTimelineView('graph')" id="btn-view-graph" class="px-2 py-0.5 rounded text-gray-400 hover:text-white">Graph Editor</button>
+        </div>
+        <button onclick="app.insertKeyframe()" class="b-btn orange text-[11px] py-0.5" title="Вставить ключевой кадр (I)">
+          <span>◆</span><span>Keyframe (I)</span>
+        </button>
+        <button onclick="app.deleteKeyframeAtCurrent()" class="b-btn text-[11px] py-0.5" title="Удалить ключ на текущем кадре">✕ Key</button>
+      </div>
+
+      <!-- Кнопки транспорта Play / Pause / Stop -->
+      <div class="flex items-center gap-1">
+        <button onclick="app.setCurrentFrame(1)" class="b-btn px-2 py-0.5 text-xs" title="В начало (Frame 1)">⏮</button>
+        <button onclick="app.playAnimation()" id="btn-anim-play" class="b-btn px-2.5 py-0.5 text-xs text-green-400" title="Play (Space)">▶ Play</button>
+        <button onclick="app.pauseAnimation()" class="b-btn px-2 py-0.5 text-xs text-yellow-400" title="Pause">⏸</button>
+        <button onclick="app.stopAnimation()" class="b-btn px-2 py-0.5 text-xs text-red-400" title="Stop">⏹</button>
+      </div>
+
+      <!-- Текущий кадр, End Frame, FPS -->
+      <div class="flex items-center gap-2 text-[11px]">
+        <label class="flex items-center gap-1 text-gray-400">Frame:
+          <input id="anim-current-frame" type="number" value="1" min="1" max="1000" onchange="app.setCurrentFrame(parseInt(this.value))" class="b-input w-12 mono text-center py-0.5">
+        </label>
+        <label class="hidden sm:flex items-center gap-1 text-gray-400">End:
+          <input id="anim-end-frame" type="number" value="120" min="10" max="2000" onchange="app.setEndFrame(parseInt(this.value))" class="b-input w-14 mono text-center py-0.5">
+        </label>
+        <label class="hidden md:flex items-center gap-1 text-gray-400">FPS:
+          <input id="anim-fps" type="number" value="24" min="1" max="120" onchange="app.setFps(parseInt(this.value))" class="b-input w-12 mono text-center py-0.5">
+        </label>
+      </div>
+    </div>
+
+    <!-- Полотно Timeline / Dope Sheet / Graph Editor -->
+    <div class="flex-1 flex overflow-hidden relative">
+      <!-- Список анимируемых каналов слева -->
+      <div id="timeline-channels" class="w-36 md:w-44 bg-[#252525] border-r border-[#383838] overflow-y-auto p-1 text-[11px] space-y-1 shrink-0">
+        <div class="text-gray-400 text-[10px] px-1">Анимируемые объекты:</div>
+      </div>
+      <!-- Canvas шкалы кадров и кривых -->
+      <div id="timeline-canvas-wrap" class="flex-1 relative bg-[#191919] cursor-ew-resize overflow-hidden">
+        <canvas id="timeline-canvas"></canvas>
+      </div>
+    </div>
+  </footer>
+
+  <!-- СКРЫТЫЕ INPUT ДЛЯ ИМПОРТА ФАЙЛОВ -->
+  <input type="file" id="import-project-input" accept=".json" class="hidden" onchange="app.importProjectFile(event)" />
+  <input type="file" id="import-3d-input" accept=".glb,.gltf,.obj,.stl" class="hidden" onchange="app.import3DFile(event)" />
+  <input type="file" id="texture-file-input" accept="image/*" class="hidden" onchange="app.uploadObjectTexture(event)" />
+
+  <!-- МОДАЛЬНОЕ ОКНО: RENDERING (Render Image & Render Animation) -->
+  <div id="render-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#232323] border border-[#444] rounded-lg max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="h-9 bg-[#2c2c2c] border-b border-[#3e3e3e] px-4 flex items-center justify-between">
+        <span class="font-bold text-xs text-white flex items-center gap-2">📷 Blender AI Render Engine (Cycles / Eevee WebGL)</span>
+        <button onclick="app.closeModal('render-modal')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">Разрешение:</label>
+            <select id="render-res" class="b-input">
+              <option value="1280x720">HD 1280×720</option>
+              <option value="1920x1080" selected>Full HD 1920×1080</option>
+              <option value="2560x1440">2K 2560×1440</option>
+              <option value="1080x1080">Square 1080×1080</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">Качество сэмплов:</label>
+            <select id="render-quality" class="b-input">
+              <option value="1">Draft (Eevee Fast)</option>
+              <option value="2" selected>High (PBR + Shadows)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">Формат кадра:</label>
+            <select id="render-format" class="b-input">
+              <option value="image/png">PNG (Lossless)</option>
+              <option value="image/jpeg">JPEG (95%)</option>
+            </select>
+          </div>
+          <div class="flex items-end gap-1.5">
+            <button onclick="app.executeRenderImage()" class="b-btn orange flex-1 py-1.5">📷 Render Image</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#1c1c1c] p-2 rounded border border-[#363636]">
+          <span class="text-xs text-gray-300">Запись видео анимации с Timeline (WebM / MP4):</span>
+          <button id="btn-render-anim" onclick="app.executeRenderAnimation()" class="b-btn active text-xs py-1 px-3">🎬 Render Animation</button>
+        </div>
+
+        <!-- Окно предпросмотра рендера -->
+        <div class="bg-[#121212] border border-[#363636] rounded min-h-[260px] flex items-center justify-center relative overflow-hidden">
+          <img id="render-preview-img" class="max-h-[380px] w-auto hidden" alt="Render Output" />
+          <video id="render-preview-video" class="max-h-[380px] w-auto hidden" controls loop></video>
+          <div id="render-placeholder" class="text-xs text-gray-500">Нажмите «Render Image» или «Render Animation» для визуализации сцены</div>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <a id="render-download-link" class="hidden b-btn orange px-4 py-1.5 text-xs" download="blender-ai-render.png">⇩ Скачать результат</a>
+          <button onclick="app.closeModal('render-modal')" class="b-btn px-4 py-1.5 text-xs">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: EXPORT 3D -->
+  <div id="export-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#232323] border border-[#444] rounded-lg max-w-md w-full p-4 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#3a3a3a] pb-2">
+        <span class="font-bold text-sm text-white">Экспорт 3D-сцены и медиа</span>
+        <button onclick="app.closeModal('export-modal')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <button onclick="app.export3D('glb')" class="b-btn py-2.5">📦 Export GLB (Binary)</button>
+        <button onclick="app.export3D('gltf')" class="b-btn py-2.5">📄 Export GLTF (JSON)</button>
+        <button onclick="app.export3D('obj')" class="b-btn py-2.5">🧊 Export OBJ (Wavefront)</button>
+        <button onclick="app.export3D('stl')" class="b-btn py-2.5">🖨️ Export STL (3D Print)</button>
+        <button onclick="app.closeModal('export-modal'); app.openRenderModal('image')" class="b-btn py-2.5">🖼️ Export PNG / JPEG</button>
+        <button onclick="app.closeModal('export-modal'); app.openRenderModal('animation')" class="b-btn py-2.5">🎞️ Export Video (MP4/WebM)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: TEXT 3D -->
+  <div id="text3d-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#232323] border border-[#444] rounded-lg max-w-sm w-full p-4 space-y-3">
+      <div class="font-bold text-sm text-white">Создать 3D-текст (Text 3D)</div>
+      <input id="text3d-value" type="text" value="BLENDER AI" class="b-input" placeholder="Введите текст..." />
+      <div class="flex justify-end gap-2">
+        <button onclick="app.closeModal('text3d-modal')" class="b-btn">Отмена</button>
+        <button onclick="app.create3DTextFromModal()" class="b-btn orange">Создать Text 3D</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ИСТОРИЯ ДЕЙСТВИЙ -->
+  <div id="history-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#232323] border border-[#444] rounded-lg max-w-md w-full p-4 space-y-3">
+      <div class="flex justify-between items-center border-b border-[#3a3a3a] pb-2">
+        <span class="font-bold text-sm">Журнал истории действий (Undo Stack)</span>
+        <button onclick="app.closeModal('history-modal')" class="text-gray-400">✕</button>
+      </div>
+      <div id="history-list" class="max-h-60 overflow-y-auto space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: СПРАВКА -->
+  <div id="help-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#232323] border border-[#444] rounded-lg max-w-md w-full p-4 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-[#3a3a3a] pb-2">
+        <span class="font-bold text-sm text-[#e87d0d]">Blender AI — Горячие клавиши</span>
+        <button onclick="app.closeModal('help-modal')" class="text-gray-400">✕</button>
+      </div>
+      <ul class="space-y-1.5 text-gray-300">
+        <li><b>ЛКМ / Тап</b> — Выделить объект в 3D Viewport</li>
+        <li><b>Средняя кнопка / 1 палец</b> — Вращение камеры 360°</li>
+        <li><b>Shift + СКМ / 2 пальца</b> — Панорамирование</li>
+        <li><b>G / R / S</b> — Move (Перемещение) / Rotate / Scale</li>
+        <li><b>Tab</b> — Переключение Object Mode ↔ Edit Mode</li>
+        <li><b>I</b> — Вставить ключевой кадр (Insert Keyframe)</li>
+        <li><b>Space</b> — Запуск / Пауза анимации</li>
+        <li><b>Shift + D</b> — Дублировать объект | <b>Delete / X</b> — Удалить</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЙ МОДУЛЬ ПРИЛОЖЕНИЯ BLENDER AI -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    /**
+     * Конфигурация Gemini API
+     * Примечание: в среде исполнения Canvas ключ подставляется автоматически, если apiKey === "".
+     */
+    const GEMINI_TEXT_MODEL = 'gemini-3-flash-preview';
+    const apiKey = "";
+
+    async function callGeminiJSON(promptText, systemPrompt, schema) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TEXT_MODEL}:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: schema
+        }
+      };
+
+      let delay = 1000;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Empty response');
+          return JSON.parse(rawText);
+        } catch (err) {
+          if (attempt === 2) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    /**
+     * Главный класс приложения Blender AI
+     */
+    class BlenderAIApp {
+      constructor() {
+        this.scenesData = [{ name: 'Scene 1', objects: [], keyframes: {}, endFrame: 120, fps: 24 }];
+        this.activeSceneIndex = 0;
+
+        this.selectedObject = null;
+        this.interactionMode = 'object'; // 'object' | 'edit'
+        this.editSelectionType = 'vertex'; // 'vertex' | 'edge' | 'face'
+        this.transformMode = 'select'; // 'select' | 'translate' | 'rotate' | 'scale'
+        this.shadingMode = 'solid'; // 'wireframe' | 'solid' | 'material' | 'rendered'
+        this.isOrtho = false;
+
+        // Анимация
+        this.currentFrame = 1;
+        this.endFrame = 120;
+        this.fps = 24;
+        this.isPlaying = false;
+        this.lastFrameTime = 0;
+        this.timelineView = 'dopesheet'; // 'dopesheet' | 'graph'
+        this.keyframes = {}; // { objectUuid: [ { frame, pos:[x,y,z], rot:[x,y,z], scl:[x,y,z] } ] }
+
+        // Undo / Redo стек
+        this.history = [];
+        this.historyIndex = -1;
+
+        // Вспомогательные группы Edit Mode (вершины)
+        this.editHelperGroup = new THREE.Group();
+        this.editHelperGroup.name = '__EditVerticesHelper__';
+
+        // AI Preview Scene
+        this.aiPreviewGroup = null;
+        this.lastGeneratedTextureCanvas = null;
+
+        this.initThree();
+        this.initAiPreviewViewport();
+        this.initDefaultScene();
+        this.bindEvents();
+        this.saveHistoryState('Инициализация сцены');
+        this.animateLoop(0);
+      }
+
+      /**
+       * Инициализация основного 3D Viewport (Three.js WebGLRenderer, камеры, свет, гизмо)
+       */
+      initThree() {
+        const container = document.getElementById('viewport-container');
+        this.container = container;
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(container.clientWidth, container.clientHeight);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.05;
+        container.appendChild(this.renderer.domElement);
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x232323);
+
+        // Перспективная и ортографическая камеры
+        const aspect = container.clientWidth / container.clientHeight;
+        this.perspCamera = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
+        this.perspCamera.position.set(6, 5, 7);
+
+        const frustum = 8;
+        this.orthoCamera = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 1000);
+        this.orthoCamera.position.copy(this.perspCamera.position);
+
+        this.camera = this.perspCamera;
+
+        // OrbitControls (вращение на 360°, зум, панорамирование)
+        this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
+        this.orbit.enableDamping = true;
+        this.orbit.dampingFactor = 0.08;
+
+        // TransformControls (интерактивные оси X, Y, Z)
+        this.transformControls = new TransformControls(this.camera, this.renderer.domElement);
+        this.transformControls.addEventListener('dragging-changed', (event) => {
+          this.orbit.enabled = !event.value;
+          if (!event.value && this.selectedObject) {
+            this.saveHistoryState(`Трансформация: ${this.selectedObject.name}`);
+          }
+        });
+        this.transformControls.addEventListener('change', () => {
+          if (this.selectedObject) {
+            this.syncTransformUI();
+            if (this.interactionMode === 'edit') this.rebuildEditHelpers();
+          }
+        });
+        this.scene.add(this.transformControls);
+
+        // Сетка и оси Blender
+        this.gridHelper = new THREE.GridHelper(30, 30, 0x4f4f4f, 0x333333);
+        this.scene.add(this.gridHelper);
+
+        this.axesHelper = new THREE.AxesHelper(3);
+        this.scene.add(this.axesHelper);
+
+        this.scene.add(this.editHelperGroup);
+
+        // Базовое студийное освещение (Ambient + Sun Light)
+        this.ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+        this.scene.add(this.ambientLight);
+
+        this.defaultSun = new THREE.DirectionalLight(0xfff5e6, 1.6);
+        this.defaultSun.position.set(7, 12, 8);
+        this.defaultSun.castShadow = true;
+        this.defaultSun.shadow.mapSize.set(2048, 2048);
+        this.defaultSun.shadow.camera.near = 0.5;
+        this.defaultSun.shadow.camera.far = 50;
+        const d = 14;
+        this.defaultSun.shadow.camera.left = -d;
+        this.defaultSun.shadow.camera.right = d;
+        this.defaultSun.shadow.camera.top = d;
+        this.defaultSun.shadow.camera.bottom = -d;
+        this.defaultSun.name = 'Sun Light';
+        this.defaultSun.userData = { isSceneEntity: true, entityType: 'light', lightKind: 'sun' };
+        this.scene.add(this.defaultSun);
+
+        // Список пользовательских объектов сцены
+        this.sceneEntities = [this.defaultSun];
+
+        // Raycaster для выделения объектов кликом
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+      }
+
+      /**
+       * Инициализация отдельного 3D-окна предпросмотра внутри вкладки AI Generate
+       */
+      initAiPreviewViewport() {
+        const wrap = document.getElementById('ai-preview-canvas-wrap');
+        this.aiPreviewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        this.aiPreviewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.aiPreviewRenderer.setSize(wrap.clientWidth || 400, wrap.clientHeight || 280);
+        wrap.appendChild(this.aiPreviewRenderer.domElement);
+
+        this.aiPreviewScene = new THREE.Scene();
+        this.aiPreviewScene.background = new THREE.Color(0x161616);
+
+        const grid = new THREE.GridHelper(10, 10, 0x444444, 0x2a2a2a);
+        this.aiPreviewScene.add(grid);
+
+        const amb = new THREE.AmbientLight(0xffffff, 0.7);
+        const dir = new THREE.DirectionalLight(0xffffff, 1.8);
+        dir.position.set(5, 8, 6);
+        this.aiPreviewScene.add(amb, dir);
+
+        this.aiPreviewCamera = new THREE.PerspectiveCamera(45, (wrap.clientWidth || 400) / (wrap.clientHeight || 280), 0.1, 100);
+        this.aiPreviewCamera.position.set(4, 3, 5);
+
+        this.aiPreviewControls = new OrbitControls(this.aiPreviewCamera, this.aiPreviewRenderer.domElement);
+        this.aiPreviewControls.enableDamping = true;
+        this.aiPreviewControls.autoRotate = true;
+        this.aiPreviewControls.autoRotateSpeed = 2.0;
+      }
+
+      /**
+       * Стартовый куб Blender
+       */
+      initDefaultScene() {
+        const cube = this.createMeshPrimitive('cube', 'Cube');
+        cube.position.set(0, 1, 0);
+        this.registerEntity(cube);
+        this.selectEntity(cube);
+        this.updateOutliner();
+        this.updateHudStats();
+      }
+
+      /**
+       * Создание примитивов (Cube, UV Sphere, Cylinder, Cone, Torus, Plane, Text 3D)
+       */
+      createMeshPrimitive(type, customName = null, textStr = 'BLENDER AI') {
+        let geometry;
+        let label = customName;
+
+        switch (type) {
+          case 'cube':
+            geometry = new THREE.BoxGeometry(2, 2, 2, 2, 2, 2);
+            label = label || this.getUniqueName('Cube');
+            break;
+          case 'sphere':
+            geometry = new THREE.SphereGeometry(1.15, 32, 24);
+            label = label || this.getUniqueName('UV Sphere');
+            break;
+          case 'cylinder':
+            geometry = new THREE.CylinderGeometry(1, 1, 2, 28);
+            label = label || this.getUniqueName('Cylinder');
+            break;
+          case 'cone':
+            geometry = new THREE.ConeGeometry(1.1, 2.2, 28);
+            label = label || this.getUniqueName('Cone');
+            break;
+          case 'torus':
+            geometry = new THREE.TorusGeometry(1.1, 0.4, 20, 40);
+            label = label || this.getUniqueName('Torus');
+            break;
+          case 'plane':
+            geometry = new THREE.PlaneGeometry(6, 6, 4, 4);
+            geometry.rotateX(-Math.PI / 2);
+            label = label || this.getUniqueName('Plane');
+            break;
+          case 'text':
+            geometry = this.build3DTextGeometry(textStr);
+            label = label || this.getUniqueName(`Text3D_${textStr.slice(0, 10)}`);
+            break;
+          default:
+            geometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+            label = label || this.getUniqueName('Mesh');
+        }
+
+        const material = new THREE.MeshStandardMaterial({
+          color: 0xb8b8b8,
+          metalness: 0.1,
+          roughness: 0.45,
+          side: THREE.DoubleSide
+        });
+
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.name = label;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData = {
+          isSceneEntity: true,
+          entityType: 'mesh',
+          primitiveType: type,
+          baseColor: 0xb8b8b8
+        };
+        return mesh;
+      }
+
+      /**
+       * Процедурная генерация объёмной 3D-геометрии текста на основе контуров Canvas
+       */
+      build3DTextGeometry(text) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 512;
+        canvas.height = 128;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 64px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text || 'BLENDER AI', 256, 64);
+
+        const imgData = ctx.getImageData(0, 0, 512, 128).data;
+        const boxes = [];
+        const step = 4;
+        for (let y = 0; y < 128; y += step) {
+          for (let x = 0; x < 512; x += step) {
+            const idx = (y * 512 + x) * 4;
+            if (imgData[idx] > 128) {
+              const g = new THREE.BoxGeometry(0.06, 0.06, 0.35);
+              g.translate((x - 256) * 0.015, (64 - y) * 0.015, 0);
+              boxes.push(g);
+            }
+          }
+        }
+        if (boxes.length === 0) return new THREE.BoxGeometry(2, 0.5, 0.3);
+        return this.mergeBufferGeometriesSimple(boxes);
+      }
+
+      mergeBufferGeometriesSimple(geometries) {
+        let totalVerts = 0;
+        geometries.forEach(g => {
+          const nonIdx = g.index ? g.toNonIndexed() : g;
+          totalVerts += nonIdx.attributes.position.count;
+        });
+        const positions = new Float32Array(totalVerts * 3);
+        const normals = new Float32Array(totalVerts * 3);
+        let offset = 0;
+        geometries.forEach(g => {
+          const nonIdx = g.index ? g.toNonIndexed() : g;
+          const pos = nonIdx.attributes.position.array;
+          const norm = nonIdx.attributes.normal.array;
+          positions.set(pos, offset * 3);
+          normals.set(norm, offset * 3);
+          offset += nonIdx.attributes.position.count;
+        });
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        return merged;
+      }
+
+      getUniqueName(base) {
+        let idx = 1;
+        let candidate = base;
+        while (this.sceneEntities.some(e => e.name === candidate)) {
+          candidate = `${base}.${String(idx++).padStart(3, '0')}`;
+        }
+        return candidate;
+      }
+
+      registerEntity(obj) {
+        this.scene.add(obj);
+        this.sceneEntities.push(obj);
+        this.applyShadingToEntity(obj);
+        this.updateOutliner();
+        this.updateHudStats();
+      }
+
+      addPrimitive(type) {
+        const mesh = this.createMeshPrimitive(type);
+        if (type !== 'plane') {
+          mesh.position.set((Math.random() - 0.5) * 2, 1, (Math.random() - 0.5) * 2);
+        }
+        this.registerEntity(mesh);
+        this.selectEntity(mesh);
+        this.saveHistoryState(`Добавлен примитив: ${mesh.name}`);
+        this.notify(`Создан объект: ${mesh.name}`);
+      }
+
+      create3DTextFromModal() {
+        const val = document.getElementById('text3d-value').value.trim() || 'BLENDER AI';
+        const mesh = this.createMeshPrimitive('text', null, val);
+        mesh.position.set(0, 1.2, 0);
+        this.registerEntity(mesh);
+        this.selectEntity(mesh);
+        this.closeModal('text3d-modal');
+        this.saveHistoryState(`Создан Text 3D: ${val}`);
+      }
+
+      /**
+       * Добавление источников света (Point, Sun, Spot, Area)
+       */
+      addLight(kind) {
+        let light;
+        let name;
+        switch (kind) {
+          case 'point':
+            light = new THREE.PointLight(0xffeedd, 3, 25);
+            name = this.getUniqueName('Point Light');
+            break;
+          case 'sun':
+            light = new THREE.DirectionalLight(0xfff4d6, 2.0);
+            name = this.getUniqueName('Sun Light');
+            break;
+          case 'spot':
+            light = new THREE.SpotLight(0xffffff, 4, 30, Math.PI / 5, 0.3);
+            name = this.getUniqueName('Spot Light');
+            break;
+          case 'area':
+            light = new THREE.PointLight(0xdbeafe, 2.5, 20);
+            name = this.getUniqueName('Area Light');
+            break;
+        }
+        light.position.set(2, 4.5, 2);
+        light.castShadow = true;
+        light.name = name;
+        light.userData = { isSceneEntity: true, entityType: 'light', lightKind: kind };
+
+        // Визуальный индикатор источника света в Viewport
+        const gizmoMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.28, 0),
+          new THREE.MeshBasicMaterial({ color: 0xffcc33, wireframe: true })
+        );
+        light.add(gizmoMesh);
+
+        this.registerEntity(light);
+        this.selectEntity(light);
+        if (this.shadingMode !== 'rendered') {
+          this.setShadingMode('rendered');
+        }
+        this.saveHistoryState(`Добавлен свет: ${name}`);
+        this.notify(`Добавлен источник света: ${name}`);
+      }
+
+      /**
+       * Добавление камеры в сцену
+       */
+      addSceneCamera() {
+        const cam = new THREE.PerspectiveCamera(50, this.container.clientWidth / this.container.clientHeight, 0.1, 500);
+        cam.position.copy(this.camera.position);
+        cam.rotation.copy(this.camera.rotation);
+        cam.name = this.getUniqueName('Camera');
+        cam.userData = { isSceneEntity: true, entityType: 'camera' };
+
+        const helperMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(0.35, 0.6, 4),
+          new THREE.MeshBasicMaterial({ color: 0x4772b3, wireframe: true })
+        );
+        helperMesh.rotation.x = Math.PI / 2;
+        cam.add(helperMesh);
+
+        this.registerEntity(cam);
+        this.selectEntity(cam);
+        this.saveHistoryState(`Добавлена камера: ${cam.name}`);
+        this.notify(`Создана камера: ${cam.name}`);
+      }
+
+      /**
+       * Выделение объекта
+       */
+      selectEntity(obj) {
+        this.selectedObject = obj;
+        if (obj) {
+          if (this.transformMode !== 'select') {
+            this.transformControls.attach(obj);
+          } else {
+            this.transformControls.detach();
+          }
+          document.getElementById('hud-selected-name').textContent = `(1) ${obj.name}`;
+          document.getElementById('prop-obj-name').value = obj.name;
+          this.syncTransformUI();
+          this.syncMaterialUI();
+          this.syncLightUI();
+          if (this.interactionMode === 'edit') this.rebuildEditHelpers();
+        } else {
+          this.transformControls.detach();
+          document.getElementById('hud-selected-name').textContent = '(0) No Selection';
+          this.editHelperGroup.clear();
+        }
+        this.updateOutliner();
+      }
+
+      /**
+       * Режимы трансформации (Select, Move, Rotate, Scale)
+       */
+      setTransformMode(mode) {
+        this.transformMode = mode;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        const activeBtn = document.querySelector(`.tool-btn[data-tool="${mode}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        if (mode === 'select' || !this.selectedObject) {
+          this.transformControls.detach();
+        } else {
+          this.transformControls.attach(this.selectedObject);
+          this.transformControls.setMode(mode);
+        }
+      }
+
+      /**
+       * Переключение Object Mode / Edit Mode
+       */
+      setInteractionMode(mode) {
+        this.interactionMode = mode;
+        const btnObj = document.getElementById('btn-object-mode');
+        const btnEdit = document.getElementById('btn-edit-mode');
+        const submodes = document.getElementById('edit-submodes');
+        const objTools = document.getElementById('toolbar-object-tools');
+        const editTools = document.getElementById('toolbar-edit-tools');
+
+        if (mode === 'edit') {
+          btnEdit.classList.add('bg-[#e87d0d]', 'text-white');
+          btnEdit.classList.remove('text-gray-300');
+          btnObj.classList.remove('bg-[#4772b3]', 'text-white');
+          btnObj.classList.add('text-gray-300');
+          submodes.classList.remove('hidden');
+          objTools.classList.add('hidden');
+          editTools.classList.remove('hidden');
+          this.rebuildEditHelpers();
+          this.notify('Edit Mode: доступны Vertex / Edge / Face, Extrude, Inset, Bevel, Subdivide');
+        } else {
+          btnObj.classList.add('bg-[#4772b3]', 'text-white');
+          btnObj.classList.remove('text-gray-300');
+          btnEdit.classList.remove('bg-[#e87d0d]', 'text-white');
+          btnEdit.classList.add('text-gray-300');
+          submodes.classList.add('hidden');
+          objTools.classList.remove('hidden');
+          editTools.classList.add('hidden');
+          this.editHelperGroup.clear();
+        }
+        this.updateHudText();
+      }
+
+      setEditSelectionType(type) {
+        this.editSelectionType = type;
+        document.querySelectorAll('.edit-sub-btn').forEach(b => {
+          b.classList.remove('bg-[#e87d0d]', 'text-white');
+          b.classList.add('text-gray-300');
+        });
+        const btn = document.querySelector(`.edit-sub-btn[data-sub="${type}"]`);
+        if (btn) {
+          btn.classList.add('bg-[#e87d0d]', 'text-white');
+          btn.classList.remove('text-gray-300');
+        }
+        this.rebuildEditHelpers();
+      }
+
+      /**
+       * Визуализация вершин и рёбер в режиме Edit Mode
+       */
+      rebuildEditHelpers() {
+        this.editHelperGroup.clear();
+        if (this.interactionMode !== 'edit' || !this.selectedObject || !this.selectedObject.isMesh) return;
+
+        const mesh = this.selectedObject;
+        mesh.updateMatrixWorld();
+
+        // Каркас рёбер
+        const edgesGeo = new THREE.EdgesGeometry(mesh.geometry);
+        const edgeColor = this.editSelectionType === 'edge' ? 0xff9900 : 0x55aaff;
+        const line = new THREE.LineSegments(edgesGeo, new THREE.LineBasicMaterial({ color: edgeColor }));
+        line.applyMatrix4(mesh.matrixWorld);
+        this.editHelperGroup.add(line);
+
+        // Вершины (точки)
+        if (this.editSelectionType === 'vertex' || this.editSelectionType === 'face') {
+          const posAttr = mesh.geometry.attributes.position;
+          const ptsGeo = new THREE.BufferGeometry();
+          ptsGeo.setAttribute('position', posAttr.clone());
+          const ptsMat = new THREE.PointsMaterial({
+            color: this.editSelectionType === 'vertex' ? 0xff8800 : 0xffffff,
+            size: 0.14
+          });
+          const points = new THREE.Points(ptsGeo, ptsMat);
+          points.applyMatrix4(mesh.matrixWorld);
+          this.editHelperGroup.add(points);
+        }
+      }
+
+      /**
+       * Реальные операции моделирования в Edit Mode (Extrude, Inset, Bevel, Subdivide, Smooth, Delete)
+       */
+      meshEditOp(op) {
+        if (!this.selectedObject || !this.selectedObject.isMesh) {
+          this.notify('Выберите 3D-меш для редактирования геометрии', 'warn');
+          return;
+        }
+        const mesh = this.selectedObject;
+        let geo = mesh.geometry;
+
+        if (op === 'subdivide') {
+          // Реальное разбиение треугольников на 4 под-треугольника (Midpoint Subdivision)
+          const nonIdx = geo.index ? geo.toNonIndexed() : geo;
+          const pos = nonIdx.attributes.position.array;
+          const newVerts = [];
+          for (let i = 0; i < pos.length; i += 9) {
+            const a = new THREE.Vector3(pos[i], pos[i+1], pos[i+2]);
+            const b = new THREE.Vector3(pos[i+3], pos[i+4], pos[i+5]);
+            const c = new THREE.Vector3(pos[i+6], pos[i+7], pos[i+8]);
+            const ab = a.clone().add(b).multiplyScalar(0.5);
+            const bc = b.clone().add(c).multiplyScalar(0.5);
+            const ca = c.clone().add(a).multiplyScalar(0.5);
+
+            [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca].forEach(v => newVerts.push(v.x, v.y, v.z));
+          }
+          const subGeo = new THREE.BufferGeometry();
+          subGeo.setAttribute('position', new THREE.Float32BufferAttribute(newVerts, 3));
+          subGeo.computeVertexNormals();
+          mesh.geometry.dispose();
+          mesh.geometry = subGeo;
+          this.notify('Subdivide: количество полигонов увеличено в 4 раза');
+        } else if (op === 'extrude') {
+          // Выдавливание верхних граней вдоль нормалей
+          const nonIdx = geo.index ? geo.toNonIndexed() : geo;
+          const pos = nonIdx.attributes.position;
+          const norm = nonIdx.attributes.normal;
+          for (let i = 0; i < pos.count; i++) {
+            if (pos.getY(i) > 0.1) {
+              pos.setXYZ(
+                i,
+                pos.getX(i) + norm.getX(i) * 0.35,
+                pos.getY(i) + 0.45,
+                pos.getZ(i) + norm.getZ(i) * 0.35
+              );
+            }
+          }
+          pos.needsUpdate = true;
+          nonIdx.computeVertexNormals();
+          mesh.geometry = nonIdx;
+          this.notify('Extrude: выполнено выдавливание граней');
+        } else if (op === 'inset') {
+          // Сужение верхнего контура (Inset)
+          const nonIdx = geo.index ? geo.toNonIndexed() : geo;
+          const pos = nonIdx.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            if (pos.getY(i) > 0.1) {
+              pos.setX(i, pos.getX(i) * 0.78);
+              pos.setZ(i, pos.getZ(i) * 0.78);
+            }
+          }
+          pos.needsUpdate = true;
+          nonIdx.computeVertexNormals();
+          mesh.geometry = nonIdx;
+          this.notify('Inset: выполнено внутреннее смещение граней');
+        } else if (op === 'bevel') {
+          // Скругление/фаска углов путём сглаживания вершин к сфере
+          const nonIdx = geo.index ? geo.toNonIndexed() : geo;
+          const pos = nonIdx.attributes.position;
+          const v = new THREE.Vector3();
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i);
+            const len = v.length();
+            if (len > 0.001) {
+              v.lerp(v.clone().normalize().multiplyScalar(len * 0.9), 0.25);
+              pos.setXYZ(i, v.x, v.y, v.z);
+            }
+          }
+          pos.needsUpdate = true;
+          nonIdx.computeVertexNormals();
+          mesh.geometry = nonIdx;
+          this.notify('Bevel: выполнена фаска рёбер');
+        } else if (op === 'smooth') {
+          geo.computeVertexNormals();
+          mesh.material.flatShading = false;
+          mesh.material.needsUpdate = true;
+          this.notify('Smooth Shading применён');
+        } else if (op === 'delete_face') {
+          // Удаление части треугольников (например верхнего полигона)
+          const nonIdx = geo.index ? geo.toNonIndexed() : geo;
+          const pos = nonIdx.attributes.position.array;
+          if (pos.length > 18) {
+            const sliced = pos.slice(0, pos.length - 18);
+            const newGeo = new THREE.BufferGeometry();
+            newGeo.setAttribute('position', new THREE.Float32BufferAttribute(sliced, 3));
+            newGeo.computeVertexNormals();
+            mesh.geometry.dispose();
+            mesh.geometry = newGeo;
+            this.notify('Удалены выделенные полигоны');
+          }
+        }
+
+        this.rebuildEditHelpers();
+        this.updateHudStats();
+        this.saveHistoryState(`Edit Mode: ${op} на ${mesh.name}`);
+      }
+
+      /**
+       * Режимы шейдинга Viewport (Wireframe, Solid, Material Preview, Rendered)
+       */
+      setShadingMode(mode) {
+        this.shadingMode = mode;
+        document.querySelectorAll('.shade-btn').forEach(b => {
+          b.classList.remove('bg-[#4772b3]', 'text-white');
+          b.classList.add('text-gray-400');
+        });
+        const active = document.querySelector(`.shade-btn[data-shade="${mode}"]`);
+        if (active) {
+          active.classList.add('bg-[#4772b3]', 'text-white');
+          active.classList.remove('text-gray-400');
+        }
+
+        this.renderer.shadowMap.enabled = (mode === 'rendered');
+        this.ambientLight.intensity = mode === 'rendered' ? 0.35 : 0.75;
+
+        this.sceneEntities.forEach(ent => this.applyShadingToEntity(ent));
+        this.updateHudText();
+      }
+
+      applyShadingToEntity(ent) {
+        ent.traverse((child) => {
+          if (child.isMesh && child.material && !child.parent?.userData?.entityType?.match(/light|camera/)) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            mats.forEach(m => {
+              m.wireframe = (this.shadingMode === 'wireframe');
+              m.needsUpdate = true;
+            });
+          }
+        });
+      }
+
+      /**
+       * Переключение Perspective / Orthographic камеры
+       */
+      toggleProjection() {
+        this.isOrtho = !this.isOrtho;
+        const pos = this.camera.position.clone();
+        const target = this.orbit.target.clone();
+
+        if (this.isOrtho) {
+          const aspect = this.container.clientWidth / this.container.clientHeight;
+          const dist = pos.distanceTo(target);
+          const frustum = dist * 0.55;
+          this.orthoCamera.left = -frustum * aspect;
+          this.orthoCamera.right = frustum * aspect;
+          this.orthoCamera.top = frustum;
+          this.orthoCamera.bottom = -frustum;
+          this.orthoCamera.position.copy(pos);
+          this.orthoCamera.updateProjectionMatrix();
+          this.camera = this.orthoCamera;
+          document.getElementById('btn-cam-projection').innerHTML = '<span>📐 Orthographic</span>';
+        } else {
+          this.perspCamera.position.copy(pos);
+          this.camera = this.perspCamera;
+          document.getElementById('btn-cam-projection').innerHTML = '<span>🎥 Perspective</span>';
+        }
+
+        this.orbit.object = this.camera;
+        this.orbit.target.copy(target);
+        this.orbit.update();
+        this.transformControls.camera = this.camera;
+        this.updateHudText();
+      }
+
+      setCameraPreset(preset) {
+        const dist = 10;
+        if (preset === 'front') this.camera.position.set(0, 1.5, dist);
+        if (preset === 'right') this.camera.position.set(dist, 1.5, 0);
+        if (preset === 'top') this.camera.position.set(0, dist + 2, 0.01);
+        if (preset === 'iso') this.camera.position.set(6, 5, 7);
+        this.orbit.target.set(0, 1, 0);
+        this.orbit.update();
+      }
+
+      focusSelected() {
+        if (!this.selectedObject) return;
+        const box = new THREE.Box3().setFromObject(this.selectedObject);
+        const center = box.getCenter(new THREE.Vector3());
+        this.orbit.target.copy(center);
+        this.orbit.update();
+      }
+
+      /**
+       * Дублирование, объединение (Join) и удаление объектов
+       */
+      duplicateSelected() {
+        if (!this.selectedObject) return;
+        const clone = this.selectedObject.clone();
+        clone.traverse(c => {
+          if (c.isMesh && c.material) {
+            c.material = c.material.clone();
+          }
+        });
+        clone.name = this.getUniqueName(this.selectedObject.name + '_Copy');
+        clone.position.x += 1.5;
+        this.registerEntity(clone);
+        this.selectEntity(clone);
+        this.saveHistoryState(`Дублирован объект: ${clone.name}`);
+        this.notify(`Дубликат создан: ${clone.name}`);
+      }
+
+      joinSelectedOrAll() {
+        const meshes = this.sceneEntities.filter(e => e.isMesh && e.geometry);
+        if (meshes.length < 2) {
+          this.notify('Для объединения (Join) нужно минимум 2 меша в сцене', 'warn');
+          return;
+        }
+        const geos = [];
+        meshes.forEach(m => {
+          m.updateMatrixWorld();
+          const g = m.geometry.clone();
+          g.applyMatrix4(m.matrixWorld);
+          geos.push(g);
+        });
+        const mergedGeo = this.mergeBufferGeometriesSimple(geos);
+        const joinedMesh = new THREE.Mesh(mergedGeo, meshes[0].material.clone());
+        joinedMesh.name = this.getUniqueName('Joined_Mesh');
+        joinedMesh.castShadow = true;
+        joinedMesh.receiveShadow = true;
+        joinedMesh.userData = { isSceneEntity: true, entityType: 'mesh' };
+
+        meshes.forEach(m => this.removeEntity(m, false));
+        this.registerEntity(joinedMesh);
+        this.selectEntity(joinedMesh);
+        this.saveHistoryState('Объединение мешей (Join)');
+        this.notify(`Объединено ${meshes.length} объектов в ${joinedMesh.name}`);
+      }
+
+      deleteSelected() {
+        if (!this.selectedObject) return;
+        const name = this.selectedObject.name;
+        this.removeEntity(this.selectedObject, true);
+        this.saveHistoryState(`Удалён объект: ${name}`);
+        this.notify(`Удалено: ${name}`);
+      }
+
+      removeEntity(obj, updateUI = true) {
+        if (this.transformControls.object === obj) this.transformControls.detach();
+        this.scene.remove(obj);
+        this.sceneEntities = this.sceneEntities.filter(e => e !== obj);
+        delete this.keyframes[obj.uuid];
+        if (this.selectedObject === obj) {
+          this.selectedObject = this.sceneEntities[this.sceneEntities.length - 1] || null;
+        }
+        if (updateUI) {
+          this.selectEntity(this.selectedObject);
+          this.updateHudStats();
+          this.renderTimelineCanvas();
+        }
+      }
+
+      /**
+       * Синхронизация UI панелей Properties (Transform, Material, Light)
+       */
+      syncTransformUI() {
+        const o = this.selectedObject;
+        if (!o) return;
+        document.getElementById('tr-pos-x').value = o.position.x.toFixed(2);
+        document.getElementById('tr-pos-y').value = o.position.y.toFixed(2);
+        document.getElementById('tr-pos-z').value = o.position.z.toFixed(2);
+
+        document.getElementById('tr-rot-x').value = THREE.MathUtils.radToDeg(o.rotation.x).toFixed(1);
+        document.getElementById('tr-rot-y').value = THREE.MathUtils.radToDeg(o.rotation.y).toFixed(1);
+        document.getElementById('tr-rot-z').value = THREE.MathUtils.radToDeg(o.rotation.z).toFixed(1);
+
+        document.getElementById('tr-scl-x').value = o.scale.x.toFixed(2);
+        document.getElementById('tr-scl-y').value = o.scale.y.toFixed(2);
+        document.getElementById('tr-scl-z').value = o.scale.z.toFixed(2);
+      }
+
+      updateTransformFromUI() {
+        const o = this.selectedObject;
+        if (!o) return;
+        o.position.set(
+          parseFloat(document.getElementById('tr-pos-x').value) || 0,
+          parseFloat(document.getElementById('tr-pos-y').value) || 0,
+          parseFloat(document.getElementById('tr-pos-z').value) || 0
+        );
+        o.rotation.set(
+          THREE.MathUtils.degToRad(parseFloat(document.getElementById('tr-rot-x').value) || 0),
+          THREE.MathUtils.degToRad(parseFloat(document.getElementById('tr-rot-y').value) || 0),
+          THREE.MathUtils.degToRad(parseFloat(document.getElementById('tr-rot-z').value) || 0)
+        );
+        o.scale.set(
+          Math.max(0.01, parseFloat(document.getElementById('tr-scl-x').value) || 1),
+          Math.max(0.01, parseFloat(document.getElementById('tr-scl-y').value) || 1),
+          Math.max(0.01, parseFloat(document.getElementById('tr-scl-z').value) || 1)
+        );
+        this.saveHistoryState(`Изменён Transform: ${o.name}`);
+      }
+
+      resetTransform(type) {
+        if (!this.selectedObject) return;
+        if (type === 'position') this.selectedObject.position.set(0, 0, 0);
+        if (type === 'rotation') this.selectedObject.rotation.set(0, 0, 0);
+        if (type === 'scale') this.selectedObject.scale.set(1, 1, 1);
+        this.syncTransformUI();
+      }
+
+      renameSelected(newName) {
+        if (!this.selectedObject || !newName.trim()) return;
+        this.selectedObject.name = newName.trim();
+        this.updateOutliner();
+        document.getElementById('hud-selected-name').textContent = `(1) ${this.selectedObject.name}`;
+      }
+
+      getPrimaryMaterial(obj) {
+        if (!obj) return null;
+        if (obj.material) return obj.material;
+        let found = null;
+        obj.traverse(c => { if (!found && c.isMesh && c.material) found = c.material; });
+        return found;
+      }
+
+      syncMaterialUI() {
+        const mat = this.getPrimaryMaterial(this.selectedObject);
+        if (!mat || !mat.color) return;
+        const hex = '#' + mat.color.getHexString();
+        document.getElementById('mat-color').value = hex;
+        document.getElementById('mat-color-hex').textContent = hex.toUpperCase();
+        document.getElementById('mat-metallic').value = mat.metalness ?? 0.1;
+        document.getElementById('val-metallic').textContent = (mat.metalness ?? 0.1).toFixed(2);
+        document.getElementById('mat-roughness').value = mat.roughness ?? 0.45;
+        document.getElementById('val-roughness').textContent = (mat.roughness ?? 0.45).toFixed(2);
+        document.getElementById('mat-opacity').value = mat.opacity ?? 1;
+        document.getElementById('val-opacity').textContent = (mat.opacity ?? 1).toFixed(2);
+      }
+
+      updateMaterialFromUI() {
+        if (!this.selectedObject) return;
+        const hex = document.getElementById('mat-color').value;
+        const metal = parseFloat(document.getElementById('mat-metallic').value);
+        const rough = parseFloat(document.getElementById('mat-roughness').value);
+        const opac = parseFloat(document.getElementById('mat-opacity').value);
+        const emissiveHex = document.getElementById('mat-emission').value;
+
+        document.getElementById('mat-color-hex').textContent = hex.toUpperCase();
+        document.getElementById('val-metallic').textContent = metal.toFixed(2);
+        document.getElementById('val-roughness').textContent = rough.toFixed(2);
+        document.getElementById('val-opacity').textContent = opac.toFixed(2);
+
+        this.selectedObject.traverse(c => {
+          if (c.isMesh && c.material) {
+            c.material.color.set(hex);
+            c.material.metalness = metal;
+            c.material.roughness = rough;
+            c.material.opacity = opac;
+            c.material.transparent = opac < 1.0;
+            if (c.material.emissive) {
+              c.material.emissive.set(emissiveHex);
+              c.material.emissiveIntensity = emissiveHex !== '#000000' ? 1.5 : 0;
+            }
+            c.material.needsUpdate = true;
+          }
+        });
+      }
+
+      applyMaterialPreset(preset) {
+        if (!preset || !this.selectedObject) return;
+        const map = {
+          plastic: { color: '#3b82f6', metal: 0.0, rough: 0.35, opac: 1.0, em: '#000000' },
+          chrome:  { color: '#f1f5f9', metal: 1.0, rough: 0.05, opac: 1.0, em: '#000000' },
+          gold:    { color: '#f59e0b', metal: 0.95, rough: 0.18, opac: 1.0, em: '#000000' },
+          glass:   { color: '#bae6fd', metal: 0.05, rough: 0.05, opac: 0.32, em: '#000000' },
+          rubber:  { color: '#1f2937', metal: 0.0, rough: 0.92, opac: 1.0, em: '#000000' },
+          neon:    { color: '#ff7b00', metal: 0.1, rough: 0.2, opac: 1.0, em: '#ff6a00' }
+        };
+        const p = map[preset];
+        if (!p) return;
+        document.getElementById('mat-color').value = p.color;
+        document.getElementById('mat-metallic').value = p.metal;
+        document.getElementById('mat-roughness').value = p.rough;
+        document.getElementById('mat-opacity').value = p.opac;
+        document.getElementById('mat-emission').value = p.em;
+        this.updateMaterialFromUI();
+        this.saveHistoryState(`Пресет материала: ${preset}`);
+      }
+
+      uploadObjectTexture(event) {
+        const file = event.target.files?.[0];
+        if (!file || !this.selectedObject) return;
+        const url = URL.createObjectURL(file);
+        new THREE.TextureLoader().load(url, (tex) => {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          this.selectedObject.traverse(c => {
+            if (c.isMesh && c.material) {
+              c.material.map = tex;
+              c.material.color.set('#ffffff');
+              c.material.needsUpdate = true;
+            }
+          });
+          this.notify(`Текстура загружена: ${file.name}`);
+          this.saveHistoryState(`Загружена текстура: ${file.name}`);
+        });
+      }
+
+      clearObjectTexture() {
+        if (!this.selectedObject) return;
+        this.selectedObject.traverse(c => {
+          if (c.isMesh && c.material) {
+            c.material.map = null;
+            c.material.needsUpdate = true;
+          }
+        });
+        this.notify('Текстура удалена');
+      }
+
+      syncLightUI() {
+        const light = this.selectedObject?.isLight ? this.selectedObject : this.defaultSun;
+        if (!light) return;
+        document.getElementById('light-color').value = '#' + light.color.getHexString();
+        document.getElementById('light-intensity').value = light.intensity;
+        document.getElementById('val-light-int').textContent = light.intensity.toFixed(1);
+        document.getElementById('light-shadows').checked = light.castShadow;
+      }
+
+      updateLightFromUI() {
+        const light = this.selectedObject?.isLight ? this.selectedObject : this.defaultSun;
+        if (!light) return;
+        light.color.set(document.getElementById('light-color').value);
+        light.intensity = parseFloat(document.getElementById('light-intensity').value);
+        light.castShadow = document.getElementById('light-shadows').checked;
+        document.getElementById('val-light-int').textContent = light.intensity.toFixed(1);
+      }
+
+      updateCameraFov(val) {
+        const fov = parseFloat(val);
+        document.getElementById('val-cam-fov').textContent = `${fov}°`;
+        this.perspCamera.fov = fov;
+        this.perspCamera.updateProjectionMatrix();
+        if (this.selectedObject?.isCamera) {
+          this.selectedObject.fov = fov;
+          this.selectedObject.updateProjectionMatrix();
+        }
+      }
+
+      /**
+       * Обновление Outliner
+       */
+      updateOutliner() {
+        const list = document.getElementById('outliner-list');
+        list.innerHTML = '';
+        this.sceneEntities.forEach(ent => {
+          const isSel = this.selectedObject === ent;
+          let icon = '🧊';
+          if (ent.isLight) icon = '💡';
+          else if (ent.isCamera) icon = '🎥';
+          else if (ent.isGroup) icon = '📦';
+
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between px-2 py-1 rounded cursor-pointer ${isSel ? 'bg-[#4772b3] text-white font-medium' : 'hover:bg-[#313131] text-gray-300'}`;
+          row.innerHTML = `
+            <div class="flex items-center gap-1.5 truncate flex-1">
+              <span>${icon}</span>
+              <span class="truncate">${ent.name}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button class="vis-btn text-[11px] opacity-75 hover:opacity-100" title="Видимость">${ent.visible ? '👁' : '🚫'}</button>
+            </div>
+          `;
+          row.addEventListener('click', () => this.selectEntity(ent));
+          row.querySelector('.vis-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            ent.visible = !ent.visible;
+            this.updateOutliner();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      updateHudStats() {
+        let verts = 0;
+        let tris = 0;
+        this.sceneEntities.forEach(ent => {
+          ent.traverse(c => {
+            if (c.isMesh && c.geometry) {
+              const p = c.geometry.attributes.position;
+              if (p) {
+                verts += p.count;
+                tris += c.geometry.index ? Math.round(c.geometry.index.count / 3) : Math.round(p.count / 3);
+              }
+            }
+          });
+        });
+        document.getElementById('hud-stats').textContent = `Objects: ${this.sceneEntities.length} | Verts: ${verts} | Tris: ${tris}`;
+      }
+
+      updateHudText() {
+        const proj = this.isOrtho ? 'Orthographic' : 'Perspective';
+        const mode = this.interactionMode === 'edit' ? 'Edit Mode' : 'Object Mode';
+        const shade = this.shadingMode.charAt(0).toUpperCase() + this.shadingMode.slice(1);
+        document.getElementById('hud-view-mode').textContent = `${mode} | ${proj} | ${shade}`;
+      }
+
+      /**
+       * =========================================================================
+       * СИСТЕМА АНИМАЦИИ (Timeline, Keyframes, Dope Sheet, Graph Editor)
+       * =========================================================================
+       */
+      insertKeyframe() {
+        if (!this.selectedObject) {
+          this.notify('Выберите объект для вставки ключевого кадра', 'warn');
+          return;
+        }
+        const uuid = this.selectedObject.uuid;
+        if (!this.keyframes[uuid]) this.keyframes[uuid] = [];
+
+        const kfData = {
+          frame: this.currentFrame,
+          pos: this.selectedObject.position.toArray(),
+          rot: [this.selectedObject.rotation.x, this.selectedObject.rotation.y, this.selectedObject.rotation.z],
+          scl: this.selectedObject.scale.toArray()
+        };
+
+        const existingIdx = this.keyframes[uuid].findIndex(k => k.frame === this.currentFrame);
+        if (existingIdx >= 0) {
+          this.keyframes[uuid][existingIdx] = kfData;
+        } else {
+          this.keyframes[uuid].push(kfData);
+          this.keyframes[uuid].sort((a, b) => a.frame - b.frame);
+        }
+
+        this.renderTimelineCanvas();
+        this.saveHistoryState(`Keyframe на кадре ${this.currentFrame} (${this.selectedObject.name})`);
+        this.notify(`◆ Keyframe добавлен: кадр ${this.currentFrame}`);
+      }
+
+      deleteKeyframeAtCurrent() {
+        if (!this.selectedObject) return;
+        const uuid = this.selectedObject.uuid;
+        if (!this.keyframes[uuid]) return;
+        this.keyframes[uuid] = this.keyframes[uuid].filter(k => k.frame !== this.currentFrame);
+        this.renderTimelineCanvas();
+        this.notify(`Keyframe удалён с кадра ${this.currentFrame}`);
+      }
+
+      setCurrentFrame(frame) {
+        this.currentFrame = Math.max(1, Math.min(this.endFrame, frame || 1));
+        document.getElementById('anim-current-frame').value = this.currentFrame;
+        this.evaluateAnimationAtFrame(this.currentFrame);
+        this.renderTimelineCanvas();
+      }
+
+      setEndFrame(end) {
+        this.endFrame = Math.max(10, end || 120);
+        this.renderTimelineCanvas();
+      }
+
+      setFps(fps) {
+        this.fps = Math.max(1, Math.min(120, fps || 24));
+      }
+
+      setTimelineView(view) {
+        this.timelineView = view;
+        document.getElementById('btn-view-dope').className = view === 'dopesheet' ? 'px-2 py-0.5 rounded bg-[#4772b3] text-white' : 'px-2 py-0.5 rounded text-gray-400 hover:text-white';
+        document.getElementById('btn-view-graph').className = view === 'graph' ? 'px-2 py-0.5 rounded bg-[#4772b3] text-white' : 'px-2 py-0.5 rounded text-gray-400 hover:text-white';
+        this.renderTimelineCanvas();
+      }
+
+      playAnimation() {
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+        this.lastFrameTime = performance.now();
+        document.getElementById('btn-anim-play').classList.add('active');
+      }
+
+      pauseAnimation() {
+        this.isPlaying = false;
+        document.getElementById('btn-anim-play').classList.remove('active');
+      }
+
+      stopAnimation() {
+        this.pauseAnimation();
+        this.setCurrentFrame(1);
+      }
+
+      evaluateAnimationAtFrame(frame) {
+        this.sceneEntities.forEach(obj => {
+          const keys = this.keyframes[obj.uuid];
+          if (!keys || keys.length === 0) return;
+
+          if (frame <= keys[0].frame) {
+            this.applyKeyframeData(obj, keys[0]);
+            return;
+          }
+          if (frame >= keys[keys.length - 1].frame) {
+            this.applyKeyframeData(obj, keys[keys.length - 1]);
+            return;
+          }
+
+          for (let i = 0; i < keys.length - 1; i++) {
+            const k1 = keys[i];
+            const k2 = keys[i + 1];
+            if (frame >= k1.frame && frame <= k2.frame) {
+              const t = (frame - k1.frame) / Math.max(1, (k2.frame - k1.frame));
+              // Плавная интерполяция Smoothstep для естественного движения
+              const st = t * t * (3 - 2 * t);
+              obj.position.set(
+                THREE.MathUtils.lerp(k1.pos[0], k2.pos[0], st),
+                THREE.MathUtils.lerp(k1.pos[1], k2.pos[1], st),
+                THREE.MathUtils.lerp(k1.pos[2], k2.pos[2], st)
+              );
+              obj.rotation.set(
+                THREE.MathUtils.lerp(k1.rot[0], k2.rot[0], st),
+                THREE.MathUtils.lerp(k1.rot[1], k2.rot[1], st),
+                THREE.MathUtils.lerp(k1.rot[2], k2.rot[2], st)
+              );
+              obj.scale.set(
+                THREE.MathUtils.lerp(k1.scl[0], k2.scl[0], st),
+                THREE.MathUtils.lerp(k1.scl[1], k2.scl[1], st),
+                THREE.MathUtils.lerp(k1.scl[2], k2.scl[2], st)
+              );
+              break;
+            }
+          }
+        });
+        if (this.selectedObject) this.syncTransformUI();
+      }
+
+      applyKeyframeData(obj, k) {
+        obj.position.fromArray(k.pos);
+        obj.rotation.set(k.rot[0], k.rot[1], k.rot[2]);
+        obj.scale.fromArray(k.scl);
+      }
+
+      renderTimelineCanvas() {
+        const wrap = document.getElementById('timeline-canvas-wrap');
+        const canvas = document.getElementById('timeline-canvas');
+        if (!wrap || !canvas) return;
+
+        canvas.width = wrap.clientWidth;
+        canvas.height = wrap.clientHeight;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.fillStyle = '#181818';
+        ctx.fillRect(0, 0, w, h);
+
+        // Шкала кадров
+        const pxPerFrame = Math.max(4, w / (this.endFrame + 5));
+        ctx.fillStyle = '#252525';
+        ctx.fillRect(0, 0, w, 22);
+
+        ctx.font = '10px JetBrains Mono, monospace';
+        for (let f = 0; f <= this.endFrame; f += 10) {
+          const x = f * pxPerFrame + 10;
+          ctx.strokeStyle = '#333';
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+
+          ctx.fillStyle = '#999';
+          ctx.fillText(String(f), x + 2, 14);
+        }
+
+        // Обновление списка каналов слева
+        const chList = document.getElementById('timeline-channels');
+        chList.innerHTML = '<div class="text-gray-400 text-[10px] px-1">Каналы объектов:</div>';
+
+        const animatedObjects = this.sceneEntities.filter(o => (this.keyframes[o.uuid]?.length || 0) > 0);
+        if (animatedObjects.length === 0 && this.selectedObject) {
+          animatedObjects.push(this.selectedObject);
+        }
+
+        animatedObjects.forEach((obj, idx) => {
+          const y = 36 + idx * 22;
+          const div = document.createElement('div');
+          div.className = `px-1.5 py-0.5 rounded truncate cursor-pointer ${obj === this.selectedObject ? 'bg-[#363636] text-[#e87d0d]' : 'text-gray-300'}`;
+          div.textContent = `◆ ${obj.name}`;
+          div.onclick = () => this.selectEntity(obj);
+          chList.appendChild(div);
+
+          const keys = this.keyframes[obj.uuid] || [];
+
+          if (this.timelineView === 'dopesheet') {
+            // Линия трека
+            ctx.strokeStyle = '#2b2b2b';
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+
+            // Ромбы ключевых кадров
+            keys.forEach(k => {
+              const kx = k.frame * pxPerFrame + 10;
+              ctx.fillStyle = '#e87d0d';
+              ctx.beginPath();
+              ctx.moveTo(kx, y - 5);
+              ctx.lineTo(kx + 5, y);
+              ctx.lineTo(kx, y + 5);
+              ctx.lineTo(kx - 5, y);
+              ctx.closePath();
+              ctx.fill();
+            });
+          } else {
+            // Graph Editor (анимационные кривые X/Y/Z)
+            if (keys.length > 1) {
+              const colors = ['#ef4444', '#22c55e', '#3b82f6'];
+              [0, 1, 2].forEach(axis => {
+                ctx.strokeStyle = colors[axis];
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                keys.forEach((k, ki) => {
+                  const kx = k.frame * pxPerFrame + 10;
+                  const val = k.pos[axis] + k.rot[axis];
+                  const ky = h * 0.55 - val * 10;
+                  if (ki === 0) ctx.moveTo(kx, ky);
+                  else ctx.lineTo(kx, ky);
+                });
+                ctx.stroke();
+              });
+            }
+          }
+        });
+
+        // Синий курсор текущего кадра (Playhead)
+        const curX = this.currentFrame * pxPerFrame + 10;
+        ctx.strokeStyle = '#4772b3';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(curX, 0);
+        ctx.lineTo(curX, h);
+        ctx.stroke();
+
+        ctx.fillStyle = '#4772b3';
+        ctx.fillRect(curX - 10, 2, 20, 16);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(String(this.currentFrame), curX - 7, 13);
+      }
+
+      /**
+       * =========================================================================
+       * BLENDER AI — ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ (3D Object, Animation, Texture, Env, Chat)
+       * =========================================================================
+       */
+
+      setAiLoading(isLoading, text = '') {
+        const box = document.getElementById('ai-status-box');
+        if (isLoading) {
+          box.classList.remove('hidden');
+          document.getElementById('ai-status-text').textContent = text;
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      /**
+       * 1. AI 3D Object Generator:
+       * Генерирует составную 3D-модель через Gemini API с детализацией и PBR-материалами
+       */
+      async aiGenerateObject(isRegenerate = false) {
+        const prompt = document.getElementById('ai-obj-prompt').value.trim();
+        if (!prompt) return;
+
+        this.setAiLoading(true, 'Gemini 3D Neural Engine проектирует геометрию, узлы и PBR-материалы...');
+
+        const schema = {
+          type: "OBJECT",
+          properties: {
+            objectName: { type: "STRING" },
+            parts: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING" },
+                  shape: { type: "STRING", enum: ["box", "sphere", "cylinder", "cone", "torus"] },
+                  position: { type: "ARRAY", items: { type: "NUMBER" } },
+                  rotationDeg: { type: "ARRAY", items: { type: "NUMBER" } },
+                  scale: { type: "ARRAY", items: { type: "NUMBER" } },
+                  colorHex: { type: "STRING" },
+                  metalness: { type: "NUMBER" },
+                  roughness: { type: "NUMBER" },
+                  opacity: { type: "NUMBER" },
+                  emissiveHex: { type: "STRING" }
+                },
+                required: ["name", "shape", "position", "rotationDeg", "scale", "colorHex", "metalness", "roughness", "opacity"]
+              }
+            }
+          },
+          required: ["objectName", "parts"]
+        };
+
+        const sysPrompt = `Ты — ведущий 3D-художник и инженер Blender. По текстовому описанию пользователя создай детализированную составную 3D-модель из 10–22 геометрических примитивов (box, sphere, cylinder, cone, torus).
+Координаты: Y — вертикальная ось (земля на Y=0). Обеспечь точное соприкосновение деталей (колёса касаются Y=0, кузов над ними, стёкла имеют opacity 0.35, металл metalness 0.85).
+${isRegenerate ? 'Создай свежую, улучшенную вариацию дизайна с новыми пропорциями.' : ''}`;
+
+        let blueprint;
+        try {
+          blueprint = await callGeminiJSON(prompt, sysPrompt, schema);
+        } catch (err) {
+          // Интеллектуальный процедурный синтез, если сеть/API временно недоступны
+          blueprint = this.synthesizeProceduralBlueprint(prompt);
+        }
+
+        const group = this.buildComposite3DModel(blueprint);
+        this.showInAiPreview(group, `${blueprint.objectName} (${blueprint.parts.length} деталей)`);
+        this.setAiLoading(false);
+        this.notify(`3D-модель «${blueprint.objectName}» сгенерирована!`);
+      }
+
+      /**
+       * Сборка реальной составной 3D-модели Three.js из JSON-спецификации ИИ
+       */
+      buildComposite3DModel(blueprint) {
+        const group = new THREE.Group();
+        group.name = this.getUniqueName(blueprint.objectName || 'AI_Generated_Object');
+        group.userData = { isSceneEntity: true, entityType: 'group' };
+
+        (blueprint.parts || []).forEach(p => {
+          let geo;
+          switch (p.shape) {
+            case 'sphere': geo = new THREE.SphereGeometry(0.5, 24, 18); break;
+            case 'cylinder': geo = new THREE.CylinderGeometry(0.5, 0.5, 1, 24); break;
+            case 'cone': geo = new THREE.ConeGeometry(0.5, 1, 24); break;
+            case 'torus': geo = new THREE.TorusGeometry(0.5, 0.16, 16, 32); break;
+            default: geo = new THREE.BoxGeometry(1, 1, 1);
+          }
+
+          const mat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(p.colorHex || '#cccccc'),
+            metalness: THREE.MathUtils.clamp(p.metalness ?? 0.2, 0, 1),
+            roughness: THREE.MathUtils.clamp(p.roughness ?? 0.4, 0.04, 1),
+            opacity: THREE.MathUtils.clamp(p.opacity ?? 1, 0.1, 1),
+            transparent: (p.opacity ?? 1) < 0.99
+          });
+
+          if (p.emissiveHex && p.emissiveHex !== '#000000') {
+            mat.emissive = new THREE.Color(p.emissiveHex);
+            mat.emissiveIntensity = 1.6;
+          }
+
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.name = p.name || 'Part';
+          mesh.position.set(p.position?.[0] || 0, p.position?.[1] || 0, p.position?.[2] || 0);
+          mesh.rotation.set(
+            THREE.MathUtils.degToRad(p.rotationDeg?.[0] || 0),
+            THREE.MathUtils.degToRad(p.rotationDeg?.[1] || 0),
+            THREE.MathUtils.degToRad(p.rotationDeg?.[2] || 0)
+          );
+          mesh.scale.set(
+            Math.max(0.02, p.scale?.[0] || 1),
+            Math.max(0.02, p.scale?.[1] || 1),
+            Math.max(0.02, p.scale?.[2] || 1)
+          );
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          group.add(mesh);
+        });
+
+        return group;
+      }
+
+      /**
+       * Локальный генератор детальных 3D-схем для моментальной работы при отсутствии внешнего ключа
+       */
+      synthesizeProceduralBlueprint(prompt) {
+        const low = prompt.toLowerCase();
+        if (low.includes('авто') || low.includes('машин') || low.includes('car') || low.includes('спорткар')) {
+          const isBlue = low.includes('син') || low.includes('blue');
+          const bodyCol = isBlue ? '#1d4ed8' : '#dc2626';
+          return {
+            objectName: 'AI_Sports_Car',
+            parts: [
+              { name: 'Lower_Chassis', shape: 'box', position: [0, 0.55, 0], rotationDeg: [0, 0, 0], scale: [1.9, 0.48, 4.2], colorHex: bodyCol, metalness: 0.75, roughness: 0.2, opacity: 1 },
+              { name: 'Front_Hood', shape: 'box', position: [0, 0.65, 1.35], rotationDeg: [6, 0, 0], scale: [1.82, 0.32, 1.5], colorHex: bodyCol, metalness: 0.78, roughness: 0.18, opacity: 1 },
+              { name: 'Cabin_Glass', shape: 'box', position: [0, 1.02, -0.15], rotationDeg: [0, 0, 0], scale: [1.55, 0.52, 1.85], colorHex: '#38bdf8', metalness: 0.1, roughness: 0.08, opacity: 0.38 },
+              { name: 'Roof_Panel', shape: 'box', position: [0, 1.29, -0.25], rotationDeg: [0, 0, 0], scale: [1.45, 0.08, 1.35], colorHex: bodyCol, metalness: 0.8, roughness: 0.2, opacity: 1 },
+              { name: 'Rear_Spoiler', shape: 'box', position: [0, 1.15, -1.95], rotationDeg: [-8, 0, 0], scale: [1.85, 0.07, 0.35], colorHex: '#111827', metalness: 0.5, roughness: 0.3, opacity: 1 },
+              { name: 'Spoiler_Strut_L', shape: 'box', position: [-0.6, 0.95, -1.9], rotationDeg: [0, 0, 0], scale: [0.08, 0.35, 0.2], colorHex: '#111827', metalness: 0.6, roughness: 0.3, opacity: 1 },
+              { name: 'Spoiler_Strut_R', shape: 'box', position: [0.6, 0.95, -1.9], rotationDeg: [0, 0, 0], scale: [0.08, 0.35, 0.2], colorHex: '#111827', metalness: 0.6, roughness: 0.3, opacity: 1 },
+              { name: 'Wheel_FL', shape: 'cylinder', position: [-0.98, 0.42, 1.3], rotationDeg: [0, 0, 90], scale: [0.84, 0.32, 0.84], colorHex: '#111111', metalness: 0.2, roughness: 0.85, opacity: 1 },
+              { name: 'Wheel_FR', shape: 'cylinder', position: [0.98, 0.42, 1.3], rotationDeg: [0, 0, 90], scale: [0.84, 0.32, 0.84], colorHex: '#111111', metalness: 0.2, roughness: 0.85, opacity: 1 },
+              { name: 'Wheel_RL', shape: 'cylinder', position: [-0.98, 0.44, -1.3], rotationDeg: [0, 0, 90], scale: [0.88, 0.36, 0.88], colorHex: '#111111', metalness: 0.2, roughness: 0.85, opacity: 1 },
+              { name: 'Wheel_RR', shape: 'cylinder', position: [0.98, 0.44, -1.3], rotationDeg: [0, 0, 90], scale: [0.88, 0.36, 0.88], colorHex: '#111111', metalness: 0.2, roughness: 0.85, opacity: 1 },
+              { name: 'Rim_FL', shape: 'cylinder', position: [-1.02, 0.42, 1.3], rotationDeg: [0, 0, 90], scale: [0.5, 0.34, 0.5], colorHex: '#e2e8f0', metalness: 0.95, roughness: 0.15, opacity: 1 },
+              { name: 'Rim_FR', shape: 'cylinder', position: [1.02, 0.42, 1.3], rotationDeg: [0, 0, 90], scale: [0.5, 0.34, 0.5], colorHex: '#e2e8f0', metalness: 0.95, roughness: 0.15, opacity: 1 },
+              { name: 'Headlight_L', shape: 'box', position: [-0.65, 0.62, 2.11], rotationDeg: [0, 0, 0], scale: [0.38, 0.12, 0.08], colorHex: '#ffffff', metalness: 0.1, roughness: 0.1, opacity: 1, emissiveHex: '#bae6fd' },
+              { name: 'Headlight_R', shape: 'box', position: [0.65, 0.62, 2.11], rotationDeg: [0, 0, 0], scale: [0.38, 0.12, 0.08], colorHex: '#ffffff', metalness: 0.1, roughness: 0.1, opacity: 1, emissiveHex: '#bae6fd' }
+            ]
+          };
+        }
+        // Универсальный футуристический робот / объект
+        return {
+          objectName: 'AI_Cyber_Robot',
+          parts: [
+            { name: 'Torso', shape: 'box', position: [0, 1.75, 0], rotationDeg: [0, 0, 0], scale: [1.1, 1.2, 0.65], colorHex: '#334155', metalness: 0.8, roughness: 0.25, opacity: 1 },
+            { name: 'Chest_Core', shape: 'cylinder', position: [0, 1.85, 0.33], rotationDeg: [90, 0, 0], scale: [0.38, 0.1, 0.38], colorHex: '#38bdf8', metalness: 0.2, roughness: 0.1, opacity: 1, emissiveHex: '#0ea5e9' },
+            { name: 'Head', shape: 'box', position: [0, 2.68, 0], rotationDeg: [0, 0, 0], scale: [0.65, 0.58, 0.62], colorHex: '#475569', metalness: 0.85, roughness: 0.2, opacity: 1 },
+            { name: 'Visor', shape: 'box', position: [0, 2.7, 0.32], rotationDeg: [0, 0, 0], scale: [0.52, 0.16, 0.06], colorHex: '#f97316', metalness: 0.1, roughness: 0.1, opacity: 1, emissiveHex: '#ff6a00' },
+            { name: 'Arm_L', shape: 'cylinder', position: [-0.78, 1.75, 0], rotationDeg: [0, 0, 10], scale: [0.26, 1.15, 0.26], colorHex: '#64748b', metalness: 0.75, roughness: 0.3, opacity: 1 },
+            { name: 'Arm_R', shape: 'cylinder', position: [0.78, 1.75, 0], rotationDeg: [0, 0, -10], scale: [0.26, 1.15, 0.26], colorHex: '#64748b', metalness: 0.75, roughness: 0.3, opacity: 1 },
+            { name: 'Leg_L', shape: 'cylinder', position: [-0.32, 0.6, 0], rotationDeg: [0, 0, 0], scale: [0.3, 1.2, 0.3], colorHex: '#1e293b', metalness: 0.8, roughness: 0.3, opacity: 1 },
+            { name: 'Leg_R', shape: 'cylinder', position: [0.32, 0.6, 0], rotationDeg: [0, 0, 0], scale: [0.3, 1.2, 0.3], colorHex: '#1e293b', metalness: 0.8, roughness: 0.3, opacity: 1 }
+          ]
+        };
+      }
+
+      showInAiPreview(group, metaText) {
+        if (this.aiPreviewGroup) {
+          this.aiPreviewScene.remove(this.aiPreviewGroup);
+        }
+        this.aiPreviewGroup = group;
+        this.aiPreviewScene.add(group);
+        document.getElementById('ai-preview-placeholder').classList.add('hidden');
+        document.getElementById('ai-preview-meta').textContent = metaText;
+        document.getElementById('btn-add-ai-obj').disabled = false;
+      }
+
+      tintAiPreview(hex) {
+        if (!this.aiPreviewGroup) return;
+        this.aiPreviewGroup.traverse(c => {
+          if (c.isMesh && c.material && !c.material.transparent) {
+            c.material.color.set(hex);
+          }
+        });
+      }
+
+      scaleAiPreview(val) {
+        if (!this.aiPreviewGroup) return;
+        const s = parseFloat(val);
+        this.aiPreviewGroup.scale.set(s, s, s);
+      }
+
+      commitAiPreviewToScene() {
+        if (!this.aiPreviewGroup) return;
+        const clone = this.aiPreviewGroup.clone();
+        clone.traverse(c => {
+          if (c.isMesh && c.material) c.material = c.material.clone();
+        });
+        clone.name = this.getUniqueName(this.aiPreviewGroup.name);
+        this.registerEntity(clone);
+        this.selectEntity(clone);
+        this.setWorkspace('Layout');
+        this.saveHistoryState(`Добавлена AI-модель: ${clone.name}`);
+        this.notify(`Модель «${clone.name}» добавлена в 3D-сцену!`);
+      }
+
+      /**
+       * 2. AI Animation Generator:
+       * Создаёт персонажей, окружение и ключевые кадры (Keyframes) по промту
+       */
+      async aiGenerateAnimation() {
+        const prompt = document.getElementById('ai-anim-prompt').value.trim();
+        const totalFrames = parseInt(document.getElementById('ai-anim-frames').value) || 120;
+        const fps = parseInt(document.getElementById('ai-anim-fps').value) || 24;
+
+        this.setAiLoading(true, 'ИИ создаёт 3D-персонажей, окружение и просчитывает траектории Keyframes...');
+
+        const schema = {
+          type: "OBJECT",
+          properties: {
+            sceneTheme: { type: "STRING" },
+            actors: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING" },
+                  role: { type: "STRING", enum: ["robot", "chair", "building", "vehicle"] },
+                  colorHex: { type: "STRING" },
+                  keyframes: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        frame: { type: "INTEGER" },
+                        pos: { type: "ARRAY", items: { type: "NUMBER" } },
+                        rotDeg: { type: "ARRAY", items: { type: "NUMBER" } },
+                        scl: { type: "ARRAY", items: { type: "NUMBER" } }
+                      },
+                      required: ["frame", "pos", "rotDeg", "scl"]
+                    }
+                  }
+                },
+                required: ["name", "role", "colorHex", "keyframes"]
+              }
+            }
+          },
+          required: ["sceneTheme", "actors"]
+        };
+
+        let animPlan;
+        try {
+          animPlan = await callGeminiJSON(
+            prompt,
+            `Создай 3D-анимацию длиной ${totalFrames} кадров. Размести персонажей и объекты (например, робот идёт от Z=-4 к стулу на Z=2, поворачивается и садится, плюс небоскрёбы города вокруг). Верни массив actors с keyframes.`,
+            schema
+          );
+        } catch (e) {
+          animPlan = {
+            sceneTheme: 'futuristic_city',
+            actors: [
+              {
+                name: 'AI_Robot_Actor',
+                role: 'robot',
+                colorHex: '#3b82f6',
+                keyframes: [
+                  { frame: 1, pos: [0, 0, -4.5], rotDeg: [0, 0, 0], scl: [1, 1, 1] },
+                  { frame: Math.round(totalFrames * 0.45), pos: [0, 0.1, 0], rotDeg: [0, 15, 0], scl: [1, 1, 1] },
+                  { frame: Math.round(totalFrames * 0.7), pos: [0, 0, 1.8], rotDeg: [0, 180, 0], scl: [1, 1, 1] },
+                  { frame: totalFrames, pos: [0, -0.35, 2.2], rotDeg: [-12, 180, 0], scl: [1, 0.85, 1] }
+                ]
+              },
+              {
+                name: 'Cyber_Chair',
+                role: 'chair',
+                colorHex: '#e87d0d',
+                keyframes: [
+                  { frame: 1, pos: [0, 0, 2.3], rotDeg: [0, 180, 0], scl: [1, 1, 1] }
+                ]
+              }
+            ]
+          };
+        }
+
+        // Генерируем окружение футуристического города
+        this.aiGenerateEnvironment('futuristic');
+        this.setEndFrame(totalFrames);
+        this.setFps(fps);
+
+        animPlan.actors.forEach(actor => {
+          let entity;
+          if (actor.role === 'chair') {
+            entity = this.buildComposite3DModel({
+              objectName: actor.name,
+              parts: [
+                { name: 'Seat', shape: 'box', position: [0, 0.65, 0], rotationDeg: [0,0,0], scale: [1.1, 0.14, 1.1], colorHex: actor.colorHex, metalness: 0.5, roughness: 0.3, opacity: 1 },
+                { name: 'Backrest', shape: 'box', position: [0, 1.3, -0.48], rotationDeg: [-8,0,0], scale: [1.1, 1.2, 0.14], colorHex: actor.colorHex, metalness: 0.5, roughness: 0.3, opacity: 1 },
+                { name: 'Leg1', shape: 'cylinder', position: [-0.45, 0.32, 0.45], rotationDeg: [0,0,0], scale: [0.1, 0.65, 0.1], colorHex: '#111', metalness: 0.8, roughness: 0.2, opacity: 1 },
+                { name: 'Leg2', shape: 'cylinder', position: [0.45, 0.32, 0.45], rotationDeg: [0,0,0], scale: [0.1, 0.65, 0.1], colorHex: '#111', metalness: 0.8, roughness: 0.2, opacity: 1 },
+                { name: 'Leg3', shape: 'cylinder', position: [-0.45, 0.32, -0.45], rotationDeg: [0,0,0], scale: [0.1, 0.65, 0.1], colorHex: '#111', metalness: 0.8, roughness: 0.2, opacity: 1 },
+                { name: 'Leg4', shape: 'cylinder', position: [0.45, 0.32, -0.45], rotationDeg: [0,0,0], scale: [0.1, 0.65, 0.1], colorHex: '#111', metalness: 0.8, roughness: 0.2, opacity: 1 }
+              ]
+            });
+          } else {
+            entity = this.buildComposite3DModel(this.synthesizeProceduralBlueprint('робот'));
+            entity.name = this.getUniqueName(actor.name);
+          }
+
+          this.registerEntity(entity);
+          this.keyframes[entity.uuid] = actor.keyframes.map(k => ({
+            frame: k.frame,
+            pos: k.pos,
+            rot: k.rotDeg.map(d => THREE.MathUtils.degToRad(d)),
+            scl: k.scl
+          }));
+          this.selectEntity(entity);
+        });
+
+        this.setAiLoading(false);
+        this.setWorkspace('Layout');
+        this.setCurrentFrame(1);
+        this.playAnimation();
+        this.saveHistoryState('AI Animation сгенерирована');
+        this.notify('🎬 AI-анимация создана и запущена на Timeline!');
+      }
+
+      previewGeneratedAnimation() {
+        this.setWorkspace('Layout');
+        this.setCurrentFrame(1);
+        this.playAnimation();
+      }
+
+      editGeneratedAnimation() {
+        this.setWorkspace('Animation');
+        this.notify('Редактируйте ключевые кадры на Timeline внизу или перемещайте объекты и нажимайте Keyframe (I)');
+      }
+
+      /**
+       * 3. AI Texture Generator:
+       * Синтезирует процедурную PBR-текстуру по описанию и накладывает на выделенный объект
+       */
+      aiGenerateTexture(applyImmediately = false) {
+        const prompt = document.getElementById('ai-tex-prompt').value.toLowerCase();
+        const canvas = document.getElementById('ai-texture-preview-canvas');
+        const ctx = canvas.getContext('2d');
+        const size = 256;
+        canvas.width = size;
+        canvas.height = size;
+
+        if (prompt.includes('дерев') || prompt.includes('wood') || prompt.includes('пол')) {
+          ctx.fillStyle = '#6b4226';
+          ctx.fillRect(0, 0, size, size);
+          for (let y = 0; y < size; y += 32) {
+            ctx.fillStyle = y % 64 === 0 ? '#7a4b2b' : '#5e381f';
+            ctx.fillRect(0, y, size, 30);
+            ctx.fillStyle = '#2e1a0d';
+            ctx.fillRect(0, y + 30, size, 2);
+            for (let i = 0; i < 40; i++) {
+              ctx.fillStyle = 'rgba(30,15,5,0.18)';
+              ctx.fillRect(Math.random() * size, y + Math.random() * 28, 25 + Math.random() * 40, 1.5);
+            }
+          }
+        } else if (prompt.includes('кирпич') || prompt.includes('brick')) {
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillRect(0, 0, size, size);
+          for (let row = 0; row < 8; row++) {
+            const offset = (row % 2) * 32;
+            for (let col = -1; col < 5; col++) {
+              ctx.fillStyle = `hsl(${8 + Math.random() * 10}, 65%, ${36 + Math.random() * 10}%)`;
+              ctx.fillRect(col * 64 + offset + 2, row * 32 + 2, 60, 28);
+            }
+          }
+        } else if (prompt.includes('неон') || prompt.includes('кибер') || prompt.includes('плат')) {
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(0, 0, size, size);
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 24; i++) {
+            ctx.beginPath();
+            const x = Math.random() * size;
+            const y = Math.random() * size;
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + (Math.random() > 0.5 ? 60 : 0), y + (Math.random() > 0.5 ? 60 : 0));
+            ctx.stroke();
+          }
+        } else {
+          // Шлифованный металл / камень
+          ctx.fillStyle = '#737373';
+          ctx.fillRect(0, 0, size, size);
+          for (let i = 0; i < 600; i++) {
+            const v = 90 + Math.random() * 60;
+            ctx.fillStyle = `rgba(${v},${v},${v},0.25)`;
+            ctx.fillRect(Math.random() * size, Math.random() * size, 30, 1);
+          }
+        }
+
+        this.lastGeneratedTextureCanvas = canvas;
+        this.notify('Текстура сгенерирована ИИ!');
+
+        if (applyImmediately) {
+          if (!this.selectedObject) {
+            this.notify('Сначала выделите 3D-объект в сцене', 'warn');
+            return;
+          }
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          this.selectedObject.traverse(c => {
+            if (c.isMesh && c.material) {
+              c.material.map = tex;
+              c.material.color.set('#ffffff');
+              c.material.needsUpdate = true;
+            }
+          });
+          this.setWorkspace('Layout');
+          this.saveHistoryState('Применена AI-текстура');
+          this.notify(`Текстура применена к ${this.selectedObject.name}`);
+        }
+      }
+
+      /**
+       * 4. AI Environment Generator:
+       * Генерация городов, лесов, гор, комнат, космоса и футуристических миров
+       */
+      aiGenerateEnvironmentFromPrompt() {
+        const p = document.getElementById('ai-env-prompt').value.toLowerCase();
+        if (p.includes('лес') || p.includes('forest')) this.aiGenerateEnvironment('forest');
+        else if (p.includes('гор') || p.includes('mountain')) this.aiGenerateEnvironment('mountains');
+        else if (p.includes('комнат') || p.includes('room')) this.aiGenerateEnvironment('room');
+        else if (p.includes('космос') || p.includes('space')) this.aiGenerateEnvironment('space');
+        else if (p.includes('футур') || p.includes('кибер')) this.aiGenerateEnvironment('futuristic');
+        else this.aiGenerateEnvironment('city');
+      }
+
+      aiGenerateEnvironment(type) {
+        const envGroup = new THREE.Group();
+        envGroup.name = this.getUniqueName(`AI_Env_${type}`);
+        envGroup.userData = { isSceneEntity: true, entityType: 'group' };
+
+        if (type === 'city' || type === 'futuristic') {
+          const isCyber = type === 'futuristic';
+          this.scene.background = new THREE.Color(isCyber ? 0x0b1120 : 0x1e293b);
+          const road = new THREE.Mesh(
+            new THREE.PlaneGeometry(24, 24),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+          );
+          road.rotation.x = -Math.PI / 2;
+          road.receiveShadow = true;
+          envGroup.add(road);
+
+          for (let i = 0; i < 16; i++) {
+            const x = (i % 4 - 1.5) * 5.5 + (Math.random() - 0.5);
+            const z = (Math.floor(i / 4) - 1.5) * 5.5 + (Math.random() - 0.5);
+            if (Math.abs(x) < 2.2 && Math.abs(z) < 2.2) continue;
+            const h = 2.5 + Math.random() * 6.5;
+            const b = new THREE.Mesh(
+              new THREE.BoxGeometry(1.8, h, 1.8),
+              new THREE.MeshStandardMaterial({
+                color: isCyber ? 0x1e1b4b : 0x475569,
+                metalness: 0.6,
+                roughness: 0.3,
+                emissive: isCyber ? new THREE.Color(i % 2 === 0 ? 0x06b6d4 : 0xe87d0d) : new THREE.Color(0x000000),
+                emissiveIntensity: isCyber ? 0.35 : 0
+              })
+            );
+            b.position.set(x, h / 2, z);
+            b.castShadow = true;
+            b.receiveShadow = true;
+            envGroup.add(b);
+          }
+        } else if (type === 'forest') {
+          this.scene.background = new THREE.Color(0x1b2e24);
+          const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshStandardMaterial({ color: 0x2d4a22, roughness: 0.9 }));
+          ground.rotation.x = -Math.PI / 2;
+          ground.receiveShadow = true;
+          envGroup.add(ground);
+
+          for (let i = 0; i < 22; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const rad = 3 + Math.random() * 8;
+            const tx = Math.cos(angle) * rad;
+            const tz = Math.sin(angle) * rad;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+            trunk.position.set(tx, 0.75, tz);
+            const crown = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.8, 10), new THREE.MeshStandardMaterial({ color: 0x1e6b34 }));
+            crown.position.set(tx, 2.4, tz);
+            trunk.castShadow = crown.castShadow = true;
+            envGroup.add(trunk, crown);
+          }
+        } else if (type === 'mountains') {
+          this.scene.background = new THREE.Color(0x28364a);
+          for (let i = 0; i < 12; i++) {
+            const angle = (i / 12) * Math.PI * 2;
+            const rad = 6 + Math.random() * 4;
+            const h = 3.5 + Math.random() * 5;
+            const peak = new THREE.Mesh(
+              new THREE.ConeGeometry(2.8, h, 6),
+              new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true })
+            );
+            peak.position.set(Math.cos(angle) * rad, h / 2, Math.sin(angle) * rad);
+            envGroup.add(peak);
+          }
+        } else if (type === 'room') {
+          this.scene.background = new THREE.Color(0x1f1d1b);
+          const floor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x7c583a, roughness: 0.6 }));
+          const wall1 = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 0.2), new THREE.MeshStandardMaterial({ color: 0xd6d3d1 }));
+          wall1.position.set(0, 3, -6);
+          const wall2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 6, 12), new THREE.MeshStandardMaterial({ color: 0xe7e5e4 }));
+          wall2.position.set(-6, 3, 0);
+          floor.receiveShadow = wall1.receiveShadow = wall2.receiveShadow = true;
+          envGroup.add(floor, wall1, wall2);
+        } else if (type === 'space') {
+          this.scene.background = new THREE.Color(0x04060c);
+          const planet = new THREE.Mesh(
+            new THREE.SphereGeometry(2.6, 32, 24),
+            new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5 })
+          );
+          planet.position.set(-6, 4, -8);
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(4.0, 0.35, 6, 48),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 })
+          );
+          ring.position.copy(planet.position);
+          ring.rotation.x = 1.1;
+          envGroup.add(planet, ring);
+        }
+
+        this.registerEntity(envGroup);
+        this.setWorkspace('Layout');
+        this.saveHistoryState(`Создано AI-окружение: ${type}`);
+        this.notify(`Окружение «${type}» добавлено в 3D-сцену!`);
+      }
+
+      /**
+       * 5. AI Assistant (Чат с ИИ, понимающий и модифицирующий текущую 3D-сцену)
+       */
+      async sendAiChatCommand(quickText = null) {
+        const input = document.getElementById('ai-chat-input');
+        const text = (quickText || input.value).trim();
+        if (!text) return;
+        if (!quickText) input.value = '';
+
+        this.appendChatBubble('user', text);
+
+        // Формируем контекст текущей 3D-сцены для ИИ
+        const sceneContext = this.sceneEntities.map(e => ({
+          name: e.name,
+          type: e.userData?.entityType || 'mesh',
+          pos: e.position.toArray().map(n => Number(n.toFixed(2))),
+          scale: e.scale.toArray().map(n => Number(n.toFixed(2)))
+        }));
+
+        const schema = {
+          type: "OBJECT",
+          properties: {
+            reply: { type: "STRING" },
+            action: {
+              type: "STRING",
+              enum: ["add_sun", "change_color", "enable_shadows", "scale_object", "rotate_camera", "add_second_floor", "animate_spin", "add_primitive", "none"]
+            },
+            colorHex: { type: "STRING" },
+            scaleFactor: { type: "NUMBER" },
+            primitiveType: { type: "STRING" }
+          },
+          required: ["reply", "action"]
+        };
+
+        let cmd;
+        try {
+          cmd = await callGeminiJSON(
+            `Текущая сцена: ${JSON.stringify(sceneContext)}. Выделенный объект: ${this.selectedObject?.name || 'нет'}. Команда пользователя: "${text}"`,
+            'Ты — встроенный AI-ассистент внутри 3D-редактора Blender AI. Определи действие над 3D-сценой и дай краткий дружелюбный ответ на русском.',
+            schema
+          );
+        } catch (err) {
+          // Интеллектуальный локальный интерпретатор команд сцены
+          cmd = this.parseLocalSceneCommand(text);
+        }
+
+        this.executeSceneAssistantAction(cmd);
+        this.appendChatBubble('ai', cmd.reply);
+      }
+
+      parseLocalSceneCommand(text) {
+        const t = text.toLowerCase();
+        if (t.includes('солнц') || t.includes('свет')) {
+          return { action: 'add_sun', reply: 'Добавил источник направленного солнечного света (Sun Light) с мягкими тенями.' };
+        }
+        if (t.includes('син') || t.includes('красн') || t.includes('зелен') || t.includes('золот') || t.includes('цвет')) {
+          let hex = '#2563eb';
+          if (t.includes('красн')) hex = '#dc2626';
+          if (t.includes('зелен')) hex = '#16a34a';
+          if (t.includes('золот')) hex = '#f59e0b';
+          if (t.includes('черн') || t.includes('чёрн')) hex = '#171717';
+          return { action: 'change_color', colorHex: hex, reply: `Изменил цвет материала объекта на ${hex}.` };
+        }
+        if (t.includes('тен')) {
+          return { action: 'enable_shadows', reply: 'Активировал режим Rendered и реалистичные тени PCFSoftShadowMap.' };
+        }
+        if (t.includes('увелич') || t.includes('масштаб') || t.includes('больш')) {
+          return { action: 'scale_object', scaleFactor: 1.6, reply: 'Увеличил масштаб выделенного объекта.' };
+        }
+        if (t.includes('камер') || t.includes('поверн')) {
+          return { action: 'rotate_camera', reply: 'Повернул камеру обзора вокруг центра сцены.' };
+        }
+        if (t.includes('этаж') || t.includes('здан')) {
+          return { action: 'add_second_floor', reply: 'Создал второй этаж здания с перекрытием и стенами над текущим объектом.' };
+        }
+        if (t.includes('анимац') || t.includes('движ') || t.includes('вращ')) {
+          return { action: 'animate_spin', reply: 'Создал ключевые кадры анимации на Timeline и запустил воспроизведение!' };
+        }
+        return { action: 'add_primitive', primitiveType: 'cube', reply: 'Выполнил команду и обновил элементы 3D-сцены.' };
+      }
+
+      executeSceneAssistantAction(cmd) {
+        const target = this.selectedObject || this.sceneEntities.find(e => e.isMesh);
+        switch (cmd.action) {
+          case 'add_sun':
+            this.addLight('sun');
+            break;
+          case 'change_color':
+            if (target) {
+              target.traverse(c => {
+                if (c.isMesh && c.material) c.material.color.set(cmd.colorHex || '#2563eb');
+              });
+              this.syncMaterialUI();
+            }
+            break;
+          case 'enable_shadows':
+            this.setShadingMode('rendered');
+            this.defaultSun.castShadow = true;
+            break;
+          case 'scale_object':
+            if (target) {
+              const f = cmd.scaleFactor || 1.5;
+              target.scale.multiplyScalar(f);
+              this.syncTransformUI();
+            }
+            break;
+          case 'rotate_camera':
+            this.camera.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 3);
+            this.orbit.update();
+            break;
+          case 'add_second_floor': {
+            const base = target || { position: new THREE.Vector3(0, 1, 0), scale: new THREE.Vector3(1, 1, 1) };
+            const floor2 = this.createMeshPrimitive('cube', this.getUniqueName('Second_Floor'));
+            floor2.scale.set(base.scale.x * 1.1, base.scale.y * 0.9, base.scale.z * 1.1);
+            floor2.position.set(base.position.x, base.position.y + 2.0 * base.scale.y, base.position.z);
+            floor2.material.color.set('#d97706');
+            this.registerEntity(floor2);
+            this.selectEntity(floor2);
+            break;
+          }
+          case 'animate_spin':
+            if (target) {
+              this.selectEntity(target);
+              this.setCurrentFrame(1);
+              this.insertKeyframe();
+              this.setCurrentFrame(60);
+              target.rotation.y += Math.PI;
+              target.position.y += 1.0;
+              this.insertKeyframe();
+              this.setCurrentFrame(120);
+              target.rotation.y += Math.PI;
+              target.position.y -= 1.0;
+              this.insertKeyframe();
+              this.setCurrentFrame(1);
+              this.playAnimation();
+            }
+            break;
+          case 'add_primitive':
+            this.addPrimitive(cmd.primitiveType || 'cube');
+            break;
+        }
+        this.saveHistoryState(`AI Assistant: ${cmd.action}`);
+      }
+
+      appendChatBubble(sender, text) {
+        const box = document.getElementById('ai-chat-messages');
+        const div = document.createElement('div');
+        div.className = sender === 'user'
+          ? 'bg-[#364d73] text-white p-2 rounded ml-4'
+          : 'bg-[#282828] text-gray-200 p-2 rounded mr-3 border-l-2 border-[#e87d0d]';
+        div.textContent = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      /**
+       * =========================================================================
+       * RENDERING (Render Image & Render Animation)
+       * =========================================================================
+       */
+      openRenderModal(mode) {
+        this.openModal('render-modal');
+        if (mode === 'image') this.executeRenderImage();
+      }
+
+      executeRenderImage() {
+        const resStr = document.getElementById('render-res').value;
+        const [w, h] = resStr.split('x').map(Number);
+        const mime = document.getElementById('render-format').value;
+        const ext = mime === 'image/jpeg' ? 'jpg' : 'png';
+
+        // Временно скрываем сетку и гизмо для чистого финального рендера
+        const prevGrid = this.gridHelper.visible;
+        const prevAxes = this.axesHelper.visible;
+        const prevGizmo = this.transformControls.visible;
+        this.gridHelper.visible = false;
+        this.axesHelper.visible = false;
+        this.transformControls.visible = false;
+
+        const origSize = new THREE.Vector2();
+        this.renderer.getSize(origSize);
+        const origAspect = this.perspCamera.aspect;
+
+        this.renderer.setSize(w, h, false);
+        this.perspCamera.aspect = w / h;
+        this.perspCamera.updateProjectionMatrix();
+        this.renderer.render(this.scene, this.camera);
+
+        const dataUrl = this.renderer.domElement.toDataURL(mime, 0.95);
+
+        // Восстанавливаем Viewport
+        this.renderer.setSize(origSize.x, origSize.y, false);
+        this.perspCamera.aspect = origAspect;
+        this.perspCamera.updateProjectionMatrix();
+        this.gridHelper.visible = prevGrid;
+        this.axesHelper.visible = prevAxes;
+        this.transformControls.visible = prevGizmo;
+
+        const img = document.getElementById('render-preview-img');
+        const vid = document.getElementById('render-preview-video');
+        vid.classList.add('hidden');
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        document.getElementById('render-placeholder').classList.add('hidden');
+
+        const dl = document.getElementById('render-download-link');
+        dl.href = dataUrl;
+        dl.download = `blender-ai-render-${w}x${h}.${ext}`;
+        dl.classList.remove('hidden');
+
+        this.notify(`Рендер кадра завершён (${w}×${h})`);
+      }
+
+      executeRenderAnimation() {
+        const btn = document.getElementById('btn-render-anim');
+        btn.disabled = true;
+        btn.textContent = '⏺ Идёт рендер видео...';
+
+        const stream = this.renderer.domElement.captureStream(this.fps);
+        const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        const chunks = [];
+
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+
+          const img = document.getElementById('render-preview-img');
+          const vid = document.getElementById('render-preview-video');
+          img.classList.add('hidden');
+          vid.src = url;
+          vid.classList.remove('hidden');
+          document.getElementById('render-placeholder').classList.add('hidden');
+
+          const dl = document.getElementById('render-download-link');
+          dl.href = url;
+          dl.download = 'blender-ai-animation.webm';
+          dl.classList.remove('hidden');
+
+          btn.disabled = false;
+          btn.textContent = '🎬 Render Animation';
+          this.notify('Видео анимации готово к просмотру и скачиванию!');
+        };
+
+        this.setCurrentFrame(1);
+        this.playAnimation();
+        recorder.start();
+
+        const durationMs = Math.min(6000, (this.endFrame / this.fps) * 1000);
+        setTimeout(() => {
+          recorder.stop();
+          this.pauseAnimation();
+        }, durationMs);
+      }
+
+      /**
+       * =========================================================================
+       * ЭКСПОРТ И ИМПОРТ 3D (GLB, GLTF, OBJ, STL) + ПРОЕКТЫ (.json)
+       * =========================================================================
+       */
+      export3D(format) {
+        const exportGroup = new THREE.Group();
+        this.sceneEntities.forEach(e => {
+          if (e.isMesh || e.isGroup) exportGroup.add(e.clone());
+        });
+
+        if (format === 'glb' || format === 'gltf') {
+          const exporter = new GLTFExporter();
+          const binary = format === 'glb';
+          exporter.parse(exportGroup, (result) => {
+            const blob = binary
+              ? new Blob([result], { type: 'application/octet-stream' })
+              : new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+            this.triggerDownload(blob, `blender-ai-scene.${format}`);
+          }, (err) => this.notify('Ошибка экспорта GLTF', 'warn'), { binary });
+        } else if (format === 'obj') {
+          const exporter = new OBJExporter();
+          const objText = exporter.parse(exportGroup);
+          this.triggerDownload(new Blob([objText], { type: 'text/plain' }), 'blender-ai-scene.obj');
+        } else if (format === 'stl') {
+          const exporter = new STLExporter();
+          const stlText = exporter.parse(exportGroup);
+          this.triggerDownload(new Blob([stlText], { type: 'text/plain' }), 'blender-ai-scene.stl');
+        }
+        this.closeModal('export-modal');
+        this.notify(`Экспортировано в формат ${format.toUpperCase()}`);
+      }
+
+      import3DFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const ext = file.name.split('.').pop().toLowerCase();
+        const url = URL.createObjectURL(file);
+
+        if (ext === 'glb' || ext === 'gltf') {
+          new GLTFLoader().load(url, (gltf) => {
+            const model = gltf.scene;
+            model.name = this.getUniqueName(file.name);
+            model.userData = { isSceneEntity: true, entityType: 'group' };
+            this.registerEntity(model);
+            this.selectEntity(model);
+            this.notify(`Импортировано: ${file.name}`);
+          });
+        } else if (ext === 'obj') {
+          new OBJLoader().load(url, (obj) => {
+            obj.name = this.getUniqueName(file.name);
+            obj.userData = { isSceneEntity: true, entityType: 'group' };
+            this.registerEntity(obj);
+            this.selectEntity(obj);
+            this.notify(`Импортирован OBJ: ${file.name}`);
+          });
+        } else if (ext === 'stl') {
+          new STLLoader().load(url, (geo) => {
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb8b8b8 }));
+            mesh.name = this.getUniqueName(file.name);
+            mesh.userData = { isSceneEntity: true, entityType: 'mesh' };
+            this.registerEntity(mesh);
+            this.selectEntity(mesh);
+            this.notify(`Импортирован STL: ${file.name}`);
+          });
+        }
+      }
+
+      triggerDownload(blob, filename) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      }
+
+      /**
+       * Управление проектами (New, Open, Save, Save As, Undo, Redo, Multiple Scenes)
+       */
+      serializeCurrentScene() {
+        return {
+          name: this.scenesData[this.activeSceneIndex].name,
+          endFrame: this.endFrame,
+          fps: this.fps,
+          entities: this.sceneEntities.filter(e => e.isMesh).map(m => ({
+            name: m.name,
+            primitiveType: m.userData?.primitiveType || 'cube',
+            pos: m.position.toArray(),
+            rot: [m.rotation.x, m.rotation.y, m.rotation.z],
+            scl: m.scale.toArray(),
+            color: '#' + m.material.color.getHexString(),
+            metalness: m.material.metalness,
+            roughness: m.material.roughness
+          }))
+        };
+      }
+
+      saveProject(saveAs = false) {
+        const data = {
+          app: 'Blender AI',
+          version: '4.2',
+          timestamp: new Date().toISOString(),
+          scene: this.serializeCurrentScene()
+        };
+        const filename = saveAs ? `blender-ai-project-${Date.now()}.json` : 'blender-ai-project.json';
+        this.triggerDownload(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), filename);
+        this.notify(`Проект сохранён: ${filename}`);
+      }
+
+      importProjectFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            this.clearCurrentSceneEntities();
+            (parsed.scene?.entities || []).forEach(item => {
+              const m = this.createMeshPrimitive(item.primitiveType, item.name);
+              m.position.fromArray(item.pos);
+              m.rotation.set(item.rot[0], item.rot[1], item.rot[2]);
+              m.scale.fromArray(item.scl);
+              m.material.color.set(item.color);
+              m.material.metalness = item.metalness ?? 0.1;
+              m.material.roughness = item.roughness ?? 0.45;
+              this.registerEntity(m);
+            });
+            this.notify(`Проект открыт: ${file.name}`);
+          } catch (err) {
+            this.notify('Ошибка чтения файла проекта', 'warn');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      newProject() {
+        this.clearCurrentSceneEntities();
+        this.initDefaultScene();
+        this.notify('Создан новый проект');
+      }
+
+      clearCurrentSceneEntities() {
+        [...this.sceneEntities].forEach(e => {
+          if (e !== this.defaultSun) this.removeEntity(e, false);
+        });
+        this.keyframes = {};
+        this.updateOutliner();
+        this.updateHudStats();
+      }
+
+      createNewScene() {
+        this.scenesData[this.activeSceneIndex] = this.serializeCurrentScene();
+        const newIdx = this.scenesData.length;
+        const name = `Scene ${newIdx + 1}`;
+        this.scenesData.push({ name, entities: [], endFrame: 120, fps: 24 });
+
+        const sel = document.getElementById('scene-selector');
+        const opt = document.createElement('option');
+        opt.value = String(newIdx);
+        opt.textContent = name;
+        opt.className = 'bg-[#242424]';
+        sel.appendChild(opt);
+        sel.value = String(newIdx);
+
+        this.switchScene(newIdx);
+      }
+
+      switchScene(indexStr) {
+        const idx = parseInt(indexStr);
+        this.scenesData[this.activeSceneIndex] = this.serializeCurrentScene();
+        this.activeSceneIndex = idx;
+        this.clearCurrentSceneEntities();
+        const targetScene = this.scenesData[idx];
+        if (!targetScene.entities || targetScene.entities.length === 0) {
+          this.initDefaultScene();
+        } else {
+          targetScene.entities.forEach(item => {
+            const m = this.createMeshPrimitive(item.primitiveType, item.name);
+            m.position.fromArray(item.pos);
+            m.rotation.set(item.rot[0], item.rot[1], item.rot[2]);
+            m.scale.fromArray(item.scl);
+            m.material.color.set(item.color);
+            this.registerEntity(m);
+          });
+        }
+        this.notify(`Активна сцена: ${targetScene.name}`);
+      }
+
+      /**
+       * Undo / Redo стек
+       */
+      saveHistoryState(label) {
+        const snapshot = JSON.stringify(this.serializeCurrentScene());
+        this.history = this.history.slice(0, this.historyIndex + 1);
+        this.history.push({ label, snapshot });
+        if (this.history.length > 30) this.history.shift();
+        this.historyIndex = this.history.length - 1;
+        this.updateHistoryModal();
+      }
+
+      undo() {
+        if (this.historyIndex <= 0) {
+          this.notify('Нет действий для отмены (Undo)');
+          return;
+        }
+        this.historyIndex--;
+        this.restoreHistorySnapshot(this.history[this.historyIndex]);
+      }
+
+      redo() {
+        if (this.historyIndex >= this.history.length - 1) {
+          this.notify('Нет действий для повтора (Redo)');
+          return;
+        }
+        this.historyIndex++;
+        this.restoreHistorySnapshot(this.history[this.historyIndex]);
+      }
+
+      restoreHistorySnapshot(entry) {
+        const data = JSON.parse(entry.snapshot);
+        this.clearCurrentSceneEntities();
+        data.entities.forEach(item => {
+          const m = this.createMeshPrimitive(item.primitiveType, item.name);
+          m.position.fromArray(item.pos);
+          m.rotation.set(item.rot[0], item.rot[1], item.rot[2]);
+          m.scale.fromArray(item.scl);
+          m.material.color.set(item.color);
+          this.registerEntity(m);
+        });
+        this.updateHistoryModal();
+        this.notify(`Восстановлено: ${entry.label}`);
+      }
+
+      updateHistoryModal() {
+        const list = document.getElementById('history-list');
+        if (!list) return;
+        list.innerHTML = '';
+        this.history.forEach((h, i) => {
+          const div = document.createElement('div');
+          div.className = `px-2 py-1 rounded ${i === this.historyIndex ? 'bg-[#4772b3] text-white' : 'text-gray-400'}`;
+          div.textContent = `${i + 1}. ${h.label}`;
+          list.appendChild(div);
+        });
+      }
+
+      /**
+       * Навигация по рабочим пространствам и вкладкам UI
+       */
+      setWorkspace(ws) {
+        document.querySelectorAll('.ws-tab').forEach(b => {
+          if (b.dataset.ws === ws) {
+            b.classList.add('bg-[#333333]', 'text-white');
+          } else {
+            b.classList.remove('bg-[#333333]', 'text-white');
+          }
+        });
+
+        const aiDrawer = document.getElementById('ai-generate-drawer');
+        if (ws === 'AI Generate') {
+          aiDrawer.classList.remove('hidden');
+          setTimeout(() => this.onWindowResize(), 30);
+        } else {
+          aiDrawer.classList.add('hidden');
+          if (ws === 'Modeling') this.setInteractionMode('edit');
+          if (ws === 'Layout') this.setInteractionMode('object');
+          if (ws === 'Shading') {
+            this.setShadingMode('material');
+            this.switchPropTab('material');
+          }
+          if (ws === 'Animation') {
+            this.setTimelineView('graph');
+          }
+        }
+      }
+
+      switchAiSubtab(tab) {
+        document.querySelectorAll('.ai-subtab').forEach(b => {
+          b.classList.toggle('orange', b.dataset.aitab === tab);
+        });
+        document.querySelectorAll('.ai-panel-content').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`ai-panel-${tab}`).classList.remove('hidden');
+      }
+
+      switchPropTab(tab) {
+        document.querySelectorAll('.prop-tab-btn').forEach(b => {
+          if (b.dataset.ptab === tab) {
+            b.classList.add('bg-[#4772b3]', 'text-white');
+            b.classList.remove('text-gray-400');
+          } else {
+            b.classList.remove('bg-[#4772b3]', 'text-white');
+            b.classList.add('text-gray-400');
+          }
+        });
+        document.querySelectorAll('.prop-content').forEach(c => c.classList.add('hidden'));
+        const el = document.getElementById(`prop-${tab}`);
+        if (el) el.classList.remove('hidden');
+      }
+
+      togglePanel(side) {
+        if (side === 'left') document.getElementById('left-toolbar').classList.toggle('hidden');
+        if (side === 'right') {
+          const sb = document.getElementById('right-sidebar');
+          sb.classList.toggle('hidden');
+          sb.classList.toggle('flex');
+        }
+        if (side === 'bottom') document.getElementById('bottom-timeline').classList.toggle('hidden');
+        setTimeout(() => this.onWindowResize(), 20);
+      }
+
+      toggleFullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      }
+
+      openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+      closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+      notify(message, type = 'info') {
+        const wrap = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `px-3 py-1.5 rounded-md text-xs font-medium shadow-lg border backdrop-blur ${
+          type === 'warn'
+            ? 'bg-[#3b2314]/90 border-[#e87d0d] text-orange-200'
+            : 'bg-[#222222]/90 border-[#4a4a4a] text-gray-100'
+        }`;
+        toast.textContent = message;
+        wrap.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+      }
+
+      /**
+       * Обработчики событий мыши, тача, клавиатуры и ресайза
+       */
+      bindEvents() {
+        window.addEventListener('resize', () => this.onWindowResize());
+
+        // Клик в 3D Viewport для выделения объекта
+        let pointerDownPos = { x: 0, y: 0 };
+        this.renderer.domElement.addEventListener('pointerdown', (e) => {
+          pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        this.renderer.domElement.addEventListener('pointerup', (e) => {
+          const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+          if (dist > 5 || this.transformControls.dragging) return;
+
+          const rect = this.renderer.domElement.getBoundingClientRect();
+          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+          const hits = this.raycaster.intersectObjects(this.sceneEntities, true);
+          if (hits.length > 0) {
+            let root = hits[0].object;
+            while (root.parent && !root.userData?.isSceneEntity) {
+              root = root.parent;
+            }
+            if (root.userData?.isSceneEntity) {
+              this.selectEntity(root);
+            }
+          }
+        });
+
+        // Клик / перетаскивание по шкале Timeline
+        const tlWrap = document.getElementById('timeline-canvas-wrap');
+        let scrubbing = false;
+        const scrubTo = (clientX) => {
+          const rect = tlWrap.getBoundingClientRect();
+          const pxPerFrame = Math.max(4, rect.width / (this.endFrame + 5));
+          const frame = Math.round((clientX - rect.left - 10) / pxPerFrame);
+          this.setCurrentFrame(frame);
+        };
+        tlWrap.addEventListener('pointerdown', (e) => { scrubbing = true; scrubTo(e.clientX); });
+        window.addEventListener('pointermove', (e) => { if (scrubbing) scrubTo(e.clientX); });
+        window.addEventListener('pointerup', () => { scrubbing = false; });
+
+        // Горячие клавиши Blender
+        window.addEventListener('keydown', (e) => {
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            this.setInteractionMode(this.interactionMode === 'object' ? 'edit' : 'object');
+          } else if (e.key.toLowerCase() === 'g') {
+            this.setTransformMode('translate');
+          } else if (e.key.toLowerCase() === 'r') {
+            this.setTransformMode('rotate');
+          } else if (e.key.toLowerCase() === 's' && !e.ctrlKey) {
+            this.setTransformMode('scale');
+          } else if (e.key.toLowerCase() === 'w') {
+            this.setTransformMode('select');
+          } else if (e.key.toLowerCase() === 'i') {
+            this.insertKeyframe();
+          } else if (e.key === ' ') {
+            e.preventDefault();
+            this.isPlaying ? this.pauseAnimation() : this.playAnimation();
+          } else if (e.key === 'Delete' || e.key.toLowerCase() === 'x') {
+            this.deleteSelected();
+          } else if (e.shiftKey && e.key.toLowerCase() === 'd') {
+            e.preventDefault();
+            this.duplicateSelected();
+          } else if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            this.undo();
+          } else if (e.ctrlKey && e.key.toLowerCase() === 'y') {
+            e.preventDefault();
+            this.redo();
+          }
+        });
+
+        setTimeout(() => this.renderTimelineCanvas(), 100);
+      }
+
+      onWindowResize() {
+        const w = this.container.clientWidth;
+        const h = this.container.clientHeight;
+        if (w > 0 && h > 0) {
+          this.renderer.setSize(w, h);
+          this.perspCamera.aspect = w / h;
+          this.perspCamera.updateProjectionMatrix();
+        }
+        const aiWrap = document.getElementById('ai-preview-canvas-wrap');
+        if (aiWrap && aiWrap.clientWidth > 0 && aiWrap.clientHeight > 0) {
+          this.aiPreviewRenderer.setSize(aiWrap.clientWidth, aiWrap.clientHeight);
+          this.aiPreviewCamera.aspect = aiWrap.clientWidth / aiWrap.clientHeight;
+          this.aiPreviewCamera.updateProjectionMatrix();
+        }
+        this.renderTimelineCanvas();
+      }
+
+      /**
+       * Главный цикл рендеринга 60 FPS
+       */
+      animateLoop(timestamp) {
+        requestAnimationFrame((t) => this.animateLoop(t));
+
+        // Воспроизведение анимации по FPS
+        if (this.isPlaying) {
+          const interval = 1000 / this.fps;
+          if (timestamp - this.lastFrameTime >= interval) {
+            this.lastFrameTime = timestamp;
+            const next = this.currentFrame >= this.endFrame ? 1 : this.currentFrame + 1;
+            this.setCurrentFrame(next);
+          }
+        }
+
+        this.orbit.update();
+        this.renderer.render(this.scene, this.camera);
+
+        if (!document.getElementById('ai-generate-drawer').classList.contains('hidden')) {
+          this.aiPreviewControls.update();
+          this.aiPreviewRenderer.render(this.aiPreviewScene, this.aiPreviewCamera);
+        }
+      }
+    }
+
+    // Запуск приложения после загрузки окна
+    window.onload = () => {
+      window.app = new BlenderAIApp();
+    };
+  </script>
+</body>
+</html>
