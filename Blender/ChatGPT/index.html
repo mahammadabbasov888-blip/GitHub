@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#202124"><title>Blender AI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="blender-mark">◉</span><b>Blender AI</b><small>3D Studio</small></div>
+  <nav class="menu"><button data-action="new">File</button><button data-action="undo">Edit</button><button data-action="render">Render</button><button data-action="help">Help</button></nav>
+  <div class="top-actions"><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export</button></div>
+</header>
+<div class="mobile-tabs"><button class="active" data-tab="viewport">3D View</button><button data-tab="create">Create</button><button data-tab="scene">Scene</button><button data-tab="ai">AI Studio</button></div>
+<main class="workspace">
+  <aside class="left-panel panel" id="createPanel">
+    <div class="panel-title">ADD OBJECT</div>
+    <div class="tool-grid">
+      <button data-add="box">Cube</button><button data-add="sphere">UV Sphere</button><button data-add="cylinder">Cylinder</button><button data-add="cone">Cone</button><button data-add="torus">Torus</button><button data-add="plane">Plane</button>
+    </div>
+    <div class="panel-title">TRANSFORM</div>
+    <div class="tool-grid">
+      <button data-transform="translate">Move</button><button data-transform="rotate">Rotate</button><button data-transform="scale">Scale</button>
+    </div>
+    <div class="panel-title">EDIT OBJECT</div>
+    <button class="wide" id="duplicateBtn">Duplicate</button>
+    <button class="wide" id="deleteBtn">Delete selected</button>
+    <div class="panel-title">MATERIAL</div>
+    <label class="field">Base color<input type="color" id="colorInput" value="#e87532"></label>
+    <label class="field">Metallic <input type="range" id="metalInput" min="0" max="1" step=".01" value=".1"></label>
+    <label class="field">Roughness <input type="range" id="roughInput" min="0" max="1" step=".01" value=".45"></label>
+  </aside>
+  <section class="viewport-wrap" id="viewportTab">
+    <div class="viewport-head"><span>Scene Collection / <b id="selectedName">Cube</b></span><div><button id="viewHome">Home view</button><button id="viewMode">Perspective</button></div></div>
+    <div id="viewport"></div>
+    <div class="viewport-hint">Перетаскивание — вращение · два пальца — масштаб · касание объекта — выбор</div>
+    <div class="viewport-tools"><button data-transform="translate">↔ Move</button><button data-transform="rotate">⟳ Rotate</button><button data-transform="scale">□ Scale</button></div>
+  </section>
+  <aside class="right-panel panel" id="scenePanel">
+    <div class="panel-title">OUTLINER</div><div id="outliner" class="outliner"></div>
+    <div class="panel-title">ANIMATION</div>
+    <div class="timeline-controls"><button id="playBtn">▶</button><button id="stopBtn">■</button><span id="frameLabel">Frame 1</span></div>
+    <input id="timeline" type="range" min="1" max="120" value="1">
+    <div class="timeline-labels"><span>1</span><span>120</span></div>
+    <button class="wide" id="keyframeBtn">Insert keyframe</button>
+    <div class="panel-title">PROJECT</div>
+    <button class="wide" id="importBtn">Import 3D model</button><input hidden type="file" id="fileInput" accept=".glb,.gltf,.obj,.stl">
+    <button class="wide" id="saveProjectBtn">Save project JSON</button>
+  </aside>
+  <section class="ai-panel panel hidden" id="aiPanel">
+    <div class="panel-title">BLENDER AI · GENERATE</div>
+    <div class="ai-card"><h3>AI 3D Object Generator</h3><p>Опиши объект, который хочешь создать.</p><textarea id="objectPrompt" placeholder="Например: реалистичный красный спортивный автомобиль..."></textarea><button class="primary wide" id="generate3d">Generate 3D</button><p class="status" id="aiStatus">AI API: проверка подключения…</p></div>
+    <div class="ai-card"><h3>AI Texture Generator</h3><textarea id="texturePrompt" placeholder="Например: старая древесина с царапинами"></textarea><button class="wide" id="generateTexture">Generate Texture</button></div>
+    <div class="ai-card"><h3>AI Assistant</h3><textarea id="assistantPrompt" placeholder="Например: сделай выбранный объект синим"></textarea><button class="primary wide" id="runAssistant">Выполнить команду</button></div>
+    <div class="ai-note">Генерация через облачный ИИ требует настройки серверного API-ключа. Локальные инструменты моделирования работают независимо от ИИ.</div>
+  </section>
+</main>
+<footer class="statusbar"><span>Object Mode</span><span id="objectCount">1 object</span><span>Blender AI · WebGL</span></footer>
+<script type="module" src="/app.js"></script>
+</body></html>
