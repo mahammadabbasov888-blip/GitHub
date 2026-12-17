@@ -35,7 +35,7 @@
     <p class="footer">AI Photo · Генерация выполняется через Gemini API. Бесплатная квота зависит от условий Google.</p>
   </main>
   <script>
-    const API_URL = "https://gpt-66-api.mahammadabbasov888.workers.dev/";
+    const API_URL = "https://aiphoto-api.mahammadabbasov888.workers.dev/";
     const promptEl=document.querySelector("#prompt"), statusEl=document.querySelector("#status"), generateBtn=document.querySelector("#generate"), resultEl=document.querySelector("#result"), output=document.querySelector("#output"), download=document.querySelector("#download");
     let ratio="1:1";
     document.querySelectorAll(".ratio").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".ratio").forEach(b=>{b.classList.remove("active");b.setAttribute("aria-pressed","false")});btn.classList.add("active");btn.setAttribute("aria-pressed","true");ratio=btn.dataset.ratio}));
