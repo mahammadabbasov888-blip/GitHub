@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google (2005)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+
+    main { display: block; width: 100%; }
+
+    a, .lnk {
+      color: #0000CC;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    a:visited { color: #551A8B; }
+    a:hover, .lnk:hover { color: #000099; }
+
+    .new-sup {
+      color: #D90000;
+      font-size: 9px;
+      font-weight: normal;
+      vertical-align: super;
+      text-decoration: none;
+      display: inline-block;
+      margin-left: 1px;
+    }
+    .new-tag {
+      color: #D90000;
+      font-size: 12px;
+      font-weight: normal;
+    }
+
+    /* Classic 2005 beveled serif Google / Froogle wordmark */
+    .g-wordmark {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-weight: bold;
+      line-height: 0.92;
+      user-select: none;
+      display: inline-block;
+      position: relative;
+      letter-spacing: -3px;
+      filter: drop-shadow(2px 3px 2px rgba(0, 0, 0, 0.28));
+    }
+    .g-wordmark.xl { font-size: 92px; letter-spacing: -4px; }
+    .g-wordmark.lg { font-size: 84px; letter-spacing: -4px; }
+    .g-wordmark.md { font-size: 48px; letter-spacing: -2px; filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, 0.25)); }
+    .g-wordmark.sm { font-size: 42px; letter-spacing: -2px; filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, 0.25)); }
+    .g-b { color: #1645C9; }
+    .g-r { color: #D42828; }
+    .g-y { color: #F0B608; }
+    .g-g { color: #179438; }
+    .g-tm {
+      font-family: Arial, sans-serif;
+      font-size: 9px;
+      font-weight: normal;
+      color: #666666;
+      vertical-align: top;
+      position: relative;
+      top: 12px;
+      left: 2px;
+      letter-spacing: 0;
+      filter: none;
+    }
+    .g-wordmark.md .g-tm, .g-wordmark.sm .g-tm { top: 6px; font-size: 8px; }
+
+    .logo-lockup {
+      display: inline-block;
+      position: relative;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .logo-sub {
+      position: absolute;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: -0.2px;
+      line-height: 1;
+      text-shadow: 0 1px 0 #FFFFFF;
+    }
+    .logo-beta {
+      position: absolute;
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      color: #7A7A7A;
+      letter-spacing: 0.4px;
+    }
+
+    /* Classic 2005 inputs & beveled buttons */
+    .q-input {
+      height: 22px;
+      padding: 1px 4px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      border: 1px solid #9A9A9A;
+      border-top-color: #6A6A6A;
+      border-left-color: #6A6A6A;
+      background: #FFFFFF;
+      color: #000000;
+    }
+    .btn-2005 {
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      padding: 2px 8px;
+      background: linear-gradient(180deg, #F6F6F6 0%, #E0E0E0 100%);
+      border: 1px solid #7E7E7E;
+      border-top-color: #AFAFAF;
+      border-left-color: #AFAFAF;
+      color: #000000;
+      cursor: pointer;
+      height: 24px;
+      line-height: 18px;
+    }
+    .btn-2005:active {
+      background: linear-gradient(180deg, #DCDCDC 0%, #EFEFEF 100%);
+    }
+
+    /* Centered Home / Images / Groups / Froogle / Local shells */
+    .center-page {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 58px 16px 32px;
+      text-align: center;
+    }
+    .top-right-bar {
+      width: 100%;
+      text-align: right;
+      padding: 6px 12px 0;
+      font-size: 12px;
+      min-height: 20px;
+    }
+    .tabs-row {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      margin: 14px 0 4px;
+      font-size: 13px;
+    }
+    .tab-item {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 13px;
+      color: #0000CC;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .tab-item.active {
+      color: #000000;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: default;
+    }
+
+    .search-grid {
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 6px;
+      max-width: 100%;
+      margin: 2px auto 0;
+      flex-wrap: wrap;
+    }
+    .mini-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      font-size: 10.5px;
+      line-height: 1.25;
+      padding-top: 2px;
+    }
+    .mini-stack button {
+      font-size: 10.5px;
+      line-height: 1.25;
+    }
+    .home-btn-row {
+      margin-top: 4px;
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .home-footer {
+      margin-top: 56px;
+      font-size: 13px;
+      text-align: center;
+    }
+    .home-footer-sub {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #333333;
+    }
+
+    /* Local Dual Input */
+    .local-row {
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .local-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .local-hint {
+      font-size: 11px;
+      color: #666666;
+      margin-top: 2px;
+    }
+    .local-hint strong { color: #000000; }
+
+    /* Groups Directory Box */
+    .groups-box {
+      max-width: 560px;
+      margin: 18px auto 0;
+      border-top: 1px solid #C8C478;
+      border-bottom: 1px solid #C8C478;
+      text-align: left;
+    }
+    .groups-member-bar {
+      background: #FFFCE2;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1.1fr;
+      gap: 8px 14px;
+      font-size: 12px;
+      border-bottom: 1px solid #E8E3B5;
+    }
+    .groups-cats {
+      padding: 10px 44px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 24px;
+      font-size: 13px;
+    }
+
+    /* Froogle Recent Items */
+    .froogle-recent {
+      max-width: 700px;
+      margin: 24px auto 0;
+      text-align: left;
+    }
+    .froogle-table {
+      width: 100%;
+      border-top: 1px solid #8FBD6F;
+      border-bottom: 1px solid #8FBD6F;
+      padding: 6px 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px 10px;
+      font-size: 12.5px;
+    }
+
+    /* Subpage Header (News / More / Results) */
+    .sub-header {
+      padding: 6px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .sub-header-right {
+      flex: 1;
+      min-width: 260px;
+    }
+    .sub-tabs {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .color-bar {
+      padding: 3px 10px;
+      font-size: 13px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bar-blue { background: #E5ECF9; border-top: 1px solid #3366CC; }
+    .bar-green { background: #E4F2DC; border-top: 1px solid #008000; }
+    .bar-orange { background: #FCEFE1; border-top: 1px solid #CC6600; }
+    .bar-gold { background: #FAF3D1; border-top: 1px solid #B69A22; }
+    .bar-red { background: #FCE9E9; border-top: 1px solid #CC0000; }
+
+    /* More, more, more... page */
+    .more-layout {
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      gap: 16px;
+      padding: 12px 12px 24px;
+      max-width: 960px;
+    }
+    .more-side {
+      border-right: 1px dotted #999999;
+      padding-right: 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .more-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 24px;
+      margin: 10px 0 22px;
+    }
+    .more-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .more-ico {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      border-radius: 3px;
+      background: #F4F7FC;
+      border: 1px solid #D5DFEE;
+    }
+
+    /* News BETA layout */
+    .news-layout {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 12px;
+      padding: 6px 10px 18px;
+    }
+    .news-left {
+      display: flex;
+      flex-direction: column;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .news-nav-item {
+      background: none;
+      border: none;
+      padding: 1px 4px;
+      text-align: left;
+      color: #0000CC;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+    .news-nav-item.active {
+      background: #CC0000;
+      color: #FFFFFF;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .news-top-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 14px;
+      border-bottom: 1px solid #D5DFEE;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .news-customize-box {
+      border: 1px solid #D5DFEE;
+      background: #F7FAFF;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .news-in-box {
+      background: #EFEFEF;
+      padding: 6px 8px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .news-cats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 18px;
+    }
+    .news-cat-head {
+      background: #E5ECF9;
+      border-top: 1px solid #3366CC;
+      padding: 2px 6px;
+      font-weight: bold;
+      color: #0000CC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .news-story {
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .news-story-thumb {
+      float: right;
+      width: 68px;
+      height: 54px;
+      margin: 0 0 4px 8px;
+      border: 1px solid #999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #FFFFFF;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px;
+    }
+    .news-src { color: #6F6F6F; font-size: 11.5px; }
+
+    /* About Google layout */
+    .about-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .about-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .about-word {
+      font-size: 20px;
+      color: #808080;
+      font-weight: bold;
+    }
+    .about-grid {
+      display: grid;
+      grid-template-columns: 196px 1fr 1fr;
+      gap: 14px 12px;
+      padding: 6px 12px 24px;
+      max-width: 960px;
+    }
+    .about-promo {
+      border: 1px solid #336699;
+      padding: 6px 8px;
+      text-align: center;
+      font-size: 11.5px;
+      margin-bottom: 12px;
+    }
+    .about-promo.green { border-color: #2E8B57; }
+    .about-promo.red { border-color: #993333; }
+    .about-promo h4 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      color: #336699;
+    }
+    .about-promo.green h4 { color: #2E8B57; }
+    .about-promo.red h4 { color: #993333; }
+    .about-sec-head {
+      color: #FFFFFF;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 3px 8px;
+      margin-bottom: 10px;
+    }
+    .ah-blue { background: #336699; }
+    .ah-yellow { background: #D1A11D; }
+    .ah-green { background: #339966; }
+    .ah-red { background: #990000; }
+    .about-entry { margin-bottom: 14px; font-size: 12.5px; }
+    .about-entry .lnk { font-size: 15px; }
+    .about-entry p { margin: 2px 0 0; color: #222222; }
+
+    /* Advertising Programs layout */
+    .ads-header {
+      padding: 10px 16px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid #D9B64E;
+      margin: 0 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ads-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      padding: 16px 20px 24px;
+      max-width: 960px;
+    }
+    .ads-col-left { padding-right: 24px; border-right: 1px dotted #999999; }
+    .ads-col-right { padding-left: 24px; }
+    .ads-mock {
+      border: 1px solid #333333;
+      background: #FFFFFF;
+      padding: 8px;
+      margin: 14px 0;
+      font-size: 11px;
+    }
+    .ads-mock-cols {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+      border-top: 1px solid #3366CC;
+      padding-top: 4px;
+    }
+
+    /* Search results page */
+    .results-wrap {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 20px;
+      padding: 12px 14px 20px;
+      max-width: 980px;
+    }
+    .res-item { margin-bottom: 14px; font-size: 13px; max-width: 620px; }
+    .res-title { font-size: 15px; }
+    .res-url { color: #008000; font-size: 12px; }
+    .res-meta { color: #7777CC; font-size: 11.5px; }
+    .sponsored-col {
+      border-left: 1px solid #C9D7F1;
+      padding-left: 12px;
+      font-size: 12px;
+    }
+    .sponsored-box {
+      background: #FFFDF0;
+      border: 1px solid #EBDCA8;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .goooogle-bar {
+      text-align: center;
+      margin: 20px 0 10px;
+      font-family: "Times New Roman", serif;
+      font-size: 26px;
+      font-weight: bold;
+    }
+    .sub-footer {
+      border-top: 1px solid #808080;
+      padding: 8px 12px 18px;
+      text-align: center;
+      font-size: 12px;
+      color: #444444;
+      margin-top: 14px;
+    }
+    .gray-bar-footer {
+      background: #E5ECF9;
+      border-top: 1px solid #3366CC;
+      padding: 3px 10px;
+      text-align: center;
+      font-size: 12px;
+      margin-top: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: #FFF9D7;
+      border: 1px solid #C9B150;
+      padding: 8px 12px;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      display: none;
+      max-width: 300px;
+      z-index: 99;
+    }
+    .toast.show { display: block; }
+
+    @media (max-width: 720px) {
+      .about-grid, .ads-cols, .more-layout, .news-layout, .news-cats-grid, .news-top-grid, .results-wrap {
+        grid-template-columns: 1fr;
+      }
+      .ads-col-left { border-right: none; padding-right: 0; border-bottom: 1px dotted #999999; padding-bottom: 16px; margin-bottom: 16px; }
+      .ads-col-right { padding-left: 0; }
+      .more-side { border-right: none; border-bottom: 1px dotted #999999; padding-bottom: 10px; }
+      .froogle-table { grid-template-columns: repeat(2, 1fr); }
+      .groups-member-bar { grid-template-columns: 1fr; }
+      .groups-cats { padding: 10px 16px; }
+      .sponsored-col { border-left: none; padding-left: 0; border-top: 1px solid #C9D7F1; padding-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="appMount"></main>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'google_2005_v2';
+      var state = {
+        view: 'home', // home | images | groups | news | froogle | local | more | about | ads | results
+        section: 'web', // web | images | groups | news | froogle | local
+        newsCat: 'Top Stories',
+        newsExpanded: {},
+        query: '',
+        where: 'Poughkeepsie, NY',
+        rememberLoc: true,
+        page: 1,
+        shoppingList: ['ibm thinkpad t40', 'mini digital camera']
+      };
+
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (parsed && typeof parsed.where === 'string') state.where = parsed.where;
+          if (Array.isArray(parsed && parsed.shoppingList)) state.shoppingList = parsed.shoppingList;
+        }
+      } catch (e) {}
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            where: state.where,
+            shoppingList: state.shoppingList
+          }));
+        } catch (e) {}
+      }
+
+      function esc(str) {
+        return String(str || '').replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'toast show';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.className = 'toast';
+        }, 2800);
+      }
+
+      function googleWordmark(size, withTm) {
+        return (
+          '<span class="g-wordmark ' + size + '">' +
+            '<span class="g-b">G</span><span class="g-r">o</span><span class="g-y">o</span><span class="g-b">g</span><span class="g-g">l</span><span class="g-r">e</span>' +
+            (withTm !== false ? '<span class="g-tm">TM</span>' : '') +
+          '</span>'
+        );
+      }
+
+      function froogleWordmark() {
+        return (
+          '<span class="g-wordmark xl">' +
+            '<span class="g-b">F</span><span class="g-r">r</span><span class="g-r">o</span><span class="g-y">o</span><span class="g-b">g</span><span class="g-g">l</span><span class="g-r">e</span>' +
+            '<span class="g-tm">TM</span>' +
+          '</span>'
+        );
+      }
+
+      var FROOGLE_ITEMS = [
+        'glass shelves', 'mouthwash dispenser', 'ibm thinkpad t40', 'croquet', 'pepper',
+        'chaise', 'wedding invitations', 'folding chair', 'gas mask', 'camera case',
+        'fairy wings', 'rowing machine', 'powerdvd 5', 'superman t-shirt', 'hiking boots',
+        'hammock stand', 'mini digital camera', 'poker chips', 'handmade soap', 'nokia car charger',
+        'accordion', 'first aid kit', 'sharp lcd tv', 'basketball hoop', 'throwback jersey'
+      ];
+
+      var WEB_RESULTS = [
+        { title: 'Wikipedia, the free encyclopedia', url: 'en.wikipedia.org/', size: '21k', snippet: 'Collaborative online encyclopedia with hundreds of thousands of articles written by volunteers around the world.' },
+        { title: 'Google Labs - Demos and Experiments', url: 'labs.google.com/', size: '14k', snippet: 'Test early search experiments including Google Suggest, Google Scholar, and Ride Finder from our engineering team.' },
+        { title: 'Blogger: Push-button publishing for the people', url: 'www.blogger.com/', size: '18k', snippet: 'Create your own free web blog in minutes. Share thoughts, links, and photos with friends and readers.' },
+        { title: 'Slashdot: News for nerds, stuff that matters', url: 'slashdot.org/', size: '44k', snippet: 'Daily technology news, open source discussions, hardware reviews, and community comments.' },
+        { title: 'SourceForge.net: Open Source Software', url: 'sourceforge.net/', size: '31k', snippet: 'Download, develop, and publish free open source software projects hosted for developers worldwide.' },
+        { title: 'CNET.com - Tech News & Product Reviews', url: 'www.cnet.com/', size: '39k', snippet: 'Reviews of laptops, digital cameras, MP3 players, LCD televisions, and software downloads.' }
+      ];
+
+      var IMAGE_RESULTS = [
+        { label: 'Mountain Lake', size: '1024 x 768 - 118k', site: 'photos.example.org', bg: '#3A6B9B' },
+        { label: 'Vintage PC Setup', size: '800 x 600 - 94k', site: 'retro.example.net', bg: '#5B6770' },
+        { label: 'City Night Skyline', size: '1280 x 960 - 165k', site: 'travel.example.com', bg: '#223354' },
+        { label: 'Classic Red Guitar', size: '640 x 480 - 52k', site: 'music.example.org', bg: '#992222' },
+        { label: 'Desert Sunset', size: '1024 x 683 - 129k', site: 'nature.example.com', bg: '#C66A2B' },
+        { label: 'Botanical Garden', size: '800 x 533 - 87k', site: 'flora.example.net', bg: '#2F7A43' }
+      ];
+
+      var GROUP_RESULTS = [
+        { title: 'Best LCD monitor under $350 for coding?', group: 'comp.sys.ibm.pc.hardware', date: 'Apr 7 2005', posts: 14, snippet: 'Looking for a crisp 17-inch or 19-inch DVI panel with low response time for both programming and light gaming.' },
+        { title: 'Tips for optimizing CSS layouts in IE6 and Firefox', group: 'comp.infosystems.www.authoring', date: 'Apr 6 2005', posts: 23, snippet: 'Sharing clean float workarounds and box-model reminders so pages look consistent across desktop browsers.' },
+        { title: 'Recommended hiking trails in the Hudson Valley', group: 'rec.backcountry', date: 'Apr 4 2005', posts: 9, snippet: 'Heading out near Poughkeepsie this weekend. Which loop trails have the best overlook views?' }
+      ];
+
+      var LOCAL_RESULTS = [
+        { name: 'Main Street Brick Oven Pizza', addr: '42 Main St', phone: '(845) 555-0142', cat: 'Restaurants & Pizza', dist: '0.4 mi' },
+        { name: 'Riverfront Coffee & Books', addr: '118 Market St', phone: '(845) 555-0198', cat: 'Cafes & Bookstores', dist: '0.7 mi' },
+        { name: 'Valley Hardware & Garden', addr: '205 Raymond Ave', phone: '(845) 555-0115', cat: 'Hardware Stores', dist: '1.2 mi' },
+        { name: 'Hudson Bicycle Repair', addr: '19 Mill St', phone: '(845) 555-0164', cat: 'Bike Shops', dist: '1.5 mi' }
+      ];
+
+      var NEWS_DATA = {
+        'World': [
+          { title: 'Large Crowds Gather for Historic Evening Vigil', src: 'Global Chronicle', age: '42 minutes ago', bg: '#335577', tag: 'WORLD', body: 'Tens of thousands of visitors filled historic boulevards tonight to pay tribute during a peaceful candlelight gathering organized by civic groups.', related: 312 },
+          { title: 'Cross-Border Rail Line Restarts Passenger Service', src: 'Continental Desk', age: '1 hour ago', bg: '#446644', tag: 'RAIL', body: 'Travelers boarded the first morning commuter train in more than two decades after officials signed a transit cooperation memo.', related: 188 }
+        ],
+        'U.S.': [
+          { title: 'Spring Forecast Brings Early Warmth to East Coast', src: 'Metro Dispatch', age: '35 minutes ago', bg: '#2C6B8A', tag: 'WEATHER', body: 'Meteorologists expect mild temperatures and clear skies across the Northeast through the weekend before seasonal breezes return.', related: 94 },
+          { title: 'Transit Authority Opens Upgraded Ferry Terminal', src: 'Harbor Post', age: '2 hours ago', bg: '#5C5C7A', tag: 'TRANSIT', body: 'The remodeled pier adds covered boarding walkways, electronic departure boards, and direct bus transfers.', related: 61 }
+        ],
+        'Business': [
+          { title: 'Broadband Adoption Reaches New Household Milestone', src: 'Market Ledger', age: '51 minutes ago', bg: '#2E5E4E', tag: 'TECH', body: 'Industry analysts note that falling monthly rates and streaming audio services continue to push families from dial-up to cable and DSL.', related: 147 },
+          { title: 'Portable Music Players Drive Retail Electronics Gains', src: 'Commerce Wire', age: '1 hour ago', bg: '#665533', tag: 'RETAIL', body: 'Store chains report strong demand for compact flash-based players alongside laptops and digital camera accessories.', related: 103 }
+        ],
+        'Sci/Tech': [
+          { title: 'Engineers Prepare Next Orbital Mission Launch Window', src: 'Science Herald', age: '2 hours ago', bg: '#1D3557', tag: 'SPACE', body: 'Ground crews completed final telemetry checks ahead of the scheduled liftoff carrying new research instruments.', related: 265 },
+          { title: 'Desktop Messaging Update Adds Voice & Blog Tools', src: 'Byte Weekly', age: '58 minutes ago', bg: '#3E6B99', tag: 'SOFT', body: 'A new free client release introduces webcam chat options and quick links for publishing notes directly to personal web journals.', related: 174 }
+        ],
+        'Sports': [
+          { title: 'Championship Matchup Draws Record Weekend Viewers', src: 'Stadium Daily', age: '1 hour ago', bg: '#7A2E2E', tag: 'SPORTS', body: 'Fans packed local arenas and tuned in worldwide as two longtime rivals delivered a dramatic fourth-quarter finish.', related: 204 },
+          { title: 'Top Seeds Advance Smoothly on Clay Court Opener', src: 'Court Report', age: '3 hours ago', bg: '#4E7A38', tag: 'TENNIS', body: 'Steady baseline play helped defending finalists close out straight-set wins in warm afternoon conditions.', related: 83 }
+        ],
+        'Entertainment': [
+          { title: 'Indie Comedy Earns Warm Festival Audience Reviews', src: 'Cinema Guide', age: '1 hour ago', bg: '#6A4C7A', tag: 'FILM', body: 'Critics praised the ensemble cast and sharp dialogue following Friday night’s premiere screening.', related: 76 },
+          { title: 'Classic Television Series Announces Web Clip Archive', src: 'Screen Beat', age: '2 hours ago', bg: '#445566', tag: 'TV', body: 'Viewers will soon be able to watch short behind-the-scenes episodes online using broadband connections.', related: 52 }
+        ]
+      };
+
+      var NEWS_EXTRA = [
+        { title: 'Public Libraries Expand Free Wi-Fi Access Rooms', src: 'Civic Journal', age: '3 hours ago', related: 41 },
+        { title: 'Solar Research Team Tests Lighter Rooftop Panels', src: 'Energy Notes', age: '4 hours ago', related: 58 }
+      ];
+
+      function tabsHtml(activeKey, includeLocalNew) {
+        var tabs = [
+          { k: 'web', label: 'Web', v: 'home' },
+          { k: 'images', label: 'Images', v: 'images' },
+          { k: 'groups', label: 'Groups', v: 'groups' },
+          { k: 'news', label: 'News', v: 'news' },
+          { k: 'froogle', label: 'Froogle', v: 'froogle' },
+          { k: 'local', label: 'Local', v: 'local', isNew: !!includeLocalNew }
+        ];
+        return tabs.map(function (t) {
+          var cls = 'tab-item' + (activeKey === t.k ? ' active' : '');
+          return '<button type="button" class="' + cls + '" data-nav="' + t.v + '">' +
+            t.label + (t.isNew ? '<span class="new-sup">New!</span>' : '') +
+            '</button>';
+        }).join('') +
+        '<button type="button" class="tab-item' + (activeKey === 'more' ? ' active' : '') + '" data-nav="more"><strong>more &raquo;</strong></button>';
+      }
+
+      function renderHome() {
+        return (
+          '<div class="center-page">' +
+            '<div class="logo-lockup">' + googleWordmark('xl', true) + '</div>' +
+            '<div class="tabs-row">' + tabsHtml('web', false) + '</div>' +
+            '<form data-search-form="web">' +
+              '<div class="search-grid">' +
+                '<div style="display:flex;flex-direction:column;align-items:center;">' +
+                  '<input type="text" class="q-input" data-q="1" style="width:370px;max-width:68vw;" value="' + esc(state.query) + '" autofocus>' +
+                  '<div class="home-btn-row">' +
+                    '<button type="submit" class="btn-2005">Google Search</button>' +
+                    '<button type="button" class="btn-2005" data-lucky="1">I\'m Feeling Lucky</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="mini-stack">' +
+                  '<button type="button" class="lnk" data-toast="Advanced Search options">Advanced Search</button>' +
+                  '<button type="button" class="lnk" data-toast="Preferences: 10 results per page">Preferences</button>' +
+                  '<button type="button" class="lnk" data-toast="Language Tools: English, Russian, German, French">Language Tools</button>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+            '<div class="home-footer">' +
+              '<button type="button" class="lnk" data-nav="ads">Advertising Programs</button> - ' +
+              '<button type="button" class="lnk" data-nav="about">About Google</button>' +
+              '<div class="home-footer-sub">&copy;2005 Google - Searching 8,058,044,651 web pages</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderImages() {
+        return (
+          '<div class="center-page">' +
+            '<div class="logo-lockup" style="padding-bottom:14px;">' +
+              googleWordmark('xl', true) +
+              '<span class="logo-sub" style="left:28px;bottom:0;color:#224A87;">Image Search</span>' +
+            '</div>' +
+            '<div class="tabs-row">' + tabsHtml('images', false) + '</div>' +
+            '<form data-search-form="images">' +
+              '<div class="search-grid" style="align-items:center;">' +
+                '<input type="text" class="q-input" data-q="1" style="width:360px;max-width:80vw;" value="' + esc(state.query) + '" autofocus>' +
+                '<button type="submit" class="btn-2005">Search Images</button>' +
+                '<div class="mini-stack">' +
+                  '<button type="button" class="lnk" data-toast="Advanced Image Search: size &amp; format">Advanced Image Search</button>' +
+                  '<button type="button" class="lnk" data-toast="SafeSearch: Moderate">Preferences</button>' +
+                  '<button type="button" class="lnk" data-toast="Image Search Help">Image Search Help</button>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+            '<p style="color:#224A87;font-weight:bold;font-size:15px;margin:22px 0 30px;">The most comprehensive image search on the web.</p>' +
+            '<div class="home-footer" style="margin-top:24px;">' +
+              '<button type="button" class="lnk" data-nav="ads">Advertising Programs</button> - ' +
+              '<button type="button" class="lnk" data-nav="home">Business Solutions</button> - ' +
+              '<button type="button" class="lnk" data-nav="about">About Google</button>' +
+              '<div class="home-footer-sub">&copy;2005 Google - Searching 1,187,630,000 images</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderGroups() {
+        var cats = [
+          'Arts and Entertainment', 'Business and Finance',
+          'Computers', 'Health',
+          'Home', 'News',
+          'Recreation', 'Regions and Places',
+          'Science and Technology', 'Society and Humanities'
+        ];
+        return (
+          '<div class="center-page">' +
+            '<div class="logo-lockup" style="padding-bottom:12px;">' +
+              googleWordmark('xl', true) +
+              '<span class="logo-sub" style="left:82px;bottom:0;color:#D6A61D;">Groups</span>' +
+              '<span class="logo-beta" style="right:14px;bottom:2px;">BETA</span>' +
+            '</div>' +
+            '<div class="tabs-row">' + tabsHtml('groups', true) + '</div>' +
+            '<form data-search-form="groups">' +
+              '<div class="search-grid" style="align-items:center;">' +
+                '<input type="text" class="q-input" data-q="1" style="width:360px;max-width:80vw;" value="' + esc(state.query) + '" autofocus>' +
+                '<button type="submit" class="btn-2005">Search Groups</button>' +
+                '<div class="mini-stack">' +
+                  '<button type="button" class="lnk" data-toast="Advanced Groups Search">Advanced Groups Search</button>' +
+                  '<button type="button" class="lnk" data-toast="Groups Preferences">Preferences</button>' +
+                  '<button type="button" class="lnk" data-toast="Groups Help">Groups Help</button>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+            '<p style="margin:14px 0 8px;font-size:12.5px;"><span class="new-tag">New!</span> Learn more about <button type="button" class="lnk" data-toast="Google Groups (Beta) archives Usenet">Google Groups</button>.</p>' +
+            '<p style="color:#C4A028;font-weight:bold;font-size:15px;margin:10px 0 6px;">Create, search, and browse groups to discuss and share ideas.</p>' +
+            '<div class="groups-box">' +
+              '<div class="groups-member-bar">' +
+                '<div><strong>Members:</strong> <button type="button" class="lnk" data-toast="Sign in with your Google Account">Sign in</button><br><strong>New users:</strong> <button type="button" class="lnk" data-toast="Join Google Groups (Beta)">Join</button></div>' +
+                '<div>&bull; Quickly access your favorite groups<br>&bull; Follow your bookmarked (&#9733;) topics</div>' +
+                '<div>&bull; Start new discussions<br>&bull; <button type="button" class="lnk" data-toast="Create a new group">Create new groups</button></div>' +
+              '</div>' +
+              '<div class="groups-cats">' +
+                cats.map(function (c) {
+                  return '<button type="button" class="lnk" data-quick-search="groups:' + esc(c) + '">' + c + '</button>';
+                }).join('') +
+                '<div></div><button type="button" class="lnk" data-quick-search="groups:Usenet"><strong>Browse all of Usenet...</strong></button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="home-footer" style="margin-top:26px;">' +
+              '<button type="button" class="lnk" data-nav="ads">Advertising Programs</button> - ' +
+              '<button type="button" class="lnk" data-nav="home">Business Solutions</button> - ' +
+              '<button type="button" class="lnk" data-nav="about">About Google</button>' +
+              '<div class="home-footer-sub">&copy;2005 Google - Searching 1,000,000,000 messages</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderFroogle() {
+        return (
+          '<div class="top-right-bar">' +
+            '<button type="button" class="lnk" data-toast="Shopping List (' + state.shoppingList.length + '): ' + esc(state.shoppingList.join(', ')) + '">My Shopping List (' + state.shoppingList.length + ')</button>' +
+          '</div>' +
+          '<div class="center-page" style="padding-top:34px;">' +
+            '<div class="logo-lockup" style="padding-bottom:10px;">' +
+              froogleWordmark() +
+              '<span class="logo-beta" style="right:4px;bottom:4px;">BETA</span>' +
+            '</div>' +
+            '<div class="tabs-row">' + tabsHtml('froogle', false) + '</div>' +
+            '<form data-search-form="froogle">' +
+              '<div class="search-grid" style="align-items:center;">' +
+                '<input type="text" class="q-input" data-q="1" style="width:360px;max-width:80vw;" value="' + esc(state.query) + '" autofocus>' +
+                '<button type="submit" class="btn-2005">Search Froogle</button>' +
+                '<div class="mini-stack">' +
+                  '<button type="button" class="lnk" data-toast="Advanced Froogle Search">Advanced Froogle Search</button>' +
+                  '<button type="button" class="lnk" data-toast="Froogle Preferences">Preferences</button>' +
+                  '<button type="button" class="lnk" data-toast="Froogle Help">Froogle Help</button>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+            '<p style="color:#5B9A30;font-weight:bold;font-size:15px;margin:20px 0 18px;">froo&middot;gle (fru\'gal) <em>n.</em> Smart shopping through Google.</p>' +
+            '<div class="froogle-recent">' +
+              '<div style="font-size:12.5px;margin-bottom:4px;">A few of the items recently found with Froogle:</div>' +
+              '<div class="froogle-table">' +
+                FROOGLE_ITEMS.map(function (it) {
+                  return '<button type="button" class="lnk" data-quick-search="froogle:' + esc(it) + '">' + esc(it) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="home-footer" style="margin-top:28px;">' +
+              '<button type="button" class="lnk" data-nav="home">Google Home</button> - ' +
+              '<button type="button" class="lnk" data-nav="ads">Information for Merchants</button> - ' +
+              '<button type="button" class="lnk" data-nav="about">About Google</button>' +
+              '<div class="home-footer-sub">&copy;2005 Google</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderLocal() {
+        return (
+          '<div class="center-page">' +
+            '<div class="logo-lockup" style="padding-bottom:12px;">' +
+              googleWordmark('xl', true) +
+              '<span class="logo-sub" style="left:90px;bottom:0;color:#E69138;">Local</span>' +
+              '<span class="logo-beta" style="right:14px;bottom:2px;">BETA</span>' +
+            '</div>' +
+            '<div class="tabs-row">' + tabsHtml('local', false) + '</div>' +
+            '<form data-search-form="local">' +
+              '<div class="local-row">' +
+                '<div class="local-col">' +
+                  '<input type="text" class="q-input" data-q="1" style="width:240px;" value="' + esc(state.query) + '" placeholder="">' +
+                  '<span class="local-hint"><strong>What</strong> (e.g. pizza)</span>' +
+                '</div>' +
+                '<div class="local-col">' +
+                  '<input type="text" class="q-input" id="localWhere" style="width:310px;" value="' + esc(state.where) + '">' +
+                  '<span class="local-hint"><strong>Where</strong> (e.g. Poughkeepsie, NY)</span>' +
+                  '<label style="font-size:12px;margin-top:3px;display:flex;align-items:center;gap:4px;">' +
+                    '<input type="checkbox" id="rememberLoc"' + (state.rememberLoc ? ' checked' : '') + '> Remember this location' +
+                  '</label>' +
+                '</div>' +
+                '<button type="submit" class="btn-2005">Google Search</button>' +
+              '</div>' +
+            '</form>' +
+            '<p style="color:#E69138;font-weight:bold;font-size:15px;margin:34px 0 36px;">Find local businesses and services on the web.</p>' +
+            '<div class="home-footer" style="margin-top:20px;">' +
+              '<button type="button" class="lnk" data-nav="home">Google Home</button> - ' +
+              '<button type="button" class="lnk" data-nav="ads">Information for Business Owners</button> - ' +
+              '<button type="button" class="lnk" data-toast="Terms of Use">Terms of Use</button> - ' +
+              '<button type="button" class="lnk" data-toast="Local Search Help">Local Search Help</button>' +
+              '<div class="home-footer-sub">&copy;2005 Google</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderNews() {
+        var cats = ['Top Stories', 'World', 'U.S.', 'Business', 'Sci/Tech', 'Sports', 'Entertainment'];
+        var keysToShow = state.newsCat === 'Top Stories'
+          ? ['World', 'U.S.', 'Business', 'Sci/Tech', 'Sports', 'Entertainment']
+          : [state.newsCat];
+
+        return (
+          '<div class="top-right-bar"><strong>Standard News</strong> | <button type="button" class="lnk" data-toast="Switched to Text Version preview">Text Version</button></div>' +
+          '<div class="sub-header" style="padding-top:2px;">' +
+            '<button type="button" class="logo-lockup" data-nav="home" style="background:none;border:none;cursor:pointer;padding:0 0 10px 0;">' +
+              googleWordmark('md', true) +
+              '<span class="logo-sub" style="left:58px;bottom:0;color:#CC0000;font-size:12px;">News</span>' +
+              '<span class="logo-beta" style="right:0;bottom:0;font-size:9px;">BETA</span>' +
+            '</button>' +
+            '<div class="sub-header-right">' +
+              '<div class="sub-tabs">' + tabsHtml('news', true) + '<button type="button" class="lnk" style="font-size:10.5px;margin-left:8px;" data-toast="Advanced News Search">Advanced News Search</button></div>' +
+              '<form data-search-form="news" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">' +
+                '<input type="text" class="q-input" data-q="1" style="width:310px;max-width:75vw;" value="' + esc(state.query) + '">' +
+                '<button type="submit" class="btn-2005">Search News</button>' +
+                '<button type="button" class="btn-2005" data-quick-search="web:news">Search the Web</button>' +
+              '</form>' +
+              '<div style="color:#CC0000;font-weight:bold;font-size:12.5px;margin-top:3px;">Search and browse 4,500 news sources updated continuously.</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="news-layout">' +
+            '<aside class="news-left">' +
+              cats.map(function (c) {
+                var act = state.newsCat === c ? ' active' : '';
+                return '<button type="button" class="news-nav-item' + act + '" data-news-cat="' + esc(c) + '">' + (state.newsCat === c ? '&gt; ' : '') + esc(c) + '</button>';
+              }).join('') +
+              '<hr style="border:none;border-top:1px solid #E5ECF9;width:100%;margin:8px 0;">' +
+              '<button type="button" class="lnk" style="font-size:11.5px;" data-toast="News Alerts via email">News Alerts</button>' +
+              '<button type="button" class="lnk" style="font-size:11.5px;margin-top:6px;" data-nav="about">About Google News</button>' +
+            '</aside>' +
+            '<div>' +
+              '<div class="color-bar bar-red" style="margin-bottom:10px;">' +
+                '<span>' + esc(state.newsCat) + '</span>' +
+                '<span style="font-weight:normal;font-size:11.5px;">Auto-generated <strong>24 minutes ago</strong></span>' +
+              '</div>' +
+              '<div class="news-top-grid">' +
+                '<div>' +
+                  '<div class="news-story">' +
+                    '<div class="news-story-thumb" style="background:#2F4F6F;">TOP</div>' +
+                    '<button type="button" class="lnk" style="font-size:15px;font-weight:bold;" data-toast="Opening lead story summary">Global Science Summit Opens With New Energy Pledges</button><br>' +
+                    '<span class="news-src">International Wire - 38 minutes ago</span><br>' +
+                    'Researchers and city planners met this morning to outline practical milestones for cleaner urban transit, low-cost battery research, and shared weather telemetry.' +
+                    '<br><button type="button" class="lnk" style="font-size:11.5px;" data-toast="Viewing 246 related articles">all 246 related &raquo;</button>' +
+                  '</div>' +
+                  '<div class="news-story" style="margin-bottom:0;">' +
+                    '<div class="news-story-thumb" style="background:#4B7A4B;">CUP</div>' +
+                    '<button type="button" class="lnk" style="font-size:14px;font-weight:bold;" data-toast="Opening sports briefing">Spring Tournament Enters Final Weekend Showdown</button><br>' +
+                    '<span class="news-src">Regional Herald - 55 minutes ago</span><br>' +
+                    'Clear skies greeted morning competitors as the leaderboard tightened ahead of Sunday’s final round.' +
+                  '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="news-customize-box">' +
+                    '<button type="button" class="lnk" style="font-weight:bold;" data-toast="Customize sections &amp; layout">Customize this page</button><span class="new-sup">New!</span>' +
+                    '<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">' +
+                      '<button type="button" class="lnk" data-news-cat="Business">Broadband reaches household milestone</button>' +
+                      '<button type="button" class="lnk" data-news-cat="Sci/Tech">Orbital mission readies launch window</button>' +
+                      '<button type="button" class="lnk" data-news-cat="Sports">Championship draws record viewers</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="news-in-box">' +
+                    '<strong>In The News</strong>' +
+                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-top:4px;">' +
+                      '<button type="button" class="lnk" data-quick-search="news:Broadband">Broadband</button>' +
+                      '<button type="button" class="lnk" data-quick-search="news:Space">Space Mission</button>' +
+                      '<button type="button" class="lnk" data-quick-search="news:Wi-Fi">City Wi-Fi</button>' +
+                      '<button type="button" class="lnk" data-quick-search="news:Solar">Solar Tech</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="news-cats-grid">' +
+                keysToShow.map(function (cat) {
+                  var list = NEWS_DATA[cat] || [];
+                  var exp = !!state.newsExpanded[cat];
+                  return (
+                    '<div>' +
+                      '<div class="news-cat-head"><span>' + esc(cat) + ' &raquo;</span><button type="button" class="lnk" style="font-size:11px;font-weight:normal;" data-toast="Edit ' + esc(cat) + ' preferences">edit</button></div>' +
+                      list.map(function (st) {
+                        return (
+                          '<div class="news-story">' +
+                            '<div class="news-story-thumb" style="background:' + st.bg + ';">' + esc(st.tag) + '</div>' +
+                            '<button type="button" class="lnk" style="font-weight:bold;font-size:13px;" data-toast="' + esc(st.title) + '">' + esc(st.title) + '</button><br>' +
+                            '<span class="news-src">' + esc(st.src) + ' - ' + esc(st.age) + '</span><br>' +
+                            esc(st.body) + '<br>' +
+                            '<button type="button" class="lnk" style="font-size:11.5px;" data-toast="All ' + st.related + ' related stories">all ' + st.related + ' related &raquo;</button>' +
+                          '</div>'
+                        );
+                      }).join('') +
+                      (exp ? NEWS_EXTRA.map(function (ex) {
+                        return '<div class="news-story"><button type="button" class="lnk" data-toast="' + esc(ex.title) + '">' + esc(ex.title) + '</button> <span class="news-src">- ' + esc(ex.src) + ' - ' + esc(ex.age) + '</span></div>';
+                      }).join('') : '') +
+                      '<div style="display:flex;gap:4px;">' +
+                        '<button type="button" class="btn-2005" style="font-size:11px;height:20px;line-height:14px;" data-news-toggle="' + esc(cat) + ':1">Show more stories</button>' +
+                        '<button type="button" class="btn-2005" style="font-size:11px;height:20px;line-height:14px;" data-news-toggle="' + esc(cat) + ':0">Show fewer stories</button>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="gray-bar-footer">&copy;2005 Google - <button type="button" class="lnk" data-nav="home">Google Home</button> - <button type="button" class="lnk" data-nav="about">About Google</button> - <button type="button" class="lnk" data-toast="Privacy Policy">Privacy Policy</button></div>'
+        );
+      }
+
+      function renderMore() {
+        var services = [
+          ['&#128276;', 'Alerts', 'Receive news and search results via email', 'news'],
+          ['&#129417;', 'Answers', 'Ask a question, set a price, get an answer', 'home'],
+          ['&#128218;', 'Catalogs', 'Search and browse mail-order catalogs', 'froogle'],
+          ['&#128194;', 'Directory', 'Browse the web by topic', 'home'],
+          ['&#128717;', 'Froogle', 'Shop smarter with Google', 'froogle'],
+          ['&#128172;', 'Groups', 'Create mailing lists and discussion groups', 'groups'],
+          ['&#128444;', 'Images', 'Search for images on the web', 'images'],
+          ['&#129514;', 'Labs', 'Try out new Google products', 'home'],
+          ['&#129517;', 'Local', 'Find local businesses and services', 'local'],
+          ['&#128506;', 'Maps', 'View maps and get directions', 'local'],
+          ['&#128241;', 'Mobile', 'Use Google on your mobile phone', 'home'],
+          ['&#128240;', 'News', 'Search thousands of news stories', 'news'],
+          ['&#128214;', 'Print', 'Search the full text of books', 'home'],
+          ['&#127891;', 'Scholar', 'Search scholarly papers', 'home']
+        ];
+        var tools = [
+          ['&#128221;', 'Blogger', 'Express yourself online'],
+          ['&#128187;', 'Code', 'Download APIs and open source code'],
+          ['&#128269;', 'Desktop Search', 'Search your own computer'],
+          ['&#128247;', 'Picasa', 'Find, edit and share your photos'],
+          ['&#128295;', 'Toolbar', 'Add a search box to your browser'],
+          ['&#127760;', 'Translate', 'View web pages in other languages']
+        ];
+        return (
+          '<div class="sub-header">' +
+            '<button type="button" data-nav="home" style="background:none;border:none;cursor:pointer;padding:0;">' + googleWordmark('md', true) + '</button>' +
+            '<div class="sub-header-right">' +
+              '<div class="sub-tabs">' + tabsHtml('more', true) + '</div>' +
+              '<form data-search-form="web" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">' +
+                '<input type="text" class="q-input" data-q="1" style="width:360px;max-width:80vw;" value="' + esc(state.query) + '">' +
+                '<button type="submit" class="btn-2005">Search the Web</button>' +
+              '</form>' +
+            '</div>' +
+          '</div>' +
+          '<div class="color-bar bar-blue">More, more, more ...</div>' +
+          '<div class="more-layout">' +
+            '<aside class="more-side">' +
+              '<button type="button" class="lnk" data-nav="home">Google Home</button>' +
+              '<button type="button" class="lnk" data-nav="about">About Google</button>' +
+              '<button type="button" class="lnk" data-toast="Google Help Center">Help Center</button>' +
+              '<button type="button" class="lnk" data-toast="Google Downloads">Google Downloads</button>' +
+              '<div style="margin-top:8px;"><strong>Search Features</strong><br>Google offers quick weather, movie times, and calculator lookups right from the search box.</div>' +
+            '</aside>' +
+            '<div>' +
+              '<strong style="font-size:13.5px;">Google Services</strong>' +
+              '<div class="more-grid">' +
+                services.map(function (s) {
+                  return '<div class="more-item"><div class="more-ico">' + s[0] + '</div><div><button type="button" class="lnk" data-nav="' + s[3] + '">' + s[1] + '</button><br>' + s[2] + '</div></div>';
+                }).join('') +
+              '</div>' +
+              '<strong style="font-size:13.5px;">Google Tools</strong>' +
+              '<div class="more-grid">' +
+                tools.map(function (t) {
+                  return '<div class="more-item"><div class="more-ico">' + t[0] + '</div><div><button type="button" class="lnk" data-toast="' + esc(t[1] + ' (2005)') + '">' + t[1] + '</button><br>' + t[2] + '</div></div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="gray-bar-footer">&copy;2005 Google <button type="button" class="lnk" data-nav="home">Google Home</button> - <button type="button" class="lnk" data-nav="ads">Advertising Programs</button> - <button type="button" class="lnk" data-nav="about">About Google</button></div>'
+        );
+      }
+
+      function renderAbout() {
+        return (
+          '<div class="about-header">' +
+            '<div class="about-title-row"><span class="about-word">About</span>' +
+              '<button type="button" data-nav="home" style="background:none;border:none;cursor:pointer;padding:0;">' + googleWordmark('md', true) + '</button>' +
+            '</div>' +
+            '<form data-search-form="web" style="display:flex;gap:4px;">' +
+              '<input type="text" class="q-input" data-q="1" style="width:190px;" value="' + esc(state.query) + '">' +
+              '<button type="submit" class="btn-2005">Search our site</button>' +
+            '</form>' +
+          '</div>' +
+          '<div class="about-grid">' +
+            '<div>' +
+              '<div class="about-promo"><h4>Google Desktop Search for Enterprise</h4>Find your email, files <button type="button" class="lnk" data-toast="Google Desktop Search">and more</button>.</div>' +
+              '<div class="about-promo green"><h4>What\'s up with Google?</h4>Check our <button type="button" class="lnk" data-toast="Official Google Blog">Google Blog</button>.</div>' +
+              '<div class="about-promo"><h4>Google Code</h4>Check out Google\'s open source <button type="button" class="lnk" data-toast="APIs &amp; Open Source">projects &amp; APIs</button>.</div>' +
+              '<div class="about-promo red"><h4>Google Mobile</h4>Looking for a restaurant? Find it with your <button type="button" class="lnk" data-nav="local">phone</button>.</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="about-sec-head ah-blue">Our Search</div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-nav="home">Help and How to Search</button><p>Basics, Advanced Features, FAQs...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-nav="more">Google Web Search Features</button><p>Translation, I\'m Feeling Lucky, Cached...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-nav="more">Google Services &amp; Tools</button><p>Toolbar, Google Web APIs, Buttons...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Google Labs">Google Labs</button><p>Ideas, Demos, Experiments...</p></div>' +
+              '<div class="about-sec-head ah-green" style="margin-top:20px;">Our Company</div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-nav="news">Press Center</button><p>Articles, Releases, Zeitgeist...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Jobs at Google">Jobs at Google</button><p>Openings, Perks, Culture...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Corporate Info">Corporate Info</button><p>Management, Addresses, Investor Relations...</p></div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="about-sec-head ah-yellow">For Site Owners</div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-nav="ads">Advertising</button><p>AdWords, AdSense...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-nav="ads">Business Solutions</button><p>Google Search Appliance, Google Mini, WebSearch...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Webmaster Guidelines">Webmaster Info</button><p>Guidelines, Ranking questions...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Add your URL">Submitting your Site</button><p>How Google adds URLs...</p></div>' +
+              '<div class="about-sec-head ah-red" style="margin-top:20px;">More Google</div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Contact Google">Contact Us</button><p>FAQs, Feedback, Newsletter...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Google Store">The Google Store</button><p>Pens, Shirts, Lava lamps...</p></div>' +
+              '<div class="about-entry"><button type="button" class="lnk" data-toast="Logos and Photos">Logos and Photos</button><p>Logos, Googlers at work and play...</p></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sub-footer">&copy;2005 Google <button type="button" class="lnk" data-toast="Privacy Policy">Privacy Policy</button> - <button type="button" class="lnk" data-toast="Terms of Service">Terms of Service</button></div>'
+        );
+      }
+
+      function renderAds() {
+        return (
+          '<div class="ads-header">' +
+            '<div style="display:flex;align-items:baseline;gap:12px;">' +
+              '<button type="button" data-nav="home" style="background:none;border:none;cursor:pointer;padding:0;">' + googleWordmark('sm', true) + '</button>' +
+              '<strong style="font-size:17px;">Google Advertising Programs</strong>' +
+            '</div>' +
+            '<div style="font-size:12px;"><button type="button" class="lnk" data-nav="home">Home</button> | <button type="button" class="lnk" data-nav="about">About Google</button></div>' +
+          '</div>' +
+          '<div class="ads-cols">' +
+            '<div class="ads-col-left">' +
+              '<div style="font-size:15px;"><strong>For Advertisers:</strong> <button type="button" class="lnk" data-toast="Google AdWords signup"><strong>Google AdWords</strong></button></div>' +
+              '<p>Reach people when they are actively searching for information about your products and services online. With cost-per-click pricing, it is easy to control budgets and pay only when visitors click your ad.</p>' +
+              '<div class="ads-mock">' +
+                '<div style="display:flex;align-items:center;gap:6px;"><strong style="color:#1645C9;font-family:Times New Roman,serif;font-size:16px;">Google</strong><span style="border:1px solid #999;padding:1px 18px 1px 4px;">flowers</span><span style="background:#DDD;border:1px solid #888;padding:1px 6px;">Search</span></div>' +
+                '<div class="ads-mock-cols">' +
+                  '<div><strong style="color:#0000CC;text-decoration:underline;">Local Flower Delivery</strong><br>Fresh bouquets delivered daily.<br><span style="color:#008000;">www.example-florist.com</span></div>' +
+                  '<div style="background:#FFFDF0;padding:4px;border:1px solid #EEE;"><span style="color:#666;">Sponsored Links</span><br><strong style="color:#0000CC;text-decoration:underline;">Send Flowers Today</strong><br>Fast same-day shipping</div>' +
+                '</div>' +
+              '</div>' +
+              '<p><strong>Apply Online:</strong> Create ads and manage your account in minutes. <button type="button" class="lnk" data-toast="AdWords application">Learn more.</button></p>' +
+              '<p><strong>Contact Sales:</strong> Find out how our sales team can help you reach your goals. <button type="button" class="lnk" data-toast="Contact AdWords sales">Learn more.</button></p>' +
+            '</div>' +
+            '<div class="ads-col-right">' +
+              '<div style="font-size:15px;"><strong>For Web Publishers:</strong> <button type="button" class="lnk" data-toast="Google AdSense signup"><strong>Google AdSense</strong></button></div>' +
+              '<p>Earn revenue from your website by displaying text and image ads automatically matched to your page content. You can also add Google WebSearch directly to your site.</p>' +
+              '<div class="ads-mock">' +
+                '<div style="background:#E5ECF9;padding:3px 6px;font-weight:bold;color:#336699;">Welcome to Pet Corner</div>' +
+                '<div class="ads-mock-cols">' +
+                  '<div>Daily care articles, training tips, and reader stories for dog and cat owners across the country.</div>' +
+                  '<div style="border-left:1px solid #CCC;padding-left:6px;"><span style="font-size:9.5px;color:#666;">Ads by Google</span><br><strong style="color:#0000CC;text-decoration:underline;">Discount Pet Supplies</strong><br>Free shipping over $25</div>' +
+                '</div>' +
+              '</div>' +
+              '<p><strong>Apply Online:</strong> Maximize revenue with relevant ads. <button type="button" class="lnk" data-toast="AdSense application">Learn more.</button></p>' +
+              '<p><strong>Contact Sales:</strong> High-traffic sites can customize AdSense layouts. <button type="button" class="lnk" data-toast="Contact AdSense sales">Learn more.</button></p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="gray-bar-footer">&copy;2005 Google - <button type="button" class="lnk" data-nav="home">Home</button> - <button type="button" class="lnk" data-nav="about">About Google</button></div>'
+        );
+      }
+
+      function renderResults() {
+        var q = state.query.trim() || 'google 2005';
+        var barClass = state.section === 'news' ? 'bar-red' : state.section === 'froogle' ? 'bar-green' : state.section === 'local' ? 'bar-orange' : state.section === 'groups' ? 'bar-gold' : 'bar-blue';
+        var label = state.section.charAt(0).toUpperCase() + state.section.slice(1);
+        var mainHtml = '';
+
+        if (state.section === 'images') {
+          mainHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;">' +
+            IMAGE_RESULTS.map(function (im) {
+              return '<div style="text-align:center;font-size:11.5px;">' +
+                '<div style="height:105px;background:' + im.bg + ';border:1px solid #0000CC;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:bold;margin-bottom:4px;">' + esc(im.label) + '</div>' +
+                '<strong>' + esc(q) + ' - ' + esc(im.label) + '</strong><br>' + esc(im.size) + '<br><span class="res-url">' + esc(im.site) + '</span>' +
+              '</div>';
+            }).join('') + '</div>';
+        } else if (state.section === 'groups') {
+          mainHtml = GROUP_RESULTS.map(function (g) {
+            return '<div class="res-item"><button type="button" class="lnk res-title" data-toast="' + esc(g.title) + '">' + esc(g.title) + '</button><br>' +
+              '<span class="res-url">' + esc(g.group) + '</span> - ' + esc(g.date) + ' (' + g.posts + ' messages)<br>' + esc(g.snippet) + '</div>';
+          }).join('');
+        } else if (state.section === 'froogle') {
+          var filtered = FROOGLE_ITEMS.filter(function (x) { return x.toLowerCase().indexOf(q.toLowerCase()) >= 0; });
+          var showList = filtered.length ? filtered : FROOGLE_ITEMS.slice(0, 6);
+          mainHtml = showList.map(function (it, idx) {
+            var price = (19 + ((idx * 37) % 420)).toFixed(2);
+            return '<div class="res-item" style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #EFEFEF;padding-bottom:8px;">' +
+              '<div><button type="button" class="lnk res-title" data-toast="Opening Froogle listing">' + esc(it) + '</button><br>' +
+              '<span class="res-url">MerchantStore #' + (idx + 1) + '</span> - In stock</div>' +
+              '<div style="text-align:right;"><strong>$' + price + '</strong><br>' +
+              '<button type="button" class="lnk" style="font-size:11.5px;" data-add-shop="' + esc(it) + '">+ Shopping List</button></div>' +
+            '</div>';
+          }).join('');
+        } else if (state.section === 'local') {
+          mainHtml = LOCAL_RESULTS.map(function (loc) {
+            return '<div class="res-item"><button type="button" class="lnk res-title" data-toast="Directions to ' + esc(loc.name) + '">' + esc(loc.name) + '</button><br>' +
+              esc(loc.addr) + ', ' + esc(state.where) + ' - ' + esc(loc.phone) + '<br>' +
+              '<span class="res-url">' + esc(loc.cat) + '</span> - ' + esc(loc.dist) + '</div>';
+          }).join('');
+        } else {
+          mainHtml = WEB_RESULTS.map(function (r) {
+            return '<div class="res-item"><button type="button" class="lnk res-title" data-toast="Opening ' + esc(r.url) + '">' + esc(r.title) + '</button><br>' +
+              esc(r.snippet) + '<br>' +
+              '<span class="res-url">' + esc(r.url) + ' - ' + r.size + '</span> - <span class="res-meta">Cached - Similar pages</span></div>';
+          }).join('');
+        }
+
+        return (
+          '<div class="sub-header">' +
+            '<button type="button" data-nav="home" style="background:none;border:none;cursor:pointer;padding:0;">' + googleWordmark('md', true) + '</button>' +
+            '<div class="sub-header-right">' +
+              '<div class="sub-tabs">' + tabsHtml(state.section, false) + '</div>' +
+              '<form data-search-form="' + state.section + '" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">' +
+                '<input type="text" class="q-input" data-q="1" style="width:360px;max-width:78vw;" value="' + esc(state.query) + '">' +
+                '<button type="submit" class="btn-2005">Search</button>' +
+              '</form>' +
+            '</div>' +
+          '</div>' +
+          '<div class="color-bar ' + barClass + '">' +
+            '<span>' + esc(label) + '</span>' +
+            '<span style="font-weight:normal;font-size:12px;">Results <strong>1 - 10</strong> of about <strong>1,240,000</strong> for <strong>' + esc(q) + '</strong>. (<strong>0.14</strong> seconds)</span>' +
+          '</div>' +
+          '<div class="results-wrap">' +
+            '<div>' + mainHtml +
+              '<div class="goooogle-bar">' +
+                '<span class="g-b">G</span>' +
+                [1, 2, 3, 4, 5, 6].map(function (n) {
+                  return '<button type="button" data-page="' + n + '" style="background:none;border:none;cursor:pointer;font-family:inherit;font-size:26px;font-weight:bold;padding:0;color:' + (state.page === n ? '#D42828' : '#F0B608') + ';">o</button>';
+                }).join('') +
+                '<span class="g-b">g</span><span class="g-g">l</span><span class="g-r">e</span>' +
+              '</div>' +
+            '</div>' +
+            '<aside class="sponsored-col">' +
+              '<div style="color:#666666;font-size:11.5px;margin-bottom:6px;">Sponsored Links</div>' +
+              '<div class="sponsored-box"><button type="button" class="lnk" data-nav="ads">Try Google AdWords</button><br>Reach customers searching for <em>' + esc(q) + '</em>.<br><span class="res-url">adwords.google.com</span></div>' +
+              '<div class="sponsored-box"><button type="button" class="lnk" data-nav="froogle">Compare Prices on Froogle</button><br>Find deals from online merchants.<br><span class="res-url">froogle.google.com</span></div>' +
+            '</aside>' +
+          '</div>' +
+          '<div class="gray-bar-footer">&copy;2005 Google - <button type="button" class="lnk" data-nav="home">Google Home</button> - <button type="button" class="lnk" data-nav="ads">Advertising Programs</button> - <button type="button" class="lnk" data-nav="about">About Google</button></div>'
+        );
+      }
+
+      function render() {
+        var mount = document.getElementById('appMount');
+        if (!mount) return;
+        var html = '';
+        if (state.view === 'home') html = renderHome();
+        else if (state.view === 'images') html = renderImages();
+        else if (state.view === 'groups') html = renderGroups();
+        else if (state.view === 'froogle') html = renderFroogle();
+        else if (state.view === 'local') html = renderLocal();
+        else if (state.view === 'news') html = renderNews();
+        else if (state.view === 'more') html = renderMore();
+        else if (state.view === 'about') html = renderAbout();
+        else if (state.view === 'ads') html = renderAds();
+        else html = renderResults();
+        mount.innerHTML = html;
+      }
+
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('button');
+        if (!btn) return;
+
+        if (btn.hasAttribute('data-nav')) {
+          var target = btn.getAttribute('data-nav');
+          state.view = target;
+          if (['images', 'groups', 'news', 'froogle', 'local'].indexOf(target) >= 0) {
+            state.section = target;
+          } else if (target === 'home') {
+            state.section = 'web';
+          }
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (btn.hasAttribute('data-toast')) {
+          showToast(btn.getAttribute('data-toast'));
+          return;
+        }
+        if (btn.hasAttribute('data-lucky')) {
+          state.section = 'web';
+          state.query = state.query.trim() || 'Wikipedia';
+          state.view = 'results';
+          showToast('I\'m Feeling Lucky → ' + state.query);
+          render();
+          return;
+        }
+        if (btn.hasAttribute('data-quick-search')) {
+          var parts = btn.getAttribute('data-quick-search').split(':');
+          state.section = parts[0];
+          state.query = parts.slice(1).join(':');
+          state.view = 'results';
+          state.page = 1;
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (btn.hasAttribute('data-news-cat')) {
+          state.newsCat = btn.getAttribute('data-news-cat');
+          state.view = 'news';
+          render();
+          return;
+        }
+        if (btn.hasAttribute('data-news-toggle')) {
+          var pair = btn.getAttribute('data-news-toggle').split(':');
+          state.newsExpanded[pair[0]] = pair[1] === '1';
+          render();
+          return;
+        }
+        if (btn.hasAttribute('data-page')) {
+          state.page = Number(btn.getAttribute('data-page')) || 1;
+          showToast('Page ' + state.page);
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (btn.hasAttribute('data-add-shop')) {
+          var item = btn.getAttribute('data-add-shop');
+          if (state.shoppingList.indexOf(item) < 0) {
+            state.shoppingList.push(item);
+            saveState();
+          }
+          showToast('Added "' + item + '" to My Shopping List');
+        }
+      });
+
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.hasAttribute('data-search-form')) return;
+        e.preventDefault();
+        var sec = form.getAttribute('data-search-form') || 'web';
+        var qEl = form.querySelector('[data-q="1"]');
+        var wEl = form.querySelector('#localWhere');
+        var rEl = form.querySelector('#rememberLoc');
+        if (qEl) state.query = qEl.value.trim();
+        if (wEl) state.where = wEl.value.trim() || 'Poughkeepsie, NY';
+        if (rEl) state.rememberLoc = rEl.checked;
+        if (state.rememberLoc) saveState();
+        state.section = sec;
+        state.view = 'results';
+        state.page = 1;
+        render();
+        window.scrollTo(0, 0);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
