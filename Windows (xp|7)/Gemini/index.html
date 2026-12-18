@@ -1,0 +1,1040 @@
+<!-- ... existing code ... -->
+    <title>Windows XP Simulator - ASMR Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tahoma:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Классические стили Windows XP Luna */
+        body {
+            font-family: 'Tahoma', 'Segoe UI', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background-color: #000000;
+        }
+        /* Анимация бегущей полоски загрузки XP */
+        @keyframes xp-progress {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(350%); }
+        }
+        .xp-progress-bar {
+            animation: xp-progress 2s linear infinite;
+        }
+        /* Экран Welcome */
+        .xp-welcome-screen {
+            background: radial-gradient(circle at 8% 12%, rgba(255,255,255,0.45) 0%, rgba(90,126,220,0) 22%), #5a7edc;
+        }
+        /* Обои рабочего стола в стиле Bliss */
+        .xp-bliss-bg {
+            background-image: url('https://upload.wikimedia.org/wikipedia/en/2/27/Bliss_%28Windows_XP%29.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #245edb;
+        }
+        /* Эффект выделения иконки на рабочем столе */
+        .desktop-icon {
+            transition: background-color 0.1s;
+        }
+        .desktop-icon:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .desktop-icon.selected {
+            background-color: rgba(49, 106, 197, 0.5);
+            border: 1px dotted rgba(255, 255, 255, 0.8);
+        }
+        /* Классическая тень для окон */
+        .xp-window {
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.4), inset 1px 1px 0px rgba(255, 255, 255, 0.8);
+            border: 3px solid #0055ea;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+        .xp-titlebar {
+            background: linear-gradient(to bottom, #0058e6 0%, #3a93ff 8%, #288eff 40%, #127dff 88%, #036bff 93%, #0055ea 100%);
+            border-top-left-radius: 5px;
+            border-top-right-radius: 5px;
+        }
+        .xp-taskbar {
+            background: linear-gradient(to bottom, #1f2f86 0%, #3165c4 3%, #3682e5 6%, #4490e6 10%, #3883e5 12%, #2b71e0 15%, #2663da 18%, #235bd6 20%, #2258d5 23%, #2157d6 38%, #245ddb 54%, #2562df 86%, #245fdc 89%, #2158d4 92%, #1d4ec0 95%, #1941a5 98%);
+        }
+        .xp-start-btn {
+            background: linear-gradient(to bottom, #3c9c3c 0%, #4dbd4d 10%, #3c9c3c 50%, #2d7a2d 90%, #1f5c1f 100%);
+            border-top-right-radius: 12px;
+            border-bottom-right-radius: 12px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+        }
+        .xp-start-btn:hover {
+            filter: brightness(1.1);
+        }
+        .xp-start-btn:active {
+            filter: brightness(0.95);
+        }
+        /* Стили для режима Windows 7 Aero */
+        .win7-bg {
+            background:
+                radial-gradient(circle at 22% 72%, rgba(120, 230, 255, 0.55) 0%, rgba(25, 118, 210, 0) 40%),
+                radial-gradient(circle at 75% 25%, rgba(0, 175, 255, 0.35) 0%, rgba(10, 60, 130, 0) 48%),
+                linear-gradient(160deg, #0058b0 0%, #0d7fd6 45%, #00a2ff 100%);
+        }
+        .win7-taskbar {
+            background: linear-gradient(to bottom, rgba(255,255,255,0.42) 0%, rgba(20,65,120,0.68) 45%, rgba(10,35,70,0.88) 100%);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255,255,255,0.65);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.3);
+        }
+        .win7-orb {
+            background: radial-gradient(circle at 35% 30%, #9ceeff 0%, #1e88e5 52%, #0a3d8c 100%);
+            box-shadow: 0 0 10px rgba(100,210,255,0.9), inset 0 1px 3px rgba(255,255,255,0.95);
+        }
+        .win7-start-menu {
+            background: linear-gradient(135deg, rgba(190,225,255,0.75) 0%, rgba(45,95,145,0.72) 55%, rgba(20,55,95,0.85) 100%);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+        /* Анимация экрана загрузки Starting Windows (Windows 7) */
+        @keyframes win7-orbit {
+            0% { transform: rotate(0deg) translateX(22px) rotate(0deg) scale(0.7); opacity: 0.3; }
+            25% { opacity: 1; transform: rotate(90deg) translateX(18px) rotate(-90deg) scale(1.1); }
+            50% { opacity: 1; transform: rotate(180deg) translateX(12px) rotate(-180deg) scale(1.25); }
+            75% { opacity: 0.85; transform: rotate(270deg) translateX(18px) rotate(-270deg) scale(1); }
+            100% { transform: rotate(360deg) translateX(22px) rotate(-360deg) scale(0.7); opacity: 0.3; }
+        }
+        .win7-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            filter: blur(1.5px);
+            animation: win7-orbit 2.4s ease-in-out infinite;
+        }
+        .win7-dot-1 { background: #ff5722; box-shadow: 0 0 12px #ff5722; animation-delay: 0s; }
+        .win7-dot-2 { background: #8bc34a; box-shadow: 0 0 12px #8bc34a; animation-delay: -0.6s; }
+        .win7-dot-3 { background: #03a9f4; box-shadow: 0 0 12px #03a9f4; animation-delay: -1.2s; }
+        .win7-dot-4 { background: #ffc107; box-shadow: 0 0 12px #ffc107; animation-delay: -1.8s; }
+    </style>
+    <!-- 1. Экран загрузки Windows XP -->
+    <div id="boot-screen" class="fixed inset-0 bg-black z-[100] flex flex-col items-center justify-center gap-10 transition-opacity duration-500">
+        <div class="flex flex-col items-center">
+            <svg viewBox="0 0 100 90" class="w-28 h-24 mb-2 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                <path d="M5 18 Q25 4 46 16 L40 44 Q20 34 0 46 Z" fill="#f25022"/>
+                <path d="M50 18 Q72 28 95 16 L88 44 Q66 54 44 46 Z" fill="#7fba00"/>
+                <path d="M0 52 Q20 40 39 50 L33 78 Q14 68 -4 80 Z" fill="#00a4ef"/>
+                <path d="M43 52 Q65 60 87 50 L80 78 Q58 88 37 80 Z" fill="#ffb900"/>
+            </svg>
+            <div class="text-white text-4xl sm:text-5xl font-bold tracking-tight">
+                Windows<span class="text-[#ff6a00] text-2xl sm:text-3xl align-top ml-1 font-normal">XP</span>
+            </div>
+            <div class="text-gray-400 text-xs mt-1 tracking-widest uppercase">Professional</div>
+        </div>
+        <!-- Бегущая синяя полоска -->
+        <div class="w-48 h-4 border-2 border-gray-500 rounded-md p-0.5 overflow-hidden bg-black">
+            <div class="xp-progress-bar h-full w-12 flex gap-1">
+                <div class="flex-1 bg-gradient-to-b from-[#7aa7ff] via-[#2b66e8] to-[#7aa7ff] rounded-sm"></div>
+                <div class="flex-1 bg-gradient-to-b from-[#7aa7ff] via-[#2b66e8] to-[#7aa7ff] rounded-sm"></div>
+                <div class="flex-1 bg-gradient-to-b from-[#7aa7ff] via-[#2b66e8] to-[#7aa7ff] rounded-sm"></div>
+            </div>
+        </div>
+        <div class="absolute bottom-6 left-8 text-gray-500 text-xs">Copyright © Microsoft Corporation</div>
+    </div>
+
+    <!-- Экран загрузки Windows 7 (Starting Windows) -->
+    <div id="win7-boot-screen" class="hidden fixed inset-0 bg-black z-[110] flex flex-col items-center justify-between py-12 px-6 transition-opacity duration-500">
+        <div></div>
+        <div class="flex flex-col items-center gap-8">
+            <div class="relative w-16 h-16 flex items-center justify-center">
+                <div class="win7-dot win7-dot-1"></div>
+                <div class="win7-dot win7-dot-2"></div>
+                <div class="win7-dot win7-dot-3"></div>
+                <div class="win7-dot win7-dot-4"></div>
+            </div>
+            <span class="text-white text-3xl sm:text-4xl font-light tracking-wide">Starting Windows</span>
+        </div>
+        <div class="text-gray-400 text-xs">© Microsoft Corporation</div>
+    </div>
+
+    <!-- Рабочий стол Windows 7 -->
+    <div id="win7-desktop" class="hidden fixed inset-0 win7-bg z-[80] flex flex-col justify-between overflow-hidden" onclick="document.getElementById('win7-start-menu').classList.add('hidden')">
+        <!-- Центральный логотип Windows 7 (Harmony) -->
+        <div class="pointer-events-none fixed inset-0 flex items-center justify-center">
+            <img id="win7-wallpaper-img" src="https://raw.githubusercontent.com/pradyunsg/windows7-wallpapers/main/img0.jpg" alt="Windows 7 Harmony" class="w-full h-full object-cover" onerror="this.src='https://wallpaperaccess.com/full/1164874.jpg'; this.onerror=function(){this.style.display='none'; this.nextElementSibling.classList.remove('hidden');};">
+            <svg viewBox="0 0 220 180" class="hidden w-48 h-40 sm:w-72 sm:h-60 drop-shadow-[0_0_35px_rgba(255,255,255,0.45)] opacity-95">
+                <defs>
+                    <linearGradient id="w7Red" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ff8a4c"/><stop offset="100%" stop-color="#e53917"/>
+                    </linearGradient>
+                    <linearGradient id="w7Green" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#b4ec51"/><stop offset="100%" stop-color="#5a9f00"/>
+                    </linearGradient>
+                    <linearGradient id="w7Blue" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#48c6ef"/><stop offset="100%" stop-color="#0078d4"/>
+                    </linearGradient>
+                    <linearGradient id="w7Yellow" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ffe57f"/><stop offset="100%" stop-color="#f5a623"/>
+                    </linearGradient>
+                </defs>
+                <path d="M24 38 Q62 12 102 34 L90 88 Q52 70 12 92 Z" fill="url(#w7Red)"/>
+                <path d="M112 36 Q156 58 198 34 L184 88 Q142 108 100 90 Z" fill="url(#w7Green)"/>
+                <path d="M10 102 Q50 82 88 100 L76 154 Q38 134 0 156 Z" fill="url(#w7Blue)"/>
+                <path d="M98 102 Q140 120 182 100 L168 154 Q128 172 86 156 Z" fill="url(#w7Yellow)"/>
+            </svg>
+        </div>
+
+        <!-- Иконки рабочего стола Windows 7 -->
+        <div class="relative z-10 p-4 grid grid-flow-col grid-rows-6 gap-2 w-max">
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('recycle-bin')" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                    <path d="M12 14 L36 14 L33 42 L15 42 Z" fill="#d8e7f5" fill-opacity="0.88" stroke="#4a6b8c" stroke-width="1.5"/>
+                    <ellipse cx="24" cy="14" rx="12" ry="4" fill="#eef5fc" stroke="#4a6b8c" stroke-width="1.5"/>
+                    <path d="M20 24 L24 20 L28 24 M26 24 L22 34 M19 30 L27 32" stroke="#3b8e3b" stroke-width="2" fill="none" stroke-linecap="round"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Корзина</span>
+            </div>
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('my-computer')" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                    <rect x="6" y="7" width="36" height="25" rx="2" fill="#e8f1fb" stroke="#4a6b8c" stroke-width="1.5"/>
+                    <rect x="9" y="10" width="30" height="19" fill="url(#ieBlue)"/>
+                    <path d="M18 32 L30 32 L34 39 L14 39 Z" fill="#cfdbe6" stroke="#4a6b8c" stroke-width="1.2"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Компьютер</span>
+            </div>
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('ie')" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                    <ellipse cx="24" cy="24" rx="20" ry="9" transform="rotate(-25 24 24)" fill="none" stroke="url(#ieGold)" stroke-width="4.5"/>
+                    <text x="11" y="34" font-family="Arial, sans-serif" font-weight="900" font-size="34" fill="url(#ieBlue)" stroke="#0c3c78" stroke-width="0.8">e</text>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Internet</span>
+            </div>
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('notepad')" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                    <rect x="10" y="6" width="28" height="36" rx="2" fill="#e8f5ff" stroke="#3b6e9c" stroke-width="1.5"/>
+                    <rect x="10" y="6" width="28" height="7" fill="#5b9bd5"/>
+                    <path d="M15 18 H33 M15 23 H33 M15 28 H33 M15 33 H27" stroke="#8cb8e0" stroke-width="1.5"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Записки</span>
+            </div>
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('folders')" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                    <path d="M6 12 H18 L22 17 H42 V38 H6 Z" fill="#f7d774" stroke="#b88d1d" stroke-width="1.5"/>
+                    <path d="M6 19 H42 V38 H6 Z" fill="#ffea94" stroke="#b88d1d" stroke-width="1.5"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Папки</span>
+            </div>
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('control-panel')" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                    <path d="M24 5 L40 12 V24 C40 34 32 41 24 44 C16 41 8 34 8 24 V12 Z" fill="#43a047" stroke="#e8f5e9" stroke-width="2"/>
+                    <path d="M17 24 L22 29 L32 18" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Защита</span>
+            </div>
+            <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="switchToWinXP()" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 100 90" class="w-10 h-10 mb-1 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+                    <path d="M5 18 Q25 4 46 16 L40 44 Q20 34 0 46 Z" fill="#f25022"/>
+                    <path d="M50 18 Q72 28 95 16 L88 44 Q66 54 44 46 Z" fill="#7fba00"/>
+                    <path d="M0 52 Q20 40 39 50 L33 78 Q14 68 -4 80 Z" fill="#00a4ef"/>
+                    <path d="M43 52 Q65 60 87 50 L80 78 Q58 88 37 80 Z" fill="#ffb900"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Windows XP</span>
+            </div>
+        </div>
+
+        <!-- Меню «Пуск» Windows 7 Aero -->
+        <div id="win7-start-menu" onclick="event.stopPropagation()" class="hidden fixed bottom-10 left-0 w-[380px] max-w-[96vw] rounded-tr-lg p-2 z-[85] win7-start-menu flex gap-2">
+            <!-- Левая белая колонка с программами -->
+            <div class="w-3/5 bg-white rounded border border-gray-300/80 shadow-inner flex flex-col justify-between overflow-hidden">
+                <div class="p-1.5 flex flex-col gap-0.5 text-xs text-gray-800">
+                    <button onclick="openWindow('ie'); toggleWin7Start();" class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#e8f2fc] hover:ring-1 hover:ring-[#a8d0f5] text-left">
+                        <span class="text-base">🚀</span> <span>Приступая к работе</span>
+                    </button>
+                    <button onclick="openWindow('calc'); toggleWin7Start();" class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#e8f2fc] hover:ring-1 hover:ring-[#a8d0f5] text-left">
+                        <span class="text-base">🧮</span> <span>Калькулятор</span>
+                    </button>
+                    <button onclick="openWindow('notepad'); toggleWin7Start();" class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#e8f2fc] hover:ring-1 hover:ring-[#a8d0f5] text-left">
+                        <span class="text-base">🗒️</span> <span>Записки</span>
+                    </button>
+                    <button onclick="openWindow('cmd'); toggleWin7Start();" class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#e8f2fc] hover:ring-1 hover:ring-[#a8d0f5] text-left">
+                        <span class="text-base">⬛</span> <span>Командная строка</span>
+                    </button>
+                    <button onclick="openWindow('ie'); toggleWin7Start();" class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#e8f2fc] hover:ring-1 hover:ring-[#a8d0f5] text-left">
+                        <span class="text-base">🌐</span> <span>Internet Explorer</span>
+                    </button>
+                    <div class="border-t border-gray-200 my-1"></div>
+                    <div class="flex items-center gap-2 px-1.5 py-1 text-gray-700 font-semibold text-[11px] cursor-pointer hover:bg-[#e8f2fc] rounded">
+                        <span>▸</span> <span>Все программы</span>
+                    </div>
+                </div>
+                <div class="bg-[#eef3f8] p-1.5 border-t border-gray-200">
+                    <input type="text" placeholder="Найти программы и файлы" class="w-full px-2 py-1 text-xs italic bg-white border border-gray-400 rounded-sm outline-none focus:border-blue-500">
+                </div>
+            </div>
+
+            <!-- Правая полупрозрачная колонка -->
+            <div class="w-2/5 flex flex-col justify-between text-white text-xs py-1 px-1">
+                <div class="flex flex-col gap-1.5">
+                    <!-- Аватар пользователя -->
+                    <div class="w-12 h-12 mx-auto -mt-6 mb-1 rounded-md border-2 border-white/90 shadow-lg bg-gradient-to-br from-orange-300 via-orange-500 to-amber-700 flex items-center justify-center text-2xl">
+                        🌻
+                    </div>
+                    <button onclick="toggleWin7Start()" class="text-left px-2 py-1 rounded hover:bg-white/20">basik</button>
+                    <button onclick="openWindow('folders'); toggleWin7Start();" class="text-left px-2 py-1 rounded hover:bg-white/20">Документы</button>
+                    <button onclick="openWindow('folders'); toggleWin7Start();" class="text-left px-2 py-1 rounded hover:bg-white/20">Изображения</button>
+                    <button onclick="openWindow('folders'); toggleWin7Start();" class="text-left px-2 py-1 rounded hover:bg-white/20">Музыка</button>
+                    <div class="border-t border-white/20 my-0.5"></div>
+                    <button onclick="openWindow('my-computer'); toggleWin7Start();" class="text-left px-2 py-1 rounded hover:bg-white/20">Компьютер</button>
+                    <button onclick="openWindow('control-panel'); toggleWin7Start();" class="text-left px-2 py-1 rounded hover:bg-white/20">Панель управления</button>
+                </div>
+                <div class="flex items-center mt-2">
+                    <button onclick="switchToWinXP()" class="flex-1 text-[11px] py-1 px-2 bg-gradient-to-b from-white/30 to-white/10 hover:from-white/40 border border-white/50 rounded-l text-white shadow">Завершение работы</button>
+                    <button onclick="switchToWinXP()" class="text-[10px] py-1 px-1.5 bg-gradient-to-b from-white/30 to-white/10 hover:from-white/40 border border-l-0 border-white/50 rounded-r text-white shadow">▸</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель задач Windows 7 -->
+        <div onclick="event.stopPropagation()" class="win7-taskbar relative z-[82] h-10 w-full flex items-center justify-between px-2">
+            <div class="flex items-center gap-2">
+                <button onclick="toggleWin7Start()" class="win7-orb w-9 h-9 -mt-0.5 rounded-full flex items-center justify-center border border-white/80 cursor-pointer hover:brightness-110 transition" title="Пуск">
+                    <svg viewBox="0 0 100 90" class="w-4 h-4">
+                        <path d="M5 18 Q25 4 46 16 L40 44 Q20 34 0 46 Z" fill="#f25022"/>
+                        <path d="M50 18 Q72 28 95 16 L88 44 Q66 54 44 46 Z" fill="#7fba00"/>
+                        <path d="M0 52 Q20 40 39 50 L33 78 Q14 68 -4 80 Z" fill="#00a4ef"/>
+                        <path d="M43 52 Q65 60 87 50 L80 78 Q58 88 37 80 Z" fill="#ffb900"/>
+                    </svg>
+                </button>
+                <button onclick="openWindow('ie')" class="w-9 h-8 rounded hover:bg-white/25 flex items-center justify-center text-lg" title="Internet Explorer">🌐</button>
+                <button onclick="openWindow('folders')" class="w-9 h-8 rounded hover:bg-white/25 flex items-center justify-center text-lg" title="Проводник">📁</button>
+                <button onclick="openWindow('notepad')" class="w-9 h-8 rounded hover:bg-white/25 flex items-center justify-center text-lg" title="Блокнот">📝</button>
+            </div>
+            <div class="flex items-center gap-3 text-white text-[11px] leading-tight pr-1">
+                <span>RU</span>
+                <div class="text-right">
+                    <div id="win7-clock">22:10</div>
+                    <div id="win7-date" class="text-[10px] opacity-90">28.01.2010</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Экран Welcome -->
+    <div id="welcome-screen" class="xp-welcome-screen fixed inset-0 z-[90] flex flex-col justify-between transition-opacity duration-500 hidden">
+        <div class="h-14 sm:h-20 bg-[#00309c] border-b border-white/60 shadow"></div>
+        <div class="flex items-center justify-center">
+            <span class="text-white text-4xl sm:text-5xl font-bold italic tracking-wide drop-shadow-[2px_3px_2px_rgba(0,0,0,0.4)]">welcome</span>
+        </div>
+        <div class="h-14 sm:h-20 bg-gradient-to-r from-[#00309c] via-[#0d3ca8] to-[#00309c] border-t border-[#f29f67]/60"></div>
+    </div>
+
+    <!-- Звуковой движок (Web Audio API) для ASMR кликов и системных звуков -->
+    <script>
+        const AudioEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playClick() {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.04);
+                    gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.04);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.04);
+                } catch (e) {}
+            },
+            playWindowOpen() {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(520, this.ctx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.08);
+                } catch (e) {}
+            },
+            playError() {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                    osc.frequency.setValueAtTime(140, this.ctx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.25);
+                } catch (e) {}
+            }
+        };
+
+        document.addEventListener('mousedown', (e) => {
+            if (e.target.closest('button') || e.target.closest('.desktop-icon')) {
+                AudioEngine.playClick();
+            }
+        });
+    </script>
+
+    <!-- Рабочий стол -->
+    <div id="desktop" class="xp-bliss-bg w-full h-[calc(100vh-36px)] relative p-4 grid grid-flow-col grid-rows-6 gap-4 w-max min-w-full" onclick="deselectAll(event)">
+        <!-- Иконки рабочего стола -->
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('my-computer')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <rect x="6" y="6" width="36" height="26" rx="2" fill="#d4d0c8" stroke="#404040" stroke-width="1.5"/>
+                <rect x="9" y="9" width="30" height="20" fill="#1e62d0"/>
+                <path d="M9 22 Q20 14 39 20 L39 29 L9 29 Z" fill="#5da61a"/>
+                <rect x="18" y="32" width="12" height="4" fill="#a0a0a0" stroke="#404040"/>
+                <rect x="11" y="36" width="26" height="5" rx="1" fill="#d4d0c8" stroke="#404040" stroke-width="1.5"/>
+                <rect x="30" y="38" width="4" height="1.5" fill="#2ea82e"/>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Мой компьютер</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('notepad')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <rect x="10" y="6" width="26" height="36" rx="2" fill="#f5fbff" stroke="#3b6e9c" stroke-width="1.5"/>
+                <rect x="10" y="6" width="26" height="7" fill="#5b9bd5"/>
+                <path d="M14 18 H32 M14 23 H32 M14 28 H32 M14 33 H26" stroke="#8cb8e0" stroke-width="1.5"/>
+                <path d="M27 32 L38 14 L42 16 L31 34 L26 36 Z" fill="#2f71cd" stroke="#183f78" stroke-width="1"/>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Блокнот</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('ie')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <defs>
+                    <linearGradient id="ieBlue" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#48c6ef"/>
+                        <stop offset="55%" stop-color="#1e78d6"/>
+                        <stop offset="100%" stop-color="#0d4a99"/>
+                    </linearGradient>
+                    <linearGradient id="ieGold" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ffe57f"/>
+                        <stop offset="100%" stop-color="#e6a800"/>
+                    </linearGradient>
+                </defs>
+                <ellipse cx="24" cy="24" rx="20" ry="9" transform="rotate(-25 24 24)" fill="none" stroke="url(#ieGold)" stroke-width="4.5"/>
+                <text x="11" y="34" font-family="Arial, sans-serif" font-weight="900" font-size="34" fill="url(#ieBlue)" stroke="#0c3c78" stroke-width="0.8">e</text>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Internet Explorer</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('calc')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <rect x="9" y="5" width="30" height="38" rx="3" fill="#c7d8ea" stroke="#4a6b8c" stroke-width="1.5"/>
+                <rect x="13" y="9" width="22" height="9" rx="1" fill="#ffffff" stroke="#5a7a99" stroke-width="1"/>
+                <g fill="#7fa2c7">
+                    <rect x="13" y="22" width="5" height="4" rx="1"/><rect x="21" y="22" width="5" height="4" rx="1"/><rect x="29" y="22" width="6" height="4" rx="1" fill="#e06b5c"/>
+                    <rect x="13" y="29" width="5" height="4" rx="1"/><rect x="21" y="29" width="5" height="4" rx="1"/><rect x="29" y="29" width="6" height="11" rx="1" fill="#4f82c4"/>
+                    <rect x="13" y="36" width="5" height="4" rx="1"/><rect x="21" y="36" width="5" height="4" rx="1"/>
+                </g>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Калькулятор</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('cmd')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <rect x="4" y="8" width="40" height="32" rx="2" fill="#000000" stroke="#404040" stroke-width="1.5"/>
+                <rect x="4" y="8" width="40" height="7" rx="1" fill="#1e62d0"/>
+                <text x="8" y="28" font-family="Consolas, monospace" font-weight="bold" font-size="13" fill="#ffffff">C:\_</text>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">CMD</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('recycle-bin')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <path d="M12 14 L36 14 L33 42 L15 42 Z" fill="#d8e7f5" fill-opacity="0.88" stroke="#4a6b8c" stroke-width="1.5"/>
+                <ellipse cx="24" cy="14" rx="12" ry="4" fill="#eef5fc" stroke="#4a6b8c" stroke-width="1.5"/>
+                <path d="M20 24 L24 20 L28 24 M26 24 L22 34 M19 30 L27 32" stroke="#3b8e3b" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Корзина</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="openWindow('folders')" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <path d="M6 12 H18 L22 17 H42 V38 H6 Z" fill="#f7d774" stroke="#b88d1d" stroke-width="1.5"/>
+                <path d="M6 19 H42 V38 H6 Z" fill="#ffea94" stroke="#b88d1d" stroke-width="1.5"/>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Папки</span>
+        </div>
+
+        <div class="desktop-icon flex flex-col items-center justify-center w-20 p-2 rounded cursor-pointer text-white text-center" ondblclick="switchToWin7()" onclick="selectIcon(this, event)">
+            <svg viewBox="0 0 48 48" class="w-10 h-10 mb-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                <circle cx="24" cy="24" r="20" fill="#1e88e5" stroke="#ffffff" stroke-width="2"/>
+                <path d="M13 17 Q20 13 23 17 L21 24 Q17 21 11 24 Z" fill="#f25022"/>
+                <path d="M25 17 Q31 20 37 16 L35 23 Q29 26 23 24 Z" fill="#7fba00"/>
+                <path d="M11 27 Q17 24 21 27 L19 34 Q15 31 9 34 Z" fill="#00a4ef"/>
+                <path d="M23 27 Q29 29 35 26 L33 33 Q27 36 21 34 Z" fill="#ffb900"/>
+            </svg>
+            <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Windows 7</span>
+        </div>
+    </div>
+
+    <!-- Рабочий стол Windows 7 -->
+    <div id="win7-desktop" class="hidden fixed inset-0 win7-bg z-[80] flex flex-col justify-between">
+        <div class="p-4 grid grid-flow-col grid-rows-6 gap-4 w-max">
+            <div class="desktop-icon flex flex-col items-center justify-center w-24 p-2 rounded cursor-pointer text-white text-center" ondblclick="switchToWinXP()" onclick="selectIcon(this, event)">
+                <svg viewBox="0 0 100 90" class="w-12 h-12 mb-1 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+                    <path d="M5 18 Q25 4 46 16 L40 44 Q20 34 0 46 Z" fill="#f25022"/>
+                    <path d="M50 18 Q72 28 95 16 L88 44 Q66 54 44 46 Z" fill="#7fba00"/>
+                    <path d="M0 52 Q20 40 39 50 L33 78 Q14 68 -4 80 Z" fill="#00a4ef"/>
+                    <path d="M43 52 Q65 60 87 50 L80 78 Q58 88 37 80 Z" fill="#ffb900"/>
+                </svg>
+                <span class="text-xs leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">Windows XP</span>
+            </div>
+        </div>
+        <div class="win7-taskbar h-10 w-full flex items-center justify-between px-2">
+            <button onclick="switchToWinXP()" class="win7-orb w-8 h-8 rounded-full flex items-center justify-center border border-white/80 cursor-pointer" title="Вернуться в Windows XP">
+                <svg viewBox="0 0 100 90" class="w-4 h-4">
+                    <path d="M5 18 Q25 4 46 16 L40 44 Q20 34 0 46 Z" fill="#f25022"/>
+                    <path d="M50 18 Q72 28 95 16 L88 44 Q66 54 44 46 Z" fill="#7fba00"/>
+                    <path d="M0 52 Q20 40 39 50 L33 78 Q14 68 -4 80 Z" fill="#00a4ef"/>
+                    <path d="M43 52 Q65 60 87 50 L80 78 Q58 88 37 80 Z" fill="#ffb900"/>
+                </svg>
+            </button>
+            <div class="text-white text-xs drop-shadow">Windows 7 Aero</div>
+        </div>
+    </div>
+
+    <!-- Контейнер для окон (z-[84] чтобы окна открывались поверх Windows 7) -->
+    <div id="windows-container" class="pointer-events-none absolute inset-0 bottom-10 overflow-hidden z-[84]"></div>
+
+    <!-- Меню Пуск -->
+    <div id="start-menu" class="hidden absolute bottom-9 left-0 w-72 bg-white rounded-tr-lg shadow-2xl border-2 border-[#0055ea] z-50 overflow-hidden">
+        <div class="xp-titlebar p-3 flex items-center gap-3 text-white font-bold">
+            <div class="w-10 h-10 bg-orange-200 rounded border-2 border-white flex items-center justify-center text-xl">🐱</div>
+            <span class="drop-shadow">Пользователь</span>
+        </div>
+        <div class="flex h-64">
+            <div class="w-3/5 bg-white p-2 flex flex-col gap-1 border-r border-gray-200 overflow-y-auto">
+                <button onclick="openWindow('ie'); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>🌐</span> Internet Explorer
+                </button>
+                <button onclick="openWindow('notepad'); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>📝</span> Блокнот
+                </button>
+                <button onclick="openWindow('calc'); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>🧮</span> Калькулятор
+                </button>
+                <button onclick="openWindow('cmd'); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>⬛</span> Командная строка
+                </button>
+                <button onclick="openWindow('my-computer'); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>🖥️</span> Мой компьютер
+                </button>
+                <button onclick="openWindow('folders'); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>📁</span> Папки
+                </button>
+                <button onclick="switchToWin7(); toggleStartMenu();" class="flex items-center gap-2 p-1.5 hover:bg-[#2f71cd] hover:text-white rounded text-left text-xs font-bold">
+                    <span>🪟</span> Windows 7
+                </button>
+            </div>
+            <div class="w-2/5 bg-[#d3e5fa] p-2 flex flex-col gap-2 text-xs text-[#0b2a5b] font-bold">
+                <div class="cursor-pointer hover:underline" onclick="openWindow('my-computer'); toggleStartMenu();">Мои документы</div>
+                <div class="cursor-pointer hover:underline" onclick="openWindow('my-computer'); toggleStartMenu();">Мои рисунки</div>
+                <div class="cursor-pointer hover:underline" onclick="openWindow('control-panel'); toggleStartMenu();">Панель управления</div>
+                <div class="cursor-pointer hover:underline" onclick="openWindow('recycle-bin'); toggleStartMenu();">Корзина</div>
+            </div>
+        </div>
+        <div class="bg-gradient-to-b from-[#4282d6] to-[#1f56b8] p-2 flex justify-end gap-2">
+            <button onclick="toggleStartMenu()" class="text-white text-xs flex items-center gap-1 hover:brightness-110 px-2 py-1 rounded">
+                <span>🔌</span> Выключение
+            </button>
+        </div>
+    </div>
+
+    <!-- Панель задач -->
+    <div class="xp-taskbar absolute bottom-0 left-0 right-0 h-9 flex items-center justify-between z-40 shadow-inner">
+        <div class="flex items-center h-full">
+            <button id="start-btn" onclick="toggleStartMenu()" class="xp-start-btn h-full px-4 flex items-center gap-2 text-white font-bold italic text-base tracking-wide cursor-pointer">
+                <span class="text-lg">🪟</span> start
+            </button>
+            <div id="taskbar-items" class="flex items-center gap-1 px-2 h-full"></div>
+        </div>
+        <div class="h-full bg-[#0c59b9] border-l border-[#10377a] px-3 flex items-center gap-2 text-white text-xs shadow-inner">
+            <span>🔊</span>
+            <span id="clock">00:00</span>
+        </div>
+    </div>
+
+    <script>
+        let zIndexCounter = 10;
+
+        function updateClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hh}:${mm}`;
+            const w7Clock = document.getElementById('win7-clock');
+            const w7Date = document.getElementById('win7-date');
+            if (w7Clock) w7Clock.textContent = `${hh}:${mm}`;
+            if (w7Date) w7Date.textContent = now.toLocaleDateString('ru-RU');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Последовательность запуска: Boot -> Welcome -> Desktop
+        window.addEventListener('load', () => {
+            const boot = document.getElementById('boot-screen');
+            const welcome = document.getElementById('welcome-screen');
+            if (!boot || !welcome) return;
+            setTimeout(() => {
+                boot.classList.add('opacity-0');
+                welcome.classList.remove('hidden', 'opacity-0');
+                setTimeout(() => boot.classList.add('hidden'), 500);
+                setTimeout(() => {
+                    welcome.classList.add('opacity-0');
+                    setTimeout(() => welcome.classList.add('hidden'), 500);
+                }, 2200);
+            }, 3000);
+        });
+
+        function toggleStartMenu() {
+            document.getElementById('start-menu').classList.toggle('hidden');
+        }
+
+        function switchToWin7() {
+            AudioEngine.playWindowOpen();
+            const boot = document.getElementById('win7-boot-screen');
+            const desktop = document.getElementById('win7-desktop');
+            boot.classList.remove('hidden', 'opacity-0');
+            desktop.classList.remove('hidden');
+            setTimeout(() => {
+                boot.classList.add('opacity-0');
+                setTimeout(() => boot.classList.add('hidden'), 500);
+            }, 2200);
+        }
+
+        function toggleWin7Start() {
+            document.getElementById('win7-start-menu').classList.toggle('hidden');
+        }
+
+        function switchToWinXP() {
+            AudioEngine.playWindowOpen();
+            document.getElementById('win7-start-menu').classList.add('hidden');
+            document.getElementById('win7-desktop').classList.add('hidden');
+            const boot = document.getElementById('boot-screen');
+            const welcome = document.getElementById('welcome-screen');
+            if (boot && welcome) {
+                boot.classList.remove('hidden', 'opacity-0');
+                setTimeout(() => {
+                    boot.classList.add('opacity-0');
+                    welcome.classList.remove('hidden', 'opacity-0');
+                    setTimeout(() => boot.classList.add('hidden'), 500);
+                    setTimeout(() => {
+                        welcome.classList.add('opacity-0');
+                        setTimeout(() => welcome.classList.add('hidden'), 500);
+                    }, 1800);
+                }, 2200);
+            }
+        }
+
+        function openWindow(type) {
+            AudioEngine.playWindowOpen();
+            if (type === 'error-demo') AudioEngine.playError();
+
+            const id = 'win-' + Date.now();
+            const container = document.getElementById('windows-container');
+
+            let title = 'Окно';
+            let content = '';
+            let width = 'w-80 sm:w-96';
+
+            if (type === 'my-computer') {
+                title = 'Мой компьютер';
+                content = `
+                    <div class="p-4 bg-white h-48 overflow-y-auto text-xs text-gray-800">
+                        <div class="font-bold border-b pb-1 mb-2 text-[#003399]">Жёсткие диски</div>
+                        <div class="flex items-center gap-2 p-2 hover:bg-blue-100 rounded cursor-pointer">
+                            <span class="text-2xl">💾</span>
+                            <div>
+                                <div class="font-bold">Локальный диск (C:)</div>
+                                <div class="text-gray-500">Свободно: 12.4 ГБ из 40.0 ГБ</div>
+                            </div>
+                        </div>
+                    </div>`;
+            } else if (type === 'notepad') {
+                title = 'Безымянный - Блокнот';
+                content = `
+                    <div class="bg-[#ece9d8] text-xs px-2 py-1 border-b border-gray-300 flex gap-3">
+                        <span class="cursor-pointer hover:underline">Файл</span>
+                        <span class="cursor-pointer hover:underline">Правка</span>
+                        <span class="cursor-pointer hover:underline">Формат</span>
+                    </div>
+                    <textarea class="w-full h-48 p-2 text-xs font-mono outline-none resize-none bg-white" placeholder="Пишите здесь..."></textarea>`;
+            } else if (type === 'calc') {
+                title = 'Калькулятор';
+                width = 'w-60';
+                const dispId = 'calc-disp-' + id;
+                content = `
+                    <div class="bg-[#ece9d8] text-xs px-2 py-1 border-b border-gray-300 flex gap-3">
+                        <span class="cursor-pointer hover:underline">Правка</span>
+                        <span class="cursor-pointer hover:underline">Вид</span>
+                        <span class="cursor-pointer hover:underline">Справка</span>
+                    </div>
+                    <div class="p-2 bg-[#ece9d8] flex flex-col gap-2">
+                        <input id="${dispId}" type="text" value="0" readonly class="w-full text-right font-mono text-sm px-2 py-1 bg-white border-2 border-t-gray-600 border-l-gray-600 border-b-white border-r-white outline-none">
+                        <div class="grid grid-cols-4 gap-1 text-xs font-bold">
+                            <button onclick="calcInput('${dispId}', 'C')" class="col-span-2 py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">C</button>
+                            <button onclick="calcInput('${dispId}', 'BS')" class="py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">⌫</button>
+                            <button onclick="calcInput('${dispId}', '/')" class="py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">/</button>
+                            <button onclick="calcInput('${dispId}', '7')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">7</button>
+                            <button onclick="calcInput('${dispId}', '8')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">8</button>
+                            <button onclick="calcInput('${dispId}', '9')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">9</button>
+                            <button onclick="calcInput('${dispId}', '*')" class="py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">*</button>
+                            <button onclick="calcInput('${dispId}', '4')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">4</button>
+                            <button onclick="calcInput('${dispId}', '5')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">5</button>
+                            <button onclick="calcInput('${dispId}', '6')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">6</button>
+                            <button onclick="calcInput('${dispId}', '-')" class="py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">-</button>
+                            <button onclick="calcInput('${dispId}', '1')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">1</button>
+                            <button onclick="calcInput('${dispId}', '2')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">2</button>
+                            <button onclick="calcInput('${dispId}', '3')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">3</button>
+                            <button onclick="calcInput('${dispId}', '+')" class="py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">+</button>
+                            <button onclick="calcInput('${dispId}', '0')" class="col-span-2 py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">0</button>
+                            <button onclick="calcInput('${dispId}', '.')" class="py-1 bg-[#ece9d8] text-blue-800 border border-gray-500 shadow-sm active:shadow-inner">.</button>
+                            <button onclick="calcInput('${dispId}', '=')" class="py-1 bg-[#ece9d8] text-red-700 border border-gray-500 shadow-sm active:shadow-inner">=</button>
+                        </div>
+                    </div>`;
+            } else if (type === 'cmd') {
+                title = 'C:\\WINDOWS\\system32\\cmd.exe';
+                width = 'w-96 sm:w-[460px]';
+                const outId = 'cmd-out-' + id;
+                content = `
+                    <div class="bg-black text-[#c0c0c0] font-mono text-xs p-2 h-60 flex flex-col justify-between overflow-hidden" onclick="this.querySelector('input').focus()">
+                        <div id="${outId}" class="overflow-y-auto flex-1 whitespace-pre-wrap leading-snug">Microsoft Windows XP [Версия 5.1.2600]
+(С) Корпорация Майкрософт, 1985-2001.
+
+Введите "help" для списка команд.
+</div>
+                        <div class="flex items-center gap-1 pt-1">
+                            <span>C:\\Documents and Settings\\User&gt;</span>
+                            <input type="text" class="bg-black text-[#c0c0c0] font-mono text-xs outline-none flex-1" onkeydown="handleCmd(event, '${outId}')" autofocus>
+                        </div>
+                    </div>`;
+            } else if (type === 'ie') {
+                title = 'Internet Explorer';
+                width = 'w-96 sm:w-[500px]';
+                content = `
+                    <div class="bg-[#ece9d8] text-xs border-b border-gray-400">
+                        <div class="px-2 py-1 flex gap-3 border-b border-gray-300">
+                            <span class="cursor-pointer hover:underline">Файл</span>
+                            <span class="cursor-pointer hover:underline">Правка</span>
+                            <span class="cursor-pointer hover:underline">Вид</span>
+                            <span class="cursor-pointer hover:underline">Избранное</span>
+                        </div>
+                        <div class="px-2 py-1 flex items-center gap-2">
+                            <span class="text-gray-600">Адрес:</span>
+                            <input type="text" value="http://www.google.com" class="flex-1 bg-white border border-gray-400 px-1 py-0.5 text-xs outline-none">
+                            <button class="px-2 py-0.5 bg-[#ece9d8] border border-gray-500 text-[11px] font-bold">Переход</button>
+                        </div>
+                    </div>
+                    <div class="bg-white h-56 p-6 flex flex-col items-center justify-center text-center gap-3">
+                        <div class="text-3xl font-serif font-bold tracking-tight">
+                            <span class="text-[#1a0dab]">G</span><span class="text-[#e03c31]">o</span><span class="text-[#f4b400]">o</span><span class="text-[#1a0dab]">g</span><span class="text-[#0f9d58]">l</span><span class="text-[#e03c31]">e</span>
+                        </div>
+                        <input type="text" placeholder="Поиск в Интернете..." class="w-3/4 border border-gray-400 px-2 py-1 text-xs outline-none">
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1 bg-[#ece9d8] border border-gray-400 text-xs">Поиск в Google</button>
+                            <button class="px-3 py-1 bg-[#ece9d8] border border-gray-400 text-xs">Мне повезёт!</button>
+                        </div>
+                        <div class="text-[10px] text-gray-500 mt-4">©2004 Google — Режим ретро-симулятора</div>
+                    </div>`;
+            } else if (type === 'recycle-bin') {
+                title = 'Корзина';
+                content = `
+                    <div class="p-6 bg-white h-44 flex flex-col items-center justify-center text-gray-500 text-xs gap-2">
+                        <span class="text-4xl">🗑️</span>
+                        <span>Корзина пуста</span>
+                    </div>`;
+            } else if (type === 'folders') {
+                title = 'Папки';
+                width = 'w-80 sm:w-96';
+                content = `
+                    <div class="p-4 bg-white h-48 grid grid-cols-3 gap-4 text-xs text-gray-800 content-start">
+                        <div class="flex flex-col items-center gap-1 p-2 hover:bg-blue-100 rounded cursor-pointer">
+                            <span class="text-3xl">📁</span><span class="text-center">Мои документы</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1 p-2 hover:bg-blue-100 rounded cursor-pointer">
+                            <span class="text-3xl">📁</span><span class="text-center">Музыка</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1 p-2 hover:bg-blue-100 rounded cursor-pointer">
+                            <span class="text-3xl">📁</span><span class="text-center">Рисунки</span>
+                        </div>
+                    </div>`;
+            } else if (type === 'control-panel') {
+                title = 'Панель управления';
+                width = 'w-96';
+                content = `
+                    <div class="p-4 bg-white h-52 grid grid-cols-2 gap-3 text-xs text-gray-800">
+                        <div class="flex items-center gap-2 p-2 hover:bg-blue-100 rounded cursor-pointer" onclick="openWindow('wallpaper-settings')">
+                            <span class="text-2xl">🖥️</span><div><div class="font-bold">Экран</div><div class="text-[10px] text-gray-500">Темы и обои</div></div>
+                        </div>
+                        <div class="flex items-center gap-2 p-2 hover:bg-blue-100 rounded cursor-pointer">
+                            <span class="text-2xl">🔊</span><div><div class="font-bold">Звук и аудио</div><div class="text-[10px] text-gray-500">Громкость и схемы</div></div>
+                        </div>
+                        <div class="flex items-center gap-2 p-2 hover:bg-blue-100 rounded cursor-pointer" onclick="openWindow('cmd')">
+                            <span class="text-2xl">⚙️</span><div><div class="font-bold">Система</div><div class="text-[10px] text-gray-500">Свойства Windows XP</div></div>
+                        </div>
+                        <div class="flex items-center gap-2 p-2 hover:bg-blue-100 rounded cursor-pointer">
+                            <span class="text-2xl">🕒</span><div><div class="font-bold">Дата и время</div><div class="text-[10px] text-gray-500">Часовой пояс</div></div>
+                        </div>
+                    </div>`;
+            } else if (type === 'wallpaper-settings') {
+                title = 'Свойства: Экран (Обои)';
+                width = 'w-80 sm:w-[420px]';
+                content = `
+                    <div class="p-3 bg-[#ece9d8] text-xs text-gray-800 flex flex-col gap-3">
+                        <div class="font-bold text-[#003399]">Выберите обои из галереи:</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <button onclick="setWallpaper('xp-bliss')" class="p-1.5 bg-white border border-gray-400 hover:border-blue-500 rounded flex flex-col items-center gap-1">
+                                <div class="w-full h-10 rounded bg-gradient-to-b from-[#2b7de9] via-[#5fa8f5] to-[#52a62b]"></div>
+                                <span class="text-[10px]">Bliss (XP)</span>
+                            </button>
+                            <button onclick="setWallpaper('win7-harmony')" class="p-1.5 bg-white border border-gray-400 hover:border-blue-500 rounded flex flex-col items-center gap-1">
+                                <div class="w-full h-10 rounded bg-gradient-to-br from-[#0058b0] via-[#0d7fd6] to-[#00d4ff]"></div>
+                                <span class="text-[10px]">Harmony (7)</span>
+                            </button>
+                            <button onclick="setWallpaper('sunset')" class="p-1.5 bg-white border border-gray-400 hover:border-blue-500 rounded flex flex-col items-center gap-1">
+                                <div class="w-full h-10 rounded bg-gradient-to-br from-[#ff7e5f] via-[#feb47b] to-[#6a3093]"></div>
+                                <span class="text-[10px]">Закат</span>
+                            </button>
+                            <button onclick="setWallpaper('cosmos')" class="p-1.5 bg-white border border-gray-400 hover:border-blue-500 rounded flex flex-col items-center gap-1">
+                                <div class="w-full h-10 rounded bg-gradient-to-br from-[#0f2027] via-[#203a43] to-[#2c5364]"></div>
+                                <span class="text-[10px]">Космос</span>
+                            </button>
+                            <button onclick="setWallpaper('mint')" class="p-1.5 bg-white border border-gray-400 hover:border-blue-500 rounded flex flex-col items-center gap-1">
+                                <div class="w-full h-10 rounded bg-gradient-to-br from-[#11998e] to-[#38ef7d]"></div>
+                                <span class="text-[10px]">Мята</span>
+                            </button>
+                            <button onclick="setWallpaper('classic-blue')" class="p-1.5 bg-white border border-gray-400 hover:border-blue-500 rounded flex flex-col items-center gap-1">
+                                <div class="w-full h-10 rounded bg-[#008080]"></div>
+                                <span class="text-[10px]">Классика</span>
+                            </button>
+                        </div>
+                        <div class="border-t border-gray-300 pt-2 flex flex-col gap-1.5">
+                            <label class="font-bold text-[#003399]">Или загрузите фото с устройства:</label>
+                            <input type="file" accept="image/*" onchange="uploadWallpaper(event)" class="text-[11px] bg-white p-1 border border-gray-400 rounded cursor-pointer">
+                        </div>
+                        <div class="text-[10px] text-gray-500">Обои применяются сразу к Windows XP и Windows 7.</div>
+                    </div>`;
+            } else if (type === 'error-demo') {
+                title = 'Системная ошибка';
+                width = 'w-72';
+                content = `
+                    <div class="p-4 bg-[#ece9d8] flex flex-col gap-4">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">❌</span>
+                            <span class="text-xs text-gray-800">Программа выполнила недопустимую операцию и будет закрыта.</span>
+                        </div>
+                        <div class="flex justify-center">
+                            <button onclick="closeWindow('${id}')" class="px-6 py-1 bg-[#ece9d8] border-2 border-t-white border-l-white border-b-gray-600 border-r-gray-600 text-xs font-bold active:border-t-gray-600 active:border-l-gray-600">ОК</button>
+                        </div>
+                    </div>`;
+            }
+
+            const win = document.createElement('div');
+            win.id = id;
+            win.className = `xp-window pointer-events-auto absolute ${width} bg-[#ece9d8] flex flex-col overflow-hidden`;
+            win.style.left = `${40 + Math.random() * 80}px`;
+            win.style.top = `${40 + Math.random() * 60}px`;
+            win.style.zIndex = ++zIndexCounter;
+
+            win.onmousedown = () => { win.style.zIndex = ++zIndexCounter; };
+
+            win.innerHTML = `
+                <div class="xp-titlebar px-2 py-1 flex items-center justify-between text-white cursor-move touch-none" onmousedown="startDrag(event, '${id}')" ontouchstart="startDrag(event, '${id}')">
+                    <span class="text-xs font-bold truncate drop-shadow">${title}</span>
+                    <div class="flex gap-1">
+                        <button onclick="closeWindow('${id}')" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" class="w-5 h-5 bg-[#e04a3f] hover:bg-[#ff5f52] border border-white/80 rounded-sm text-[10px] font-bold flex items-center justify-center shadow">✕</button>
+                    </div>
+                </div>
+                ${content}
+            `;
+
+            container.appendChild(win);
+
+            // Добавляем кнопку окна на панель задач
+            const taskbar = document.getElementById('taskbar-items');
+            if (taskbar) {
+                const tbBtn = document.createElement('button');
+                tbBtn.id = 'tb-' + id;
+                tbBtn.className = 'h-7 px-3 max-w-[140px] truncate bg-[#3c81f3] hover:bg-[#5394ff] text-white text-xs rounded-sm border border-[#1a4ea8] shadow-inner flex items-center';
+                tbBtn.textContent = title;
+                tbBtn.onclick = () => {
+                    const target = document.getElementById(id);
+                    if (target) target.style.zIndex = ++zIndexCounter;
+                };
+                taskbar.appendChild(tbBtn);
+            }
+        }
+
+        function closeWindow(id) {
+            const win = document.getElementById(id);
+            if (win) win.remove();
+            const tbBtn = document.getElementById('tb-' + id);
+            if (tbBtn) tbBtn.remove();
+        }
+
+        // Смена обоев для Windows XP и Windows 7
+        function applyWallpaperStyle(bgImage, bgValue) {
+            const xp = document.getElementById('desktop');
+            const w7 = document.getElementById('win7-desktop');
+            const w7Img = document.getElementById('win7-wallpaper-img');
+            if (xp) {
+                xp.style.backgroundImage = bgImage || 'none';
+                xp.style.background = bgValue || '';
+                if (bgImage) {
+                    xp.style.backgroundSize = 'cover';
+                    xp.style.backgroundPosition = 'center';
+                    xp.style.backgroundRepeat = 'no-repeat';
+                }
+            }
+            if (w7) {
+                w7.style.backgroundImage = bgImage || 'none';
+                w7.style.background = bgValue || '';
+                if (bgImage) {
+                    w7.style.backgroundSize = 'cover';
+                    w7.style.backgroundPosition = 'center';
+                    w7.style.backgroundRepeat = 'no-repeat';
+                }
+            }
+            if (w7Img) {
+                w7Img.style.display = 'none';
+                const fallbackSvg = w7Img.nextElementSibling;
+                if (fallbackSvg) fallbackSvg.classList.add('hidden');
+            }
+        }
+
+        function setWallpaper(preset) {
+            const w7Img = document.getElementById('win7-wallpaper-img');
+            if (preset === 'xp-bliss') {
+                applyWallpaperStyle("url('https://upload.wikimedia.org/wikipedia/en/2/27/Bliss_%28Windows_XP%29.png')", '');
+            } else if (preset === 'win7-harmony') {
+                applyWallpaperStyle("url('https://raw.githubusercontent.com/pradyunsg/windows7-wallpapers/main/img0.jpg')", '');
+                if (w7Img) {
+                    w7Img.style.display = '';
+                    w7Img.src = 'https://raw.githubusercontent.com/pradyunsg/windows7-wallpapers/main/img0.jpg';
+                }
+            } else if (preset === 'sunset') {
+                applyWallpaperStyle('', 'linear-gradient(135deg, #ff7e5f 0%, #feb47b 50%, #6a3093 100%)');
+            } else if (preset === 'cosmos') {
+                applyWallpaperStyle('', 'linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)');
+            } else if (preset === 'mint') {
+                applyWallpaperStyle('', 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)');
+            } else if (preset === 'classic-blue') {
+                applyWallpaperStyle('', '#008080');
+            }
+        }
+
+        function uploadWallpaper(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                applyWallpaperStyle(`url('${e.target.result}')`, '');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Логика калькулятора
+        function calcInput(dispId, key) {
+            const disp = document.getElementById(dispId);
+            if (!disp) return;
+            if (key === 'C') {
+                disp.value = '0';
+            } else if (key === 'BS') {
+                disp.value = disp.value.length > 1 ? disp.value.slice(0, -1) : '0';
+            } else if (key === '=') {
+                try {
+                    if (/^[0-9+\-*/.() ]+$/.test(disp.value)) {
+                        disp.value = String(Function('"use strict";return (' + disp.value + ')')());
+                    }
+                } catch (e) {
+                    disp.value = 'Ошибка';
+                }
+            } else {
+                disp.value = (disp.value === '0' || disp.value === 'Ошибка') ? key : disp.value + key;
+            }
+        }
+
+        // Логика командной строки CMD
+        function handleCmd(e, outId) {
+            if (e.key !== 'Enter') return;
+            const input = e.target;
+            const cmd = input.value.trim();
+            const out = document.getElementById(outId);
+            out.textContent += `\nC:\\Documents and Settings\\User> ${cmd}\n`;
+            const lower = cmd.toLowerCase();
+            if (lower === 'help') {
+                out.textContent += `Доступные команды: HELP, VER, DIR, CLS, DATE, ECHO [текст]\n`;
+            } else if (lower === 'ver') {
+                out.textContent += `Microsoft Windows XP [Версия 5.1.2600]\n`;
+            } else if (lower === 'dir') {
+                out.textContent += ` Том в устройстве C не имеет метки.\n Содержимое папки C:\\Documents and Settings\\User\n\n <DIR>  Desktop\n <DIR>  My Documents\n        readme.txt\n`;
+            } else if (lower === 'cls') {
+                out.textContent = '';
+            } else if (lower === 'date') {
+                out.textContent += `Текущая дата: ${new Date().toLocaleDateString('ru-RU')}\n`;
+            } else if (lower.startsWith('echo ')) {
+                out.textContent += `${cmd.slice(5)}\n`;
+            } else if (cmd !== '') {
+                out.textContent += `"${cmd}" не является внутренней или внешней командой.\n`;
+            }
+            input.value = '';
+            out.scrollTop = out.scrollHeight;
+        }
+
+        let draggingWin = null;
+        let offsetX = 0, offsetY = 0;
+
+        function startDrag(e, id) {
+            if (e.target.tagName === 'BUTTON') return;
+            draggingWin = document.getElementById(id);
+            draggingWin.style.zIndex = ++zIndexCounter;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            offsetX = clientX - draggingWin.offsetLeft;
+            offsetY = clientY - draggingWin.offsetTop;
+            document.addEventListener('mousemove', onDrag);
+            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('touchmove', onDrag, { passive: false });
+            document.addEventListener('touchend', stopDrag);
+        }
+
+        function onDrag(e) {
+            if (!draggingWin) return;
+            if (e.touches) e.preventDefault();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            draggingWin.style.left = `${clientX - offsetX}px`;
+            draggingWin.style.top = `${clientY - offsetY}px`;
+        }
+
+        function stopDrag() {
+            draggingWin = null;
+            document.removeEventListener('mousemove', onDrag);
+            document.removeEventListener('mouseup', stopDrag);
+            document.removeEventListener('touchmove', onDrag);
+            document.removeEventListener('touchend', stopDrag);
+        }
+    </script>
+</body>
+</html>
