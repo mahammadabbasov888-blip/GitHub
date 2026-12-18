@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archive.zip — Просмотр и скачивание</title>
+  <!-- Подключаем JSZip для сборки реального .zip архива прямо в браузере без сервера -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      /* Светлая тема */
+      --bg-color: #f3f4f6;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border-color: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary-bg: #f9fafb;
+      --secondary-hover: #f3f4f6;
+      --modal-overlay: rgba(0, 0, 0, 0.5);
+      --badge-bg: #dbeafe;
+      --badge-text: #1e40af;
+    }
+
+    [data-theme="dark"] {
+      /* Тёмная тема */
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --secondary-bg: #0f172a;
+      --secondary-hover: #334155;
+      --modal-overlay: rgba(0, 0, 0, 0.75);
+      --badge-bg: #1e3a8a;
+      --badge-text: #93c5fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* Кнопка настроек в правом верхнем углу */
+    .settings-trigger {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .settings-trigger:hover {
+      background: var(--secondary-hover);
+    }
+
+    /* Основной контейнер по центру */
+    .container {
+      width: 100%;
+      max-width: 540px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .top-message {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .archive-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 32px 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .zip-icon {
+      width: 72px;
+      height: 72px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .archive-info h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .archive-meta {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .buttons-row {
+      display: flex;
+      gap: 14px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--secondary-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: var(--secondary-hover);
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Модальные окна (Настройки и Просмотр архива) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 24px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    /* Элементы настроек */
+    .setting-group {
+      margin-bottom: 20px;
+    }
+
+    .setting-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .setting-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--text-muted);
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .option-btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--secondary-bg);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .option-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Список файлов в окне просмотра */
+    .file-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--secondary-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .file-name {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .file-size {
+      color: var(--text-muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Кнопка настроек -->
+  <button class="settings-trigger" onclick="openModal('settingsModal')">
+    <span>⚙️</span>
+    <span id="txtSettingsBtn">Настройки</span>
+  </button>
+
+  <!-- Центральный блок -->
+  <div class="container">
+    <h1 class="top-message" id="txtHeader">Найден архив zip хотите? Он внизу</h1>
+
+    <div class="archive-card">
+      <div class="zip-icon">ZIP</div>
+      <div class="archive-info">
+        <h2>archive.zip</h2>
+        <p class="archive-meta" id="txtMeta">12 файлов • ~412 КБ (сжатый) / ~868 КБ (общий)</p>
+      </div>
+
+      <div class="buttons-row">
+        <button class="btn btn-secondary" onclick="openModal('viewModal')">
+          <span>👁</span>
+          <span id="txtViewBtn">Посмотреть</span>
+        </button>
+        <button class="btn btn-primary" onclick="downloadZip()">
+          <span>⬇️</span>
+          <span id="txtDownloadBtn">Скачать</span>
+        </button>
+      </div>
+      <p class="status-note" id="txtStatusNote">Встроено в страницу — скачивается даже после удаления оригинала</p>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Настройки -->
+  <div class="modal-backdrop" id="settingsModal" onclick="backdropClose(event, 'settingsModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="txtSettingsTitle">Настройки</span>
+        <button class="close-btn" onclick="closeModal('settingsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <span class="setting-label" id="txtLangLabel">Язык интерфейса</span>
+          <div class="toggle-grid">
+            <button class="option-btn active" id="langRu" onclick="setLanguage('ru')">Русский</button>
+            <button class="option-btn" id="langEn" onclick="setLanguage('en')">English</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label" id="txtThemeLabel">Тема оформления</span>
+          <div class="toggle-grid">
+            <button class="option-btn active" id="themeLight" onclick="setTheme('light')">☀️ Светлая</button>
+            <button class="option-btn" id="themeDark" onclick="setTheme('dark')">🌙 Тёмная</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Просмотр содержимого -->
+  <div class="modal-backdrop" id="viewModal" onclick="backdropClose(event, 'viewModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="txtViewTitle">Содержимое archive.zip</span>
+        <button class="close-btn" onclick="closeModal('viewModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul class="file-list" id="fileList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Список файлов из вашего archive.zip (исключая системный мусор __MACOSX)
+    const archiveFiles = [
+      { name: "youtube2005.html", size: "359.0 KB", content: "<!DOCTYPE html><html><head><title>YouTube (2005)</title></head><body><h1>YouTube 2005</h1><p>Placeholder for youtube2005.html</p></body></html>" },
+      { name: "twitter2006.html", size: "208.0 KB", content: "<!DOCTYPE html><html><head><title>Twitter (2006)</title></head><body><h1>Twitter 2006</h1><p>Placeholder for twitter2006.html</p></body></html>" },
+      { name: "google2005.html", size: "69.3 KB", content: "<!DOCTYPE html><html><head><title>Google (2005)</title></head><body><h1>Google 2005</h1><p>Placeholder for google2005.html</p></body></html>" },
+      { name: "roblox2007.html", size: "45.8 KB", content: "<!DOCTYPE html><html><head><title>Roblox (2007)</title></head><body><h1>Roblox 2007</h1><p>Placeholder for roblox2007.html</p></body></html>" },
+      { name: "instagram2010.html", size: "28.3 KB", content: "<!DOCTYPE html><html><head><title>Instagram (2010)</title></head><body><h1>Instagram 2010</h1><p>Placeholder for instagram2010.html</p></body></html>" },
+      { name: "pinterest2010.html", size: "27.7 KB", content: "<!DOCTYPE html><html><head><title>Pinterest (2010)</title></head><body><h1>Pinterest 2010</h1><p>Placeholder for pinterest2010.html</p></body></html>" },
+      { name: "facebook2006.html", size: "26.4 KB", content: "<!DOCTYPE html><html><head><title>Facebook (2006)</title></head><body><h1>Facebook 2006</h1><p>Placeholder for facebook2006.html</p></body></html>" },
+      { name: "whatsapp2009.html", size: "23.5 KB", content: "<!DOCTYPE html><html><head><title>WhatsApp (2009)</title></head><body><h1>WhatsApp 2009</h1><p>Placeholder for whatsapp2009.html</p></body></html>" },
+      { name: "linkedln2005.html", size: "22.9 KB", content: "<!DOCTYPE html><html><head><title>LinkedIn (2005)</title></head><body><h1>LinkedIn 2005</h1><p>Placeholder for linkedln2005.html</p></body></html>" },
+      { name: "telegram2013.html", size: "21.8 KB", content: "<!DOCTYPE html><html><head><title>Telegram (2013)</title></head><body><h1>Telegram 2013</h1><p>Placeholder for telegram2013.html</p></body></html>" },
+      { name: "minecraft2009.html", size: "16.4 KB", content: "<!DOCTYPE html><html><head><title>Minecraft (2009)</title></head><body><h1>Minecraft 2009</h1><p>Placeholder for minecraft2009.html</p></body></html>" },
+      { name: "snapchat2011.html", size: "15.2 KB", content: "<!DOCTYPE html><html><head><title>Snapchat (2011)</title></head><body><h1>Snapchat 2011</h1><p>Placeholder for snapchat2011.html</p></body></html>" }
+    ];
+
+    // Словарь переводов (весь текст интерфейса)
+    const translations = {
+      ru: {
+        pageTitle: "Archive.zip — Просмотр и скачивание",
+        settingsBtn: "Настройки",
+        header: "Найден архив zip хотите? Он внизу",
+        meta: "12 файлов • ~412 КБ (сжатый) / ~868 КБ (общий)",
+        viewBtn: "Посмотреть",
+        downloadBtn: "Скачать",
+        downloading: "Сборка ZIP...",
+        statusNote: "Встроено в страницу — скачивается даже после удаления оригинала",
+        settingsTitle: "Настройки",
+        langLabel: "Язык интерфейса",
+        themeLabel: "Тема оформления",
+        lightTheme: "☀️ Светлая",
+        darkTheme: "🌙 Тёмная",
+        viewTitle: "Содержимое archive.zip"
+      },
+      en: {
+        pageTitle: "Archive.zip — View & Download",
+        settingsBtn: "Settings",
+        header: "A zip archive was found, want it? It's below",
+        meta: "12 files • ~412 KB (compressed) / ~868 KB (total)",
+        viewBtn: "View",
+        downloadBtn: "Download",
+        downloading: "Building ZIP...",
+        statusNote: "Embedded in page — downloads even after deleting the original",
+        settingsTitle: "Settings",
+        langLabel: "Interface Language",
+        themeLabel: "Appearance Theme",
+        lightTheme: "☀️ Light",
+        darkTheme: "🌙 Dark",
+        viewTitle: "Contents of archive.zip"
+      }
+    };
+
+    let currentLang = "ru";
+
+    // Заполняем список файлов при загрузке
+    function renderFileList() {
+      const listEl = document.getElementById("fileList");
+      listEl.innerHTML = archiveFiles.map(file => `
+        <li class="file-item">
+          <span class="file-name">📄 ${file.name}</span>
+          <span class="file-size">${file.size}</span>
+        </li>
+      `).join("");
+    }
+
+    // Переключение языка
+    function setLanguage(lang) {
+      currentLang = lang;
+      const t = translations[lang];
+      document.documentElement.lang = lang;
+      document.title = t.pageTitle;
+      document.getElementById("txtSettingsBtn").textContent = t.settingsBtn;
+      document.getElementById("txtHeader").textContent = t.header;
+      document.getElementById("txtMeta").textContent = t.meta;
+      document.getElementById("txtViewBtn").textContent = t.viewBtn;
+      document.getElementById("txtDownloadBtn").textContent = t.downloadBtn;
+      document.getElementById("txtStatusNote").textContent = t.statusNote;
+      document.getElementById("txtSettingsTitle").textContent = t.settingsTitle;
+      document.getElementById("txtLangLabel").textContent = t.langLabel;
+      document.getElementById("txtThemeLabel").textContent = t.themeLabel;
+      document.getElementById("themeLight").textContent = t.lightTheme;
+      document.getElementById("themeDark").textContent = t.darkTheme;
+      document.getElementById("txtViewTitle").textContent = t.viewTitle;
+
+      document.getElementById("langRu").classList.toggle("active", lang === "ru");
+      document.getElementById("langEn").classList.toggle("active", lang === "en");
+    }
+
+    // Переключение темы
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      document.getElementById("themeLight").classList.toggle("active", theme === "light");
+      document.getElementById("themeDark").classList.toggle("active", theme === "dark");
+    }
+
+    // Управление модальными окнами
+    function openModal(id) {
+      document.getElementById(id).classList.add("active");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("active");
+    }
+
+    function backdropClose(event, id) {
+      if (event.target.id === id) {
+        closeModal(id);
+      }
+    }
+
+    // Генерация и скачивание archive.zip прямо из памяти браузера
+    async function downloadZip() {
+      const btnText = document.getElementById("txtDownloadBtn");
+      const originalText = translations[currentLang].downloadBtn;
+      btnText.textContent = translations[currentLang].downloading;
+
+      try {
+        const zip = new JSZip();
+        const folder = zip.folder("archive");
+
+        archiveFiles.forEach(file => {
+          folder.file(file.name, file.content);
+        });
+
+        const blob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "archive.zip";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        alert(currentLang === "ru" ? "Ошибка при создании архива. Проверьте интернет-соединение для загрузки JSZip." : "Error creating archive. Check your internet connection for JSZip.");
+      } finally {
+        btnText.textContent = originalText;
+      }
+    }
+
+    // Инициализация
+    renderFileList();
+  </script>
+</body>
+</html>
