@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pinterest — 2010 Archive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #f4f1ea !important;
+      color: #44403a;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .pin-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(180deg, #ffffff 0%, #f3f1ec 100%);
+      border-bottom: 1px solid #d6d2c9;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .pin-logo {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      color: #cb2027;
+      text-shadow: 0 1px 0 #ffffff;
+      letter-spacing: -0.02em;
+    }
+
+    .pin-logo-sticker {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      user-select: none;
+    }
+
+    .pin-logo-sticker svg {
+      height: 34px;
+      width: auto;
+      display: block;
+    }
+
+    .invite-banner {
+      background: linear-gradient(180deg, #fffdf2 0%, #f7f2d4 100%);
+      border-bottom: 1px solid #dfd8b3;
+    }
+
+    .sub-bar {
+      background: #faf9f5;
+      border-bottom: 1px solid #e2dfd7;
+    }
+
+    .btn-retro {
+      background: linear-gradient(180deg, #ffffff 0%, #ece9e2 100%);
+      border: 1px solid #c9c5bc;
+      color: #4a4640;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .btn-retro:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #e2ded5 100%);
+    }
+
+    .btn-repin {
+      background: linear-gradient(180deg, #f8e6e6 0%, #e5b8b8 100%);
+      border: 1px solid #c98c8c;
+      color: #6b1d1d;
+    }
+
+    .btn-repin:hover {
+      filter: brightness(0.97);
+    }
+
+    .masonry-grid {
+      column-count: 1;
+      column-gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .masonry-grid { column-count: 2; }
+    }
+
+    @media (min-width: 820px) {
+      .masonry-grid { column-count: 3; }
+    }
+
+    @media (min-width: 1080px) {
+      .masonry-grid { column-count: 5; }
+    }
+
+    .pin-card {
+      break-inside: avoid;
+      background: #ffffff;
+      border: 1px solid #dad6cd;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      margin-bottom: 12px;
+      border-radius: 1px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .price-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #c9c4b8;
+      color: #3a3630;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .cat-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 2px;
+      border: 1px solid #dfd8b3;
+      background: #fffdf5;
+      color: #6d665b;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .cat-pill.active {
+      background: #cb2027;
+      border-color: #a6181e;
+      color: #ffffff;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="pin-header">
+    <div class="max-w-[1360px] mx-auto px-3 sm:px-4 h-12 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="#top" id="logoReset" class="pin-logo-sticker shrink-0" aria-label="Pinterest">
+          <svg viewBox="0 0 360 112" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pinterest">
+            <defs>
+              <g id="pinWordmark">
+                <text
+                  x="22"
+                  y="78"
+                  transform="rotate(-5 180 62)"
+                  fill="currentColor"
+                  font-family="Georgia, 'Times New Roman', serif"
+                  font-style="italic"
+                  font-weight="700"
+                  font-size="68"
+                  letter-spacing="-2.5"
+                >Pinterest</text>
+              </g>
+            </defs>
+
+            <!-- Outer sticker border (gray + white) -->
+            <g transform="translate(0, 2)" stroke="#b8b5ae" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#b8b5ae">
+              <use href="#pinWordmark" class="text-[#b8b5ae]"/>
+            </g>
+            <g transform="translate(0, 2)" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+              <use href="#pinWordmark" class="text-white"/>
+            </g>
+
+            <!-- Multi-layer blue 3D offset shadows -->
+            <g transform="translate(-8, 13)" stroke="#7b9fc2" stroke-width="5" stroke-linejoin="round" fill="#7b9fc2">
+              <use href="#pinWordmark" class="text-[#7b9fc2]"/>
+            </g>
+            <g transform="translate(-5, 9)" stroke="#c7dcf0" stroke-width="4" stroke-linejoin="round" fill="#c7dcf0">
+              <use href="#pinWordmark" class="text-[#c7dcf0]"/>
+            </g>
+            <g transform="translate(-3, 5)" stroke="#7a9fc2" stroke-width="3" stroke-linejoin="round" fill="#7a9fc2">
+              <use href="#pinWordmark" class="text-[#7a9fc2]"/>
+            </g>
+
+            <!-- Main dark ink wordmark -->
+            <g transform="translate(0, 0)" fill="#0b0b0c">
+              <use href="#pinWordmark" class="text-[#0b0b0c]"/>
+            </g>
+          </svg>
+        </a>
+        <div class="hidden sm:flex items-center bg-white border border-[#cfcbc2] rounded-[2px] px-2 h-7 w-52 md:w-64">
+          <input id="searchInput" type="text" placeholder="Search" class="w-full text-xs bg-transparent outline-none text-[#44403a]" />
+        </div>
+      </div>
+      <nav class="flex items-center gap-3 text-xs font-semibold text-[#555049]">
+        <button id="openAddBtn" type="button" class="hover:text-[#cb2027] cursor-pointer">Add</button>
+        <button type="button" data-filter-board="boards" class="hover:text-[#cb2027] cursor-pointer">Boards</button>
+        <button type="button" data-filter-board="people" class="hover:text-[#cb2027] cursor-pointer">People</button>
+        <button type="button" data-info="About Pinterest (2010): A visual catalog for organizing things you love." class="hover:text-[#cb2027] cursor-pointer">About</button>
+        <button type="button" data-info="Invite-only beta archive mode active." class="hover:text-[#cb2027] cursor-pointer">Login</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Invite Banner -->
+  <section class="invite-banner">
+    <div class="max-w-[1360px] mx-auto px-3 sm:px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <h1 class="text-[20px] sm:text-[22px] font-bold text-[#2f2b26] leading-tight">
+          Pinterest is a place to catalog the things you love.
+        </h1>
+        <button id="inviteBtn" type="button" class="mt-2 btn-retro px-3.5 py-1.5 rounded-[3px] text-xs font-bold cursor-pointer">
+          Request an Invite »
+        </button>
+      </div>
+      <div class="hidden sm:flex items-center gap-1.5 bg-white/80 border border-[#dfd8b3] p-1.5 rounded-[2px] shrink-0">
+        <span class="px-2 py-1 text-[11px] bg-[#f4f1ea] border border-[#dad6cd] text-[#555]">Home</span>
+        <span class="px-2 py-1 text-[11px] bg-[#f4f1ea] border border-[#dad6cd] text-[#555]">Objects</span>
+        <span class="px-2 py-1 text-[11px] bg-[#f4f1ea] border border-[#dad6cd] text-[#555]">Gifts</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sub-navigation -->
+  <div class="sub-bar">
+    <div class="max-w-[1360px] mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-1.5 text-[#555]">
+        <button type="button" data-tab="popular" class="font-bold text-[#222] hover:underline cursor-pointer">Popular</button>
+        <span>/</span>
+        <button type="button" data-tab="everything" class="text-[#cb2027] hover:underline cursor-pointer">Everything</button>
+        <span>/</span>
+        <button type="button" data-tab="gifts" class="text-[#cb2027] hover:underline cursor-pointer">Gifts</button>
+      </div>
+      <div class="text-[11px] text-[#777]">
+        re-Pin (ré-pin) <span class="px-1 py-0.5 bg-white border border-[#d6d2c9] rounded-[2px] font-mono">v</span> to post another person's pin to your own pinboard
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-[1360px] mx-auto px-3 sm:px-4 py-4">
+    <div class="flex flex-col lg:flex-row items-start gap-3.5">
+      <aside class="w-full lg:w-[148px] shrink-0 bg-[#faf8f3] border border-[#d6d2c9] rounded-[2px] p-2">
+        <div id="categoryBar" class="flex flex-wrap lg:flex-col gap-1"></div>
+      </aside>
+
+      <div class="flex-1 min-w-0 w-full">
+        <div id="pinGrid" class="masonry-grid"></div>
+        <div class="mt-5 mb-8 flex justify-center">
+          <button id="fetchMoreBtn" type="button" class="btn-retro px-5 py-2 rounded-[3px] text-xs font-semibold cursor-pointer">
+            • Fetching pins...
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Pin Modal -->
+  <div id="addModal" class="fixed inset-0 bg-black/45 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white border border-[#c9c5bc] rounded-[3px] max-w-md w-full shadow-lg overflow-hidden">
+      <div class="pin-header px-4 py-2.5 flex items-center justify-between">
+        <span class="text-sm font-bold text-[#333]">Add a Pin</span>
+        <button id="closeAddBtn" type="button" class="text-[#666] hover:text-[#cb2027] text-sm cursor-pointer">✕</button>
+      </div>
+      <form id="addPinForm" class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1 text-[#444]">Caption</label>
+          <input id="pinCaption" type="text" required placeholder="e.g. Vintage brass lamp" class="w-full border border-[#cfcbc2] rounded-[2px] px-2.5 py-1.5 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold mb-1 text-[#444]">Category</label>
+            <select id="pinCategory" class="w-full border border-[#cfcbc2] rounded-[2px] px-2 py-1.5 bg-white outline-none">
+              <option>Buyable</option>
+              <option>Food + Drink</option>
+              <option>Design</option>
+              <option>Fashion</option>
+              <option>Home + Furniture</option>
+              <option>Photography</option>
+              <option>Tech</option>
+              <option>Travel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1 text-[#444]">Price (optional)</label>
+            <input id="pinPrice" type="text" placeholder="$45" class="w-full border border-[#cfcbc2] rounded-[2px] px-2.5 py-1.5 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-[#444]">Board</label>
+          <input id="pinBoard" type="text" value="Things I Love" class="w-full border border-[#cfcbc2] rounded-[2px] px-2.5 py-1.5 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelAddBtn" class="btn-retro px-3 py-1.5 rounded-[2px] cursor-pointer">Cancel</button>
+          <button type="submit" class="btn-repin px-4 py-1.5 rounded-[2px] font-bold cursor-pointer">Pin it</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Info / Detail Modal -->
+  <div id="infoModal" class="fixed inset-0 bg-black/45 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white border border-[#c9c5bc] rounded-[3px] max-w-md w-full shadow-lg overflow-hidden">
+      <div class="pin-header px-4 py-2.5 flex items-center justify-between">
+        <span id="infoTitle" class="text-sm font-bold text-[#333]">Pinterest</span>
+        <button id="closeInfoBtn" type="button" class="text-[#666] hover:text-[#cb2027] text-sm cursor-pointer">✕</button>
+      </div>
+      <div id="infoBody" class="p-4 text-xs text-[#444] space-y-3"></div>
+      <div id="infoCommentBox" class="px-4 pb-4 hidden">
+        <form id="commentForm" class="flex gap-2">
+          <input id="commentInput" type="text" placeholder="Add a comment..." class="flex-1 border border-[#cfcbc2] rounded-[2px] px-2.5 py-1.5 text-xs outline-none" />
+          <button type="submit" class="btn-retro px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer">Post</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const CATEGORIES = [
+        'All', 'Buyable', 'Food + Drink', 'Travel', 'Art + Architecture',
+        'Design', 'Photography', 'Apparel', 'Home + Furniture', 'Prints',
+        'Products', 'Kids', 'Film + Music + Books', 'DIY', 'Science + Nature',
+        'Tech', 'Wedding + Events', 'People', 'Fashion', 'Gift Guides'
+      ];
+
+      function makePinSvg(title, sub, bg1, bg2, fg, w, h) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#g)"/>
+          <rect x="18" y="18" width="${w - 36}" height="${h - 36}" fill="none" stroke="${fg}" stroke-opacity="0.35" stroke-width="2"/>
+          <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="${fg}" font-family="Georgia, serif" font-size="22" font-weight="bold">${title}</text>
+          <text x="50%" y="60%" dominant-baseline="middle" text-anchor="middle" fill="${fg}" fill-opacity="0.85" font-family="Helvetica, Arial, sans-serif" font-size="13">${sub}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      let pins = [
+        {
+          id: 'p1', caption: 'woodgrain pendant with MUSHROOMS', category: 'Home + Furniture',
+          board: 'for the Home', author: 'PorterPorter', price: '', color: '#8d7b68',
+          image: makePinSvg('Pendant Lamp', 'Mushrooms', '#3b352f', '#6b5f53', '#f5efe6', 260, 390),
+          likes: 1, repins: 1, liked: false, saved: false,
+          comments: ['wool&misc: this so looks like a bong']
+        },
+        {
+          id: 'p2', caption: 'moroccan oil', category: 'Buyable',
+          board: 'Products I Love', author: 'Caitlin Beattie', price: '', color: '#4c7a5b',
+          image: makePinSvg('Moroccan Oil', 'Treatment', '#1f4435', '#3e735b', '#f2c95c', 260, 285),
+          likes: 2, repins: 4, liked: false, saved: false,
+          comments: ['Katie Coyle: This stuff IS THE BEST.']
+        },
+        {
+          id: 'p3', caption: 'Great skirt - beautiful lines - needs to be made in notleather.', category: 'Fashion',
+          board: 'Sew not mode.', author: 'Amy Boogie', price: '', color: '#b85d43',
+          image: makePinSvg('Pleated Skirt', 'Vintage', '#d8cfc2', '#b99c7c', '#7c2d12', 260, 220),
+          likes: 1, repins: 2, liked: false, saved: false,
+          comments: ['Adrian B.: Oh, man. I had an orange suede skirt like this.']
+        },
+        {
+          id: 'p4', caption: 'Bret and Jemaine - SO awesome.', category: 'Film + Music + Books',
+          board: 'Men. I like their voices.', author: 'Adrian B.', price: '', color: '#5c6b73',
+          image: makePinSvg('Bret & Jemaine', '2010', '#48433e', '#756d64', '#f7f1e5', 260, 210),
+          likes: 2, repins: 1, liked: false, saved: false,
+          comments: ['textilejunkie: Totally awesome!']
+        },
+        {
+          id: 'p5', caption: 'Stetheadphone. Not yet in production but hoping soon.', category: 'Tech',
+          board: 'Gadgets and Gear', author: 'Christine Martinez', price: '', color: '#4a4e54',
+          image: makePinSvg('Stetheadphone', 'Concept', '#2b2d30', '#4a4e54', '#e5e7eb', 260, 200),
+          likes: 1, repins: 0, liked: false, saved: false,
+          comments: ['Chris Eich: Reminds me too much of work! LOL']
+        },
+        {
+          id: 'p6', caption: 'Ladder Trousers / for the dragon inside', category: 'Apparel',
+          board: 'Fashionable', author: 'Sha Hwang', price: '$220', color: '#7a5c43',
+          image: makePinSvg('Ladder Trousers', '$220', '#695d52', '#9c8d7e', '#fffaf0', 260, 250),
+          likes: 3, repins: 2, liked: false, saved: false,
+          comments: ['Sha Hwang: @enid hwang ahoy']
+        },
+        {
+          id: 'p7', caption: 'GOLDEN MILK CARTON', category: 'Design',
+          board: 'Kitchen items I DEFINITELY need', author: 'Katrina Svoboda', price: '', color: '#b38b3b',
+          image: makePinSvg('Milk Carton', 'Ceramic', '#dfc77e', '#b59342', '#fffdf5', 260, 240),
+          likes: 1, repins: 1, liked: false, saved: false,
+          comments: ['AnneMarie Thomas: this looks like something you\'d need.']
+        },
+        {
+          id: 'p8', caption: 'scratch-off-where-you\'ve-been map $24', category: 'Travel',
+          board: 'Product Love', author: 'Melissa De La Fuente', price: '$24', color: '#9c7a54',
+          image: makePinSvg('Scratch Map', 'World', '#e6d8be', '#bfa47c', '#5c462b', 260, 175),
+          likes: 2, repins: 3, liked: false, saved: false,
+          comments: ['Ben Silbermann: Love this!']
+        },
+        {
+          id: 'p9', caption: 'Light up Love $90', category: 'Wedding + Events',
+          board: 'Wedding Fabulousness', author: 'Rachelle Schwartz', price: '$90', color: '#c9a24b',
+          image: makePinSvg('LOVE', 'Marquee', '#ebd07a', '#bd8b33', '#fffdf7', 260, 270),
+          likes: 1, repins: 2, liked: false, saved: false,
+          comments: ['Tobe Asbury Reed: so fun!']
+        },
+        {
+          id: 'p10', caption: 'Hasselblad. Moved right up to the top of my list.', category: 'Photography',
+          board: 'Wanted', author: 'tanya : snap + tumble', price: '', color: '#43464b',
+          image: makePinSvg('Hasselblad', 'Medium Format', '#373a3f', '#5e636b', '#f3f4f6', 260, 200),
+          likes: 5, repins: 4, liked: false, saved: false,
+          comments: ['Holly Harrison: Oooh it\'s so pretty.']
+        }
+      ];
+
+      let activeCategory = 'All';
+      let activeTab = 'popular';
+      let searchQuery = '';
+      let activeCommentPinId = null;
+
+      const categoryBar = document.getElementById('categoryBar');
+      const pinGrid = document.getElementById('pinGrid');
+      const searchInput = document.getElementById('searchInput');
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function renderCategories() {
+        categoryBar.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = cat;
+          btn.className = 'cat-pill' + (cat === activeCategory ? ' active' : '');
+          btn.addEventListener('click', () => {
+            activeCategory = cat;
+            renderCategories();
+            renderPins();
+          });
+          categoryBar.appendChild(btn);
+        });
+      }
+
+      function renderPins() {
+        const q = searchQuery.trim().toLowerCase();
+        let list = pins.filter(p => {
+          const catOk = activeCategory === 'All' || p.category === activeCategory;
+          const tabOk = activeTab !== 'gifts' || Boolean(p.price) || p.category === 'Buyable';
+          const qOk = !q || p.caption.toLowerCase().includes(q) || p.author.toLowerCase().includes(q) || p.board.toLowerCase().includes(q);
+          return catOk && tabOk && qOk;
+        });
+
+        if (activeTab === 'everything') {
+          list = [...list].reverse();
+        }
+
+        pinGrid.innerHTML = '';
+        if (!list.length) {
+          pinGrid.innerHTML = '<div class="bg-white border border-[#dad6cd] p-6 text-center text-xs text-[#666]">No pins match this filter.</div>';
+          return;
+        }
+
+        list.forEach(pin => {
+          const card = document.createElement('article');
+          card.className = 'pin-card';
+
+          const commentsHtml = pin.comments.map(c => {
+            const idx = c.indexOf(':');
+            const user = idx > 0 ? c.slice(0, idx) : 'Pinner';
+            const text = idx > 0 ? c.slice(idx + 1) : c;
+            return `
+              <div class="flex items-start gap-2 py-1.5 border-t border-[#efede7]">
+                <span class="w-5 h-5 rounded-[1px] shrink-0 flex items-center justify-center text-[9px] font-bold text-white" style="background:${pin.color}">${esc(user.slice(0, 2).toUpperCase())}</span>
+                <p class="text-[11px] leading-snug text-[#555]"><strong class="text-[#cb2027]">${esc(user)}</strong>:${esc(text)}</p>
+              </div>
+            `;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="relative bg-[#f4f2ed]">
+              ${pin.price ? `<span class="price-tag">${esc(pin.price)}</span>` : ''}
+              <img src="${pin.image}" alt="${esc(pin.caption)}" class="w-full h-auto block cursor-pointer" data-open="${pin.id}" />
+              <div class="p-2 flex items-center gap-1.5 bg-[#faf9f6] border-t border-[#ece9e2]">
+                <button type="button" data-repin="${pin.id}" class="btn-repin px-2 py-0.5 rounded-[2px] text-[10.5px] font-bold cursor-pointer">${pin.saved ? 'Repinned' : 'Repin'}</button>
+                <button type="button" data-like="${pin.id}" class="btn-retro px-2 py-0.5 rounded-[2px] text-[10.5px] cursor-pointer ${pin.liked ? 'text-[#cb2027] font-bold' : ''}">${pin.liked ? '♥ Liked' : '♥ Like'}</button>
+                <button type="button" data-comment="${pin.id}" class="btn-retro px-2 py-0.5 rounded-[2px] text-[10.5px] cursor-pointer">Comment</button>
+              </div>
+            </div>
+            <div class="px-2.5 py-2">
+              <p class="text-[11.5px] leading-snug text-[#3d3934] font-medium cursor-pointer" data-open="${pin.id}">${esc(pin.caption)}</p>
+              <div class="mt-1 text-[10.5px] text-[#888]">${pin.likes} likes · ${pin.repins} repins</div>
+              <div class="mt-1.5 flex items-start gap-2">
+                <span class="w-5 h-5 rounded-[1px] shrink-0 flex items-center justify-center text-[9px] font-bold text-white" style="background:${pin.color}">${esc(pin.author.slice(0, 2).toUpperCase())}</span>
+                <div class="text-[11px] leading-snug text-[#666]">Pinned by <strong class="text-[#cb2027]">${esc(pin.author)}</strong> onto <span class="text-[#cb2027]">${esc(pin.board)}</span></div>
+              </div>
+              <div class="mt-1.5">${commentsHtml}</div>
+            </div>
+          `;
+          pinGrid.appendChild(card);
+        });
+      }
+
+      const infoModal = document.getElementById('infoModal');
+      const infoTitle = document.getElementById('infoTitle');
+      const infoBody = document.getElementById('infoBody');
+      const infoCommentBox = document.getElementById('infoCommentBox');
+
+      function openInfo(title, html, pinId = null) {
+        activeCommentPinId = pinId;
+        infoTitle.textContent = title;
+        infoBody.innerHTML = html;
+        infoCommentBox.classList.toggle('hidden', !pinId);
+        infoModal.classList.remove('hidden');
+        infoModal.classList.add('flex');
+      }
+
+      function closeInfo() {
+        activeCommentPinId = null;
+        infoModal.classList.add('hidden');
+        infoModal.classList.remove('flex');
+      }
+
+      pinGrid.addEventListener('click', e => {
+        const repinId = e.target.closest('[data-repin]')?.dataset.repin;
+        const likeId = e.target.closest('[data-like]')?.dataset.like;
+        const commentId = e.target.closest('[data-comment]')?.dataset.comment;
+        const openId = e.target.closest('[data-open]')?.dataset.open;
+
+        if (repinId) {
+          const p = pins.find(x => x.id === repinId);
+          if (p) { p.saved = !p.saved; p.repins += p.saved ? 1 : -1; renderPins(); }
+        } else if (likeId) {
+          const p = pins.find(x => x.id === likeId);
+          if (p) { p.liked = !p.liked; p.likes += p.liked ? 1 : -1; renderPins(); }
+        } else if (commentId || openId) {
+          const p = pins.find(x => x.id === (commentId || openId));
+          if (p) {
+            openInfo(p.caption, `<img src="${p.image}" class="w-full rounded-[2px] border border-[#dad6cd]" /><p><strong>Board:</strong> ${esc(p.board)} · <strong>By:</strong> ${esc(p.author)}</p>`, p.id);
+          }
+        }
+      });
+
+      document.getElementById('commentForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('commentInput');
+        const txt = input.value.trim();
+        const p = pins.find(x => x.id === activeCommentPinId);
+        if (txt && p) {
+          p.comments.push('You: ' + txt);
+          input.value = '';
+          renderPins();
+          closeInfo();
+        }
+      });
+
+      document.getElementById('closeInfoBtn').addEventListener('click', closeInfo);
+      infoModal.addEventListener('click', e => { if (e.target === infoModal) closeInfo(); });
+
+      const addModal = document.getElementById('addModal');
+      document.getElementById('openAddBtn').addEventListener('click', () => {
+        addModal.classList.remove('hidden');
+        addModal.classList.add('flex');
+      });
+      const closeAdd = () => { addModal.classList.add('hidden'); addModal.classList.remove('flex'); };
+      document.getElementById('closeAddBtn').addEventListener('click', closeAdd);
+      document.getElementById('cancelAddBtn').addEventListener('click', closeAdd);
+      addModal.addEventListener('click', e => { if (e.target === addModal) closeAdd(); });
+
+      document.getElementById('addPinForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const caption = document.getElementById('pinCaption').value.trim();
+        if (!caption) return;
+        const category = document.getElementById('pinCategory').value;
+        const price = document.getElementById('pinPrice').value.trim();
+        const board = document.getElementById('pinBoard').value.trim() || 'Things I Love';
+        pins.unshift({
+          id: 'p-' + Date.now(),
+          caption, category, board, price,
+          author: 'You', color: '#cb2027',
+          image: makePinSvg(caption.slice(0, 18), category, '#ece8df', '#d7d1c5', '#3d3934', 260, 240),
+          likes: 0, repins: 0, liked: false, saved: true, comments: []
+        });
+        e.target.reset();
+        closeAdd();
+        renderPins();
+      });
+
+      document.getElementById('fetchMoreBtn').addEventListener('click', () => {
+        const n = pins.length + 1;
+        pins.push({
+          id: 'p-extra-' + n,
+          caption: `Archive Pin #${n} — 2010 Inspiration`,
+          category: 'Design',
+          board: 'Archive',
+          author: 'WebDesignMuseum',
+          price: n % 3 === 0 ? '$38' : '',
+          color: '#7c6f64',
+          image: makePinSvg(`Pin #${n}`, '2010', '#f0ece3', '#dcd6ca', '#44403a', 260, 220),
+          likes: 1, repins: 1, liked: false, saved: false, comments: []
+        });
+        renderPins();
+      });
+
+      document.getElementById('inviteBtn').addEventListener('click', () => {
+        openInfo('Request an Invite', '<p>Your invite request has been queued for the 2010 beta catalog.</p>');
+      });
+
+      document.querySelectorAll('[data-info]').forEach(btn => {
+        btn.addEventListener('click', () => openInfo('Pinterest 2010', `<p>${esc(btn.dataset.info)}</p>`));
+      });
+
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { activeTab = btn.dataset.tab; renderPins(); });
+      });
+
+      document.getElementById('logoReset').addEventListener('click', e => {
+        e.preventDefault();
+        activeCategory = 'All';
+        activeTab = 'popular';
+        searchQuery = '';
+        searchInput.value = '';
+        renderCategories();
+        renderPins();
+      });
+
+      searchInput.addEventListener('input', e => { searchQuery = e.target.value; renderPins(); });
+
+      renderCategories();
+      renderPins();
+    })();
+  </script>
+</body>
+</html>
