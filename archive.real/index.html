@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7fb">
+<title>Archive Real — Архивы сайтов</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--panel:#fff;--text:#172033;--muted:#758096;--line:#e6eaf2;--accent:#4263eb;--accent2:#6c83ff;--shadow:0 20px 60px #25345b14}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#e9efff 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:64px 20px 100px;transition:.2s}
+.top{width:min(900px,100%);text-align:center;margin:0 auto 62px}.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:18px}.top h1{font-size:clamp(25px,5vw,43px);line-height:1.16;letter-spacing:-.04em;margin:0 auto;max-width:780px}.top h1 a{color:var(--accent);text-decoration:none;border-bottom:2px solid #4263eb35}.top p{color:var(--muted);font-size:15px;margin-top:18px}
+main{width:min(520px,100%);display:flex;flex-direction:column;align-items:center}.file-card{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:25px;padding:35px 28px 27px;box-shadow:var(--shadow);text-align:center}.zip-icon{width:90px;height:90px;border-radius:25px;margin:0 auto 19px;background:linear-gradient(145deg,#edf1ff,#dfe7ff);display:grid;place-items:center;color:#4263eb}.zip-icon svg{width:48px;height:48px}.file-card h2{font-size:25px;letter-spacing:-.03em;margin:0}.file-meta{font-size:13px;color:var(--muted);margin:9px 0 25px}.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:13px 22px;font-weight:700;font-size:14px;cursor:pointer;transition:transform .15s,background .15s}.btn:hover{transform:translateY(-2px)}.primary{background:var(--accent);color:white;box-shadow:0 8px 18px #4263eb30}.secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}.note{font-size:12px;color:var(--muted);margin:22px 0 0;line-height:1.6}
+.settings{position:fixed;right:22px;bottom:22px;z-index:5}.gear{width:49px;height:49px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;display:grid;place-items:center}.gear svg{width:21px;height:21px}.panel{position:absolute;right:0;bottom:60px;width:240px;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:var(--shadow);display:none}.panel.open{display:block}.panel h3{font-size:14px;margin:0 0 15px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0;font-size:13px}.setting-row select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px;font:inherit;max-width:120px}
+.overlay{position:fixed;inset:0;background:#11182788;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.overlay.open{display:flex}.modal{width:min(560px,100%);max-height:80vh;overflow:auto;background:var(--panel);color:var(--text);border-radius:20px;padding:24px;box-shadow:0 25px 80px #0003}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:12px}.modal h2{font-size:20px;margin:0}.close{border:0;background:var(--bg);color:var(--text);border-radius:10px;width:35px;height:35px;font-size:20px;cursor:pointer}.file-list{list-style:none;padding:0;margin:16px 0 0}.file-list li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}.file-list a{color:var(--accent);text-decoration:none;font-weight:650;white-space:nowrap}.status{font-size:13px;color:var(--muted);margin-top:14px;min-height:20px}
+body.dark{color-scheme:dark;--bg:#0e1422;--panel:#171f30;--text:#edf2ff;--muted:#9aa8bf;--line:#2a354a;--accent:#8298ff;--accent2:#9aaaff;--shadow:0 20px 60px #0005;background:radial-gradient(ellipse at 50% 35%,#1b2a50 0,transparent 55%),var(--bg)}
+body.dark .zip-icon{background:linear-gradient(145deg,#26365d,#202c49)}body.dark .primary{color:#10172b}
+@media(max-width:520px){body{padding-top:48px}.top{margin-bottom:45px}.file-card{padding:29px 18px 23px}.btn{flex:1;min-width:125px}.settings{right:16px;bottom:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="eyebrow">ARCHIVE REAL</div>
+<h1 id="headline">Я нашёл все архивные файлы от <a href="https://web.archive.org/" target="_blank" rel="noopener">https://web.archive.org/</a></h1>
+<p id="subtitle">Собранные HTML-страницы сайтов в одном ZIP-архиве.</p>
+</header>
+<main>
+<section class="file-card" aria-label="archive.zip">
+<div class="zip-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M12 5h16l9 9v28H12V5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 5v10h9M21 17h6m-6 6h6m-6 6h6m-6 6h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M24 17v18" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 3"/></svg></div>
+<h2>archive.zip</h2>
+<div class="file-meta" id="filemeta">ZIP · 12 HTML-файлов</div>
+<div class="actions">
+<button class="btn secondary" id="viewBtn">Посмотреть</button>
+<button class="btn primary" id="downloadBtn">Скачать</button>
+</div>
+<p class="note" id="note">Архив содержит HTML-файлы исторических версий сайтов.</p>
+<div class="status" id="status" role="status"></div>
+</section>
+</main>
+<div class="settings">
+<div class="panel" id="settingsPanel">
+<h3 id="settingsTitle">Настройки</h3>
+<div class="setting-row"><label for="language" id="langLabel">Язык</label><select id="language"><option value="ru">Русский</option><option value="en">English</option></select></div>
+<div class="setting-row"><label for="theme" id="themeLabel">Тема</label><select id="theme"><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
+</div>
+<button class="gear" id="gear" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.9h-2.8l-.3-1.9a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.9h2.8l.3 1.9a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg></button>
+</div>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<section class="modal"><div class="modal-head"><h2 id="modalTitle">Файлы в архиве</h2><button class="close" id="closeModal" aria-label="Закрыть">×</button></div><p id="modalIntro" class="file-meta">Выбери HTML-файл, чтобы открыть его.</p><ul class="file-list" id="fileList"></ul></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const files=[
+{name:"facebook2006.html",path:"Wayback Machine/Facebook 2006/facebook2006.html"},
+{name:"google2005.html",path:"Wayback Machine/Google 2005/google2005.html"},
+{name:"instagram2010.html",path:"Wayback Machine/Instagram 2010/instagram2010.html"},
+{name:"linkedln2005.html",path:"Wayback Machine/LinkedIn 2005/index.html"},
+{name:"minecraft2009.html",path:"Wayback Machine/Minecraft 2009/index.html"},
+{name:"pinterest2010.html",path:"Wayback Machine/Pinterest 2010/pinterest2010.html"},
+{name:"roblox2007.html",path:"Wayback Machine/Roblox 2007/roblox2007.html"},
+{name:"snapchat2011.html",path:"Wayback Machine/Snapchat 2011/index.html"},
+{name:"telegram2013.html",path:"Wayback Machine/Telegram 2013/index.html"},
+{name:"twitter2006.html",path:"Wayback Machine/Twitter 2006/index.html"},
+{name:"whatsapp2009.html",path:"Wayback Machine/WhatsApp 2009/index.html"},
+{name:"youtube2005.html",path:"Wayback Machine/Youtube 2005/youtube2005.html"}
+];
+const $=id=>document.getElementById(id);
+let lang=localStorage.getItem("archive-real-lang")||"ru";
+let theme=localStorage.getItem("archive-real-theme")||"light";
+const text={
+ru:{subtitle:"Собранные HTML-страницы сайтов в одном ZIP-архиве.",meta:"ZIP · 12 HTML-файлов",view:"Посмотреть",download:"Скачать",note:"Архив содержит HTML-файлы исторических версий сайтов.",settings:"Настройки",language:"Язык",theme:"Тема",light:"Светлая",dark:"Тёмная",modal:"Файлы в архиве",intro:"Выбери HTML-файл, чтобы открыть его.",open:"Открыть",loading:"Создаю ZIP-архив…",done:"Архив готов к скачиванию.",error:"Не удалось загрузить один или несколько HTML-файлов. Проверь подключение.",missing:"Файл пока недоступен."},
+en:{subtitle:"Collected website HTML pages in one ZIP archive.",meta:"ZIP · 12 HTML files",view:"View",download:"Download",note:"The archive contains HTML files of historical website versions.",settings:"Settings",language:"Language",theme:"Theme",light:"Light",dark:"Dark",modal:"Files in the archive",intro:"Choose an HTML file to open it.",open:"Open",loading:"Creating ZIP archive…",done:"The archive is ready to download.",error:"Could not load one or more HTML files. Check your connection.",missing:"This file is currently unavailable."}
+};
+function apply(){
+const t=text[lang];document.documentElement.lang=lang;
+$("subtitle").textContent=t.subtitle;$("filemeta").textContent=t.meta;$("viewBtn").textContent=t.view;$("downloadBtn").textContent=t.download;$("note").textContent=t.note;$("settingsTitle").textContent=t.settings;$("langLabel").textContent=t.language;$("themeLabel").textContent=t.theme;$("theme").options[0].text=t.light;$("theme").options[1].text=t.dark;$("modalTitle").textContent=t.modal;$("modalIntro").textContent=t.intro;
+$("language").value=lang;$("theme").value=theme;document.body.classList.toggle("dark",theme==="dark");
+$("gear").setAttribute("aria-label",t.settings);$("gear").title=t.settings;$("closeModal").setAttribute("aria-label",lang==="ru"?"Закрыть":"Close");
+}
+apply();
+$("language").addEventListener("change",e=>{lang=e.target.value;localStorage.setItem("archive-real-lang",lang);apply();renderList()});
+$("theme").addEventListener("change",e=>{theme=e.target.value;localStorage.setItem("archive-real-theme",theme);apply()});
+$("gear").addEventListener("click",()=>$("settingsPanel").classList.toggle("open"));
+document.addEventListener("click",e=>{if(!$("settingsPanel").contains(e.target)&&!$("gear").contains(e.target))$("settingsPanel").classList.remove("open")});
+function renderList(){
+$("fileList").innerHTML="";
+files.forEach(f=>{const li=document.createElement("li"),name=document.createElement("span"),a=document.createElement("a");name.textContent=f.name;a.textContent=text[lang].open;a.href="https://github.com/mahammadabbasov888-blip/GitHub/blob/main/"+encodeURI(f.path).replaceAll("%2F","/");a.target="_blank";a.rel="noopener";li.append(name,a);$("fileList").append(li)});
+}
+$("viewBtn").addEventListener("click",()=>{$("overlay").classList.add("open");renderList()});
+$("closeModal").addEventListener("click",()=>$("overlay").classList.remove("open"));
+$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))$("overlay").classList.remove("open")});
+$("downloadBtn").addEventListener("click",async()=>{
+const status=$("status"),btn=$("downloadBtn");btn.disabled=true;status.textContent=text[lang].loading;
+try{
+if(!window.JSZip)throw new Error("JSZip unavailable");
+const zip=new JSZip();
+await Promise.all(files.map(async f=>{
+const url="https://raw.githubusercontent.com/mahammadabbasov888-blip/GitHub/main/"+f.path.split("/").map(encodeURIComponent).join("/");
+const response=await fetch(url);if(!response.ok)throw new Error(f.name+" unavailable");
+zip.file(f.name,await response.text());
+}));
+const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE"});
+const link=document.createElement("a"),objectUrl=URL.createObjectURL(blob);link.href=objectUrl;link.download="archive.zip";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(objectUrl);status.textContent=text[lang].done;
+}catch(err){console.error(err);status.textContent=text[lang].error}
+finally{btn.disabled=false}
+});
+</script>
+</body>
+</html>
