@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram — taking back our right to privacy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap');
+
+    body {
+      margin: 0;
+      font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      background-color: #ffffff;
+      color: #444444;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 2013 Dark Top Navigation Bar */
+    .top-nav {
+      background: linear-gradient(180deg, #4b4b4b 0%, #373737 100%);
+      border-bottom: 1px solid #262626;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    }
+
+    .nav-link {
+      color: #c9c9c9;
+      font-size: 13px;
+      padding: 11px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    .nav-link:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-link.active {
+      color: #ffffff;
+      background-color: #262626;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 2013 Logo Circle with glossy paper airplane */
+    .tg-logo-circle {
+      width: 118px;
+      height: 118px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #6ab7ec 0%, #3f8ec8 58%, #2e76b3 100%);
+      box-shadow:
+        0 4px 12px rgba(34, 96, 150, 0.28),
+        inset 0 2px 3px rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 2013 Earthy Store Buttons */
+    .store-btn-iphone {
+      background: linear-gradient(180deg, #b5aa99 0%, #988d7c 100%);
+      border: 1px solid #857a69;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.12);
+      color: #ffffff;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.28);
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+
+    .store-btn-android {
+      background: linear-gradient(180deg, #777165 0%, #5b564c 100%);
+      border: 1px solid #49453d;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.15);
+      color: #ffffff;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+
+    .store-btn-iphone:hover,
+    .store-btn-android:hover {
+      filter: brightness(1.06);
+    }
+
+    .store-btn-iphone:active,
+    .store-btn-android:active {
+      transform: translateY(1px);
+    }
+
+    .feature-title {
+      color: #8c8478;
+      font-size: 21px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+
+    .feature-desc {
+      color: #4f4f4f;
+      font-size: 13.5px;
+      line-height: 1.55;
+      max-width: 265px;
+    }
+
+    .tg-link {
+      color: #3682bc;
+      text-decoration: none;
+    }
+
+    .tg-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="top-nav w-full">
+    <div class="max-w-[940px] mx-auto px-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+      <nav class="flex items-center flex-wrap" aria-label="Primary">
+        <button type="button" data-tab="home" class="nav-link active">Home</button>
+        <button type="button" data-tab="faq" class="nav-link">FAQ</button>
+        <button type="button" data-tab="api" class="nav-link">API</button>
+        <button type="button" data-tab="source" class="nav-link">Source</button>
+      </nav>
+      <div class="flex items-center flex-wrap">
+        <button type="button" data-modal="ios" class="nav-link">Android</button>
+        <button type="button" data-modal="android" class="nav-link">iPhone</button>
+        <button type="button" data-modal="twitter" class="nav-link">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22.46 6c-.77.35-1.6.58-2.46.69.88-.53 1.56-1.37 1.88-2.38-.83.5-1.75.85-2.72 1.05C18.37 4.5 17.26 4 16 4c-2.35 0-4.27 1.92-4.27 4.29 0 .34.04.67.11.98C8.28 9.09 5.11 7.38 3 4.79c-.37.63-.58 1.37-.58 2.15 0 1.49.75 2.81 1.91 3.56-.71 0-1.37-.2-1.95-.5v.03c0 2.08 1.48 3.82 3.44 4.21a4.22 4.22 0 0 1-1.93.07 4.28 4.28 0 0 0 4 2.98 8.521 8.521 0 0 1-5.33 1.84c-.34 0-.68-.02-1.02-.06C3.44 20.29 5.7 21 8.12 21 16 21 20.33 14.46 20.33 8.79c0-.19 0-.37-.01-.56.84-.6 1.56-1.36 2.14-2.23z"/>
+          </svg>
+          <span>Twitter</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HOME VIEW -->
+  <main id="view-home" class="max-w-[940px] mx-auto px-4 sm:px-6 pt-11 pb-20">
+    <!-- Hero -->
+    <section class="text-center flex flex-col items-center">
+      <div class="tg-logo-circle" aria-label="Telegram Logo">
+        <!-- Glossy 2013 paper airplane inspired by reference -->
+        <svg class="w-16 h-16 drop-shadow-[0_2px_2px_rgba(0,0,0,0.22)]" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="planeTop" x1="16" y1="58" x2="105" y2="22" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#e3f3fc"/>
+              <stop offset="100%" stop-color="#ffffff"/>
+            </linearGradient>
+            <linearGradient id="planeLeft" x1="42" y1="74" x2="88" y2="95" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#b9d7ec"/>
+              <stop offset="100%" stop-color="#d7ebf8"/>
+            </linearGradient>
+          </defs>
+          <!-- Main wing -->
+          <polygon points="14,58 106,20 86,98 62,80 42,95 36,68" fill="url(#planeTop)"/>
+          <!-- Fold shadows -->
+          <polygon points="36,68 106,20 48,74" fill="#c7dfef"/>
+          <polygon points="42,95 48,74 62,80" fill="#99bed9"/>
+          <polygon points="48,74 106,20 62,80" fill="url(#planeLeft)" opacity="0.65"/>
+        </svg>
+      </div>
+
+      <h1 class="mt-5 text-[42px] sm:text-[46px] font-light text-[#2f2f2f] tracking-tight leading-tight">
+        Telegram
+      </h1>
+      <p class="mt-1.5 text-[16px] sm:text-[17px] text-[#8d8d8d] font-normal">
+        taking back our right to privacy
+      </p>
+
+      <!-- Store Buttons -->
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+        <button
+          type="button"
+          data-modal="iphone"
+          class="store-btn-iphone px-6 py-2.5 rounded-[5px] text-[15px] inline-flex items-center gap-2.5 cursor-pointer"
+        >
+          <svg class="w-4 h-5 fill-current -mt-0.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.71-1.15 1.86-1.01 2.98 1.07.08 2.16-.54 2.83-1.35z"/>
+          </svg>
+          <span>Get Telegram for <strong>iPhone</strong></span>
+        </button>
+
+        <button
+          type="button"
+          data-modal="android"
+          class="store-btn-android px-6 py-2.5 rounded-[5px] text-[15px] inline-flex items-center gap-2.5 cursor-pointer"
+        >
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+          </svg>
+          <span>Get Telegram for <strong>Android</strong></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3x3 Features Grid (matches 2013 sketch illustrations) -->
+    <section class="mt-16 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-14 text-center">
+      <!-- 1. Private -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="70" r="46" fill="#e6dfd5"/>
+          <path d="M46 122c6-20 20-30 34-30s28 10 34 30" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <circle cx="80" cy="64" r="18" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <path d="M60 58c3-18 37-18 40 0" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <rect x="65" y="59" width="12" height="8" rx="2" fill="#fff" stroke="#4a453f" stroke-width="2"/>
+          <rect x="83" y="59" width="12" height="8" rx="2" fill="#fff" stroke="#4a453f" stroke-width="2"/>
+          <rect x="104" y="64" width="24" height="34" rx="2" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M109 73h14M109 80h14M109 87h9" stroke="#4a453f" stroke-width="2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Private</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> messages are heavily encrypted and can self-destruct.
+        </p>
+      </article>
+
+      <!-- 2. Cloud-Based -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="68" r="46" fill="#e6dfd5"/>
+          <path d="M36 96c0-11 9-19 20-19 3-13 15-22 29-22 16 0 29 12 31 28 9 1 16 9 16 18 0 10-8 17-18 17H53c-10 0-17-7-17-24z" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <circle cx="84" cy="66" r="13" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M72 81h24l6 17H66l6-17z" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Cloud-Based</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> lets you access your messages from multiple devices.
+        </p>
+      </article>
+
+      <!-- 3. Fast -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="72" cy="70" r="44" fill="#e6dfd5"/>
+          <path d="M26 98l12-22h64l14 22H26z" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <circle cx="48" cy="100" r="10" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <circle cx="96" cy="100" r="10" fill="#fff" stroke="#4a453f" stroke-width="2.5"/>
+          <circle cx="64" cy="57" r="12" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <rect x="118" y="42" width="16" height="44" rx="2" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <circle cx="126" cy="34" r="8" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Fast</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> delivers messages faster than any other application.
+        </p>
+      </article>
+
+      <!-- 4. Decentralized -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="72" cy="68" r="44" fill="#e6dfd5"/>
+          <rect x="64" y="24" width="66" height="44" rx="3" fill="#fff" stroke="#4a453f" stroke-width="2.3"/>
+          <circle cx="82" cy="40" r="4" fill="#4a453f"/>
+          <circle cx="104" cy="35" r="4" fill="#4a453f"/>
+          <circle cx="114" cy="54" r="4" fill="#4a453f"/>
+          <path d="M82 40l22-5 10 19-32-14z" stroke="#4a453f" stroke-width="1.8"/>
+          <circle cx="56" cy="74" r="13" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M36 114c4-18 14-27 20-27s16 9 20 27" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Decentralized</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> servers are spread worldwide for security and speed.
+        </p>
+      </article>
+
+      <!-- 5. Open -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="68" r="46" fill="#e6dfd5"/>
+          <circle cx="74" cy="48" r="13" fill="#fff" stroke="#4a453f" stroke-width="2.3"/>
+          <path d="M56 114l8-50h20l8 50H56z" fill="#fff" stroke="#4a453f" stroke-width="2.3"/>
+          <path d="M64 64L38 92M84 64l26 24" stroke="#4a453f" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="115" cy="96" r="12" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Open</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> has an open <a href="#api" data-tab-jump="api" class="tg-link">API</a> and <a href="#source" data-tab-jump="source" class="tg-link">protocol</a> free for everyone.
+        </p>
+      </article>
+
+      <!-- 6. Free -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="68" r="46" fill="#e6dfd5"/>
+          <path d="M44 36v76M62 36v76M80 36v76M98 36v76M116 36v76" stroke="#8a8277" stroke-width="3"/>
+          <circle cx="80" cy="64" r="12" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M64 112c3-20 10-34 16-34s13 14 16 34" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <rect x="34" y="88" width="24" height="20" rx="2" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Free</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> is free forever. No ads. No subscription fees.
+        </p>
+      </article>
+
+      <!-- 7. Secure -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="68" r="46" fill="#e6dfd5"/>
+          <circle cx="60" cy="86" r="12" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <ellipse cx="56" cy="84" rx="3" ry="5" fill="#4a453f"/>
+          <ellipse cx="64" cy="84" rx="3" ry="5" fill="#4a453f"/>
+          <circle cx="96" cy="64" r="13" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M78 114c4-22 12-35 18-35s14 13 18 35" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Secure</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> keeps your messages safe from hacker attacks.
+        </p>
+      </article>
+
+      <!-- 8. Powerful -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="68" r="46" fill="#e6dfd5"/>
+          <circle cx="66" cy="54" r="12" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M52 72h32l12 32H62L52 72z" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <circle cx="70" cy="111" r="6" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <circle cx="92" cy="111" r="6" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <circle cx="98" cy="44" r="9" fill="#fff" stroke="#4a453f" stroke-width="2"/>
+        </svg>
+        <h2 class="feature-title mt-3">Powerful</h2>
+        <p class="feature-desc mt-2">
+          <strong>Telegram</strong> has no limits on the size of your media and chats.
+        </p>
+      </article>
+
+      <!-- 9. We Can do It! -->
+      <article class="flex flex-col items-center">
+        <svg class="w-36 h-32" viewBox="0 0 160 140" fill="none">
+          <circle cx="80" cy="68" r="46" fill="#e6dfd5"/>
+          <path d="M80 18v14M44 36l10 10M116 36l-10 10M30 70h14M116 70h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="82" cy="62" r="12" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <path d="M92 64l24-12v24L92 64z" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+          <polygon points="36,108 124,84 94,116 76,105" fill="#fff" stroke="#4a453f" stroke-width="2.2"/>
+        </svg>
+        <h2 class="feature-title mt-3">We Can do It!</h2>
+        <p class="feature-desc mt-2">
+          Help make messaging safe again – spread the word about <strong>Telegram</strong>.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <!-- SECONDARY TABS (FAQ / API / Source) -->
+  <section id="view-secondary" class="hidden max-w-[740px] mx-auto px-4 sm:px-6 py-12">
+    <div class="border border-[#e2e2e2] rounded-md p-6 sm:p-8 bg-[#fafafa]">
+      <h2 id="secTitle" class="text-2xl font-light text-[#2f2f2f] mb-4"></h2>
+      <div id="secBody" class="space-y-4 text-sm leading-relaxed text-[#4f4f4f]"></div>
+    </div>
+  </section>
+
+  <!-- RETRO MODAL -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-black/45 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white border border-[#cccccc] rounded-md max-w-md w-full shadow-xl overflow-hidden">
+      <div class="top-nav px-4 py-2.5 flex items-center justify-between text-white text-sm font-semibold">
+        <span id="modalTitle">Telegram</span>
+        <button id="modalClose" type="button" class="text-neutral-300 hover:text-white text-base leading-none">✕</button>
+      </div>
+      <div id="modalBody" class="p-5 text-sm text-[#444444] space-y-3"></div>
+      <div class="px-5 py-3 bg-[#f4f4f4] border-t border-[#e5e5e5] flex justify-end">
+        <button id="modalOk" type="button" class="store-btn-android px-4 py-1.5 rounded text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const navButtons = document.querySelectorAll('.nav-link[data-tab]');
+      const homeView = document.getElementById('view-home');
+      const secView = document.getElementById('view-secondary');
+      const secTitle = document.getElementById('secTitle');
+      const secBody = document.getElementById('secBody');
+
+      const secondaryContent = {
+        faq: {
+          title: 'Frequently Asked Questions (2013)',
+          body: `
+            <p><strong>What is Telegram?</strong> Telegram is a messaging app with a focus on speed and security, it’s super fast, simple and free.</p>
+            <p><strong>What are Secret Chats?</strong> Secret chats use end-to-end encryption, leave no trace on our servers, support self-destruct timers, and do not allow forwarding.</p>
+            <p><strong>Why is it free?</strong> Telegram is built to stay free forever with no ads or subscription fees.</p>
+          `
+        },
+        api: {
+          title: 'Telegram API & MTProto',
+          body: `
+            <p>Telegram provides an open API and protocol (<strong>MTProto</strong>) for developers building independent clients.</p>
+            <pre class="bg-[#262626] text-[#e6edf3] p-3 rounded text-xs overflow-x-auto">auth.sendCode#a677244f phone_number:string current_number:Bool api_id:int api_hash:string = auth.SentCode;</pre>
+          `
+        },
+        source: {
+          title: 'Source Code',
+          body: `
+            <p>Official apps are released under open licenses so security researchers can audit cryptography and network code.</p>
+            <p>Repositories: <code>Telegram-iOS</code>, <code>Telegram-Android</code>, <code>tdlib</code>.</p>
+          `
+        }
+      };
+
+      function setTab(tab) {
+        navButtons.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        if (tab === 'home') {
+          homeView.classList.remove('hidden');
+          secView.classList.add('hidden');
+        } else {
+          const item = secondaryContent[tab];
+          if (!item) return;
+          secTitle.textContent = item.title;
+          secBody.innerHTML = item.body;
+          homeView.classList.add('hidden');
+          secView.classList.remove('hidden');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      navButtons.forEach(btn => {
+        btn.addEventListener('click', () => setTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('[data-tab-jump]').forEach(link => {
+        link.addEventListener('click', e => {
+          e.preventDefault();
+          setTab(link.dataset.tabJump);
+        });
+      });
+
+      // Modal logic (no alert())
+      const backdrop = document.getElementById('modalBackdrop');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalClose = document.getElementById('modalClose');
+      const modalOk = document.getElementById('modalOk');
+
+      const modals = {
+        iphone: {
+          title: 'Telegram for iPhone (2013)',
+          html: '<p>Version 1.3 for iOS — requires iOS 5.0 or later. Supports Cloud Chats and Secret Chats.</p>'
+        },
+        android: {
+          title: 'Telegram for Android (2013)',
+          html: '<p>Version 1.3 for Android — APK package with MTProto transport and push notifications.</p>'
+        },
+        ios: {
+          title: 'Telegram for Android',
+          html: '<p>Direct download mirror for Android devices.</p>'
+        },
+        twitter: {
+          title: '@telegram',
+          html: '<p>Follow <strong>@telegram</strong> for release notes and security updates.</p>'
+        }
+      };
+
+      function openModal(key) {
+        const m = modals[key];
+        if (!m) return;
+        modalTitle.textContent = m.title;
+        modalBody.innerHTML = m.html;
+        backdrop.classList.remove('hidden');
+        backdrop.classList.add('flex');
+      }
+
+      function closeModal() {
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+      }
+
+      document.querySelectorAll('[data-modal]').forEach(el => {
+        el.addEventListener('click', () => openModal(el.dataset.modal));
+      });
+
+      modalClose.addEventListener('click', closeModal);
+      modalOk.addEventListener('click', closeModal);
+      backdrop.addEventListener('click', e => {
+        if (e.target === backdrop) closeModal();
+      });
+    })();
+  </script>
+</body>
+</html>
