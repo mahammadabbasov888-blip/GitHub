@@ -1,12 +1,997 @@
-<!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b14"><title>Detector — анализ видео</title><link rel="stylesheet" href="style.css"></head>
-<body><main class="app">
-<header><div class="brand"><span class="mark">◉</span><div><b>DETECTOR</b><small>АНАЛИЗ ВИДЕО И РЕЧИ</small></div></div><span class="live"><i></i> ЛОКАЛЬНЫЙ РЕЖИМ</span></header>
-<section class="hero"><div class="eyebrow">VIDEO ANALYZER / EXPERIMENTAL</div><h1>Проверка<br><em>видеозаписи</em></h1><p>Загрузи видео из галереи и запусти демонстрационный анализ.</p></section>
-<section class="panel"><div class="section-head"><span>01 / ИСХОДНОЕ ВИДЕО</span><span id="fileState">ФАЙЛ НЕ ВЫБРАН</span></div>
-<label class="upload" for="videoInput"><span class="upload-icon">＋</span><b>Выбрать видео</b><small>MP4, MOV, WEBM · из галереи или файлов</small></label><input id="videoInput" type="file" accept="video/*" hidden>
-<div class="preview-wrap" id="previewWrap" hidden><video id="video" controls playsinline></video><div class="video-meta" id="videoMeta"></div></div>
-<div class="section-head transcript-head"><span>02 / ЧТО БЫЛО СКАЗАНО</span><span>НЕОБЯЗАТЕЛЬНО</span></div><textarea id="claim" placeholder="Напиши фразу из видео или вопрос, который хочешь проверить…"></textarea>
-<button id="analyze" class="analyze" disabled><span>Запустить анализ</span><span>↗</span></button>
-<div id="result" class="result" hidden><div class="result-top"><span>РЕЗУЛЬТАТ</span><span class="pill">ДЕМО-РЕЖИМ</span></div><div class="verdict">Недостаточно данных</div><p id="resultText">По одному видео нельзя надёжно установить, говорит ли человек правду.</p><div class="meter"><div><span>Надёжность вывода</span><b>Не определена</b></div><div class="track"><i></i></div></div><div class="note">Выражение лица, голос, паузы и движения не являются доказательством лжи. Этот сайт не использует биометрическую модель и не выносит настоящий вердикт.</div></div>
-</section><footer>DETECTOR · DEMONSTRATION PROJECT <span>Все файлы обрабатываются в браузере</span></footer></main><script src="script.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI-Detector — Детектор лжи по анализу эмоций</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #05070c;
+      --card-bg: #0b101b;
+      --truth-color: #22c55e;
+      --lie-color: #ef4444;
+      --neutral-color: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 100%, rgba(34, 197, 94, 0.08), transparent 40%);
+    }
+
+    /* Тонкая пульсация для статуса анализа */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .dot-pulse-1 { animation: pulseDot 1.2s infinite ease-in-out 0s; }
+    .dot-pulse-2 { animation: pulseDot 1.2s infinite ease-in-out 0.2s; }
+    .dot-pulse-3 { animation: pulseDot 1.2s infinite ease-in-out 0.4s; }
+
+    /* Стилизация ползунка перемотки */
+    input[type="range"].seek-bar {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.18);
+      height: 4px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].seek-bar::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #f8fafc;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+    }
+    input[type="range"].seek-bar::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 9999px;
+      background: #f8fafc;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+    }
+
+    /* Состояние активной зоны drag-and-drop */
+    .drop-active {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 30px rgba(239, 68, 68, 0.35) !important;
+      background-color: rgba(239, 68, 68, 0.08) !important;
+    }
+
+    /* Капсула вердикта с мягким свечением */
+    .verdict-pill {
+      transition: border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease, background-color 0.35s ease;
+    }
+    .verdict-neutral {
+      border-color: rgba(248, 250, 252, 0.65);
+      box-shadow: 0 0 18px rgba(248, 250, 252, 0.12), inset 0 0 12px rgba(248, 250, 252, 0.05);
+      color: #f8fafc;
+    }
+    .verdict-truth {
+      border-color: #22c55e;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.45), inset 0 0 14px rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      background-color: rgba(34, 197, 94, 0.08);
+    }
+    .verdict-lie {
+      border-color: #ef4444;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.48), inset 0 0 14px rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      background-color: rgba(239, 68, 68, 0.08);
+    }
+
+    /* Тонкий неоновый разделитель */
+    .neon-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start px-3 py-4 sm:py-6">
+
+  <!-- Главная вертикальная рамка приложения (формат 9:16 для вирусных роликов и смартфонов) -->
+  <main id="appContainer" class="w-full max-w-[440px] flex flex-col gap-3">
+
+    <!-- 1. ВЕРХНЯЯ ШАПКА (HUD) -->
+    <header class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-2xl bg-[#0b101b]/90 border border-white/10 backdrop-blur-md shadow-xl">
+      <!-- Иконка нейросети -->
+      <div class="flex items-center justify-center w-9 h-9 rounded-full bg-white/5 border border-white/15 shrink-0">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a4 4 0 0 1 4 4v2" />
+          <path d="M16 6a4 4 0 0 1 2 7.46" />
+          <path d="M18 14a4 4 0 0 1-6 3.46" />
+          <path d="M12 22a4 4 0 0 1-4-4v-2" />
+          <path d="M8 18a4 4 0 0 1-2-7.46" />
+          <path d="M6 10a4 4 0 0 1 6-3.46" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      </div>
+      <!-- Название -->
+      <div class="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap">
+        AI-Detector
+      </div>
+      <!-- Красная неоновая разделительная черта -->
+      <div class="w-[2px] h-7 bg-red-500 shadow-[0_0_10px_#ef4444] rounded-full shrink-0"></div>
+      <!-- Подпись -->
+      <div class="flex flex-col leading-tight">
+        <span class="text-[11px] sm:text-xs font-extrabold tracking-wider text-white uppercase">ДЕТЕКТОР ЛЖИ</span>
+        <span class="text-[9px] sm:text-[10px] font-medium tracking-wide text-slate-300 uppercase">ПО АНАЛИЗУ ЭМОЦИЙ</span>
+      </div>
+    </header>
+
+    <!-- 2. ЭКРАН ВИДЕО + FACE MESH OVERLAY -->
+    <section id="videoStage" class="relative w-full aspect-[9/12] sm:aspect-[9/13] rounded-3xl overflow-hidden bg-[#080c14] border border-white/15 shadow-2xl select-none">
+
+      <!-- Скрытый input для выбора видео из галереи -->
+      <input id="videoInput" type="file" accept="video/*" class="hidden" />
+
+      <!-- Видео элемент -->
+      <video id="videoPlayer" playsinline webkit-playsinline class="hidden w-full h-full object-cover bg-black"></video>
+
+      <!-- Canvas для анимированной сетки лица (Face Mesh) -->
+      <canvas id="faceMeshCanvas" class="hidden absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none z-10"></canvas>
+
+      <!-- Подсказка о перетаскивании сетки (исчезает через пару секунд) -->
+      <div id="dragHint" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] text-slate-200 pointer-events-none transition-opacity duration-500">
+        Перетащите сетку на лицо спикера
+      </div>
+
+      <!-- Левый верхний/нижний мини-лейбл как в роликах -->
+      <div id="speakerBadge" class="hidden absolute left-3 bottom-14 z-20 pointer-events-none">
+        <div class="pl-2.5 border-l-2 border-red-500 bg-black/45 backdrop-blur-sm pr-3 py-1 rounded-r-lg">
+          <div class="text-[11px] font-extrabold tracking-wide text-white uppercase leading-tight">АНАЛИЗ ОБЪЕКТА</div>
+          <div id="speakerStatus" class="text-[9px] font-semibold tracking-wider text-slate-300 uppercase mt-0.5">СЕТКА АКТИВНА</div>
+        </div>
+      </div>
+
+      <!-- Экран загрузки (пока видео не выбрано) -->
+      <div id="uploadOverlay" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center border-2 border-dashed border-white/20 m-3 rounded-2xl bg-slate-950/60 backdrop-blur-sm transition-all">
+        <div class="w-16 h-16 mb-4 rounded-2xl bg-gradient-to-br from-red-500/20 to-emerald-500/20 border border-white/15 flex items-center justify-center shadow-lg">
+          <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </div>
+        <h2 class="text-lg font-bold text-white mb-1">Загрузите видео</h2>
+        <p class="text-xs text-slate-400 mb-5 max-w-[260px] leading-relaxed">
+          Выберите ролик из галереи телефона или перетащите файл сюда, чтобы запустить детектор лжи
+        </p>
+        <button id="uploadBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-500 hover:to-rose-400 active:scale-95 text-white text-sm font-bold shadow-[0_0_24px_rgba(239,68,68,0.4)] transition-all flex items-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+            <line x1="7" y1="2" x2="7" y2="22"></line>
+            <line x1="17" y1="2" x2="17" y2="22"></line>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <line x1="2" y1="7" x2="7" y2="7"></line>
+            <line x1="2" y1="17" x2="7" y2="17"></line>
+            <line x1="17" y1="17" x2="22" y2="17"></line>
+            <line x1="17" y1="7" x2="22" y2="7"></line>
+          </svg>
+          Загрузить видео из галереи
+        </button>
+      </div>
+
+      <!-- Мини-панель управления плеером поверх нижней кромки видео -->
+      <div id="playerControls" class="hidden absolute inset-x-0 bottom-0 z-30 px-3 pt-6 pb-2.5 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex items-center gap-2.5">
+        <button id="playPauseBtn" type="button" aria-label="Воспроизведение / Пауза" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md flex items-center justify-center text-white shrink-0 transition active:scale-90">
+          <!-- Иконка Play -->
+          <svg id="iconPlay" class="w-4 h-4 ml-0.5 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <!-- Иконка Pause -->
+          <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+
+        <input id="seekBar" type="range" min="0" max="100" value="0" step="0.1" class="seek-bar flex-1" />
+
+        <span id="timeLabel" class="text-[11px] font-mono text-slate-200 tabular-nums shrink-0">0:00</span>
+
+        <button id="muteBtn" type="button" aria-label="Включить / Выключить звук" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md flex items-center justify-center text-white shrink-0 transition active:scale-90">
+          <svg id="iconVolOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconVolOff" class="w-4 h-4 hidden text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. БЛОК ВЕРДИКТА И ПРОЦЕНТОВ (ЛОЖЬ / ••• / ПРАВДА) -->
+    <section class="w-full rounded-2xl bg-[#0b101b]/90 border border-white/10 px-4 py-3.5 shadow-xl">
+      <div class="grid grid-cols-3 items-center gap-2">
+        <!-- Слева: ЛОЖЬ -->
+        <div class="flex flex-col items-center justify-center">
+          <span class="text-[11px] font-bold tracking-widest text-slate-300 uppercase">ЛОЖЬ</span>
+          <span id="liePercent" class="text-2xl sm:text-3xl font-black tabular-nums text-red-500 drop-shadow-[0_0_12px_rgba(239,68,68,0.45)] leading-tight mt-0.5">50%</span>
+        </div>
+
+        <!-- По центру: овальная капсула -->
+        <div class="flex items-center justify-center">
+          <div id="verdictPill" class="verdict-pill verdict-neutral min-w-[112px] h-12 px-4 rounded-full border-2 flex items-center justify-center font-black tracking-wider text-sm sm:text-base uppercase">
+            <span id="verdictText" class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-white dot-pulse-1"></span>
+              <span class="w-2 h-2 rounded-full bg-white dot-pulse-2"></span>
+              <span class="w-2 h-2 rounded-full bg-white dot-pulse-3"></span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Справа: ПРАВДА -->
+        <div class="flex flex-col items-center justify-center">
+          <span class="text-[11px] font-bold tracking-widest text-slate-300 uppercase">ПРАВДА</span>
+          <span id="truthPercent" class="text-2xl sm:text-3xl font-black tabular-nums text-emerald-500 drop-shadow-[0_0_12px_rgba(34,197,94,0.45)] leading-tight mt-0.5">50%</span>
+        </div>
+      </div>
+
+      <!-- Тонкий разделитель -->
+      <div class="neon-line my-3"></div>
+
+      <!-- 4. БЕГУЩИЙ ГРАФИК ПОЛИГРАФА -->
+      <div class="relative w-full h-14 rounded-xl bg-black/50 border border-white/5 overflow-hidden">
+        <canvas id="polygraphCanvas" class="w-full h-full block"></canvas>
+        <!-- Вертикальная центральная метка как на шкале -->
+        <div class="absolute inset-y-0 left-1/2 w-[1px] bg-white/15 pointer-events-none"></div>
+      </div>
+
+      <!-- 5. АУДИО-ВИЗУАЛИЗАТОР (СПЕКТР) -->
+      <div class="relative w-full h-12 mt-2.5 rounded-xl bg-black/40 border border-white/5 overflow-hidden px-1">
+        <canvas id="spectrumCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </section>
+
+    <!-- 6. ПАНЕЛЬ УПРАВЛЕНИЯ ПОД ПЛЕЕРОМ -->
+    <section class="w-full rounded-2xl bg-[#0b101b]/90 border border-white/10 p-3 flex flex-col gap-2.5 shadow-xl">
+      <!-- Переключатель режима анализа (Авто / Правда / Ложь) -->
+      <div class="grid grid-cols-3 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
+        <button data-mode="auto" type="button" class="mode-btn py-2 px-2 rounded-lg text-xs font-bold transition bg-white/15 text-white cursor-pointer">
+          Авто
+        </button>
+        <button data-mode="truth" type="button" class="mode-btn py-2 px-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-emerald-400 cursor-pointer">
+          Правда
+        </button>
+        <button data-mode="lie" type="button" class="mode-btn py-2 px-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-red-400 cursor-pointer">
+          Ложь
+        </button>
+      </div>
+
+      <!-- Кнопки действий -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="changeVideoBtn" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-semibold border border-white/10 transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Другое видео
+        </button>
+        <button id="toggleMeshBtn" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-semibold border border-white/10 transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span id="toggleMeshLabel">Скрыть сетку</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Пометка -->
+    <footer class="text-center pb-2">
+      <p class="text-[11px] text-slate-500">Демонстрационная симуляция для развлекательных целей</p>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * AI-Detector — Детектор лжи по анализу эмоций
+     * Полностью клиентское одностраничное приложение:
+     * - Загрузка видео из галереи и drag-and-drop
+     * - Анимированная 3D-сетка лица (Face Mesh) с перетаскиванием пальцем/мышкой
+     * - Живые проценты (ЛОЖЬ / ПРАВДА), всегда в сумме 100%
+     * - Бегущий график полиграфа
+     * - Звуковой спектр через Web Audio API (с плавным fallback)
+     */
+
+    // --- DOM Элементы ---
+    const videoInput = document.getElementById('videoInput');
+    const videoStage = document.getElementById('videoStage');
+    const videoPlayer = document.getElementById('videoPlayer');
+    const uploadOverlay = document.getElementById('uploadOverlay');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const changeVideoBtn = document.getElementById('changeVideoBtn');
+    const playerControls = document.getElementById('playerControls');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const iconPlay = document.getElementById('iconPlay');
+    const iconPause = document.getElementById('iconPause');
+    const seekBar = document.getElementById('seekBar');
+    const timeLabel = document.getElementById('timeLabel');
+    const muteBtn = document.getElementById('muteBtn');
+    const iconVolOn = document.getElementById('iconVolOn');
+    const iconVolOff = document.getElementById('iconVolOff');
+    const dragHint = document.getElementById('dragHint');
+    const speakerBadge = document.getElementById('speakerBadge');
+    const speakerStatus = document.getElementById('speakerStatus');
+
+    const liePercentEl = document.getElementById('liePercent');
+    const truthPercentEl = document.getElementById('truthPercent');
+    const verdictPill = document.getElementById('verdictPill');
+    const verdictText = document.getElementById('verdictText');
+
+    const toggleMeshBtn = document.getElementById('toggleMeshBtn');
+    const toggleMeshLabel = document.getElementById('toggleMeshLabel');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    const faceCanvas = document.getElementById('faceMeshCanvas');
+    const faceCtx = faceCanvas.getContext('2d');
+
+    const polyCanvas = document.getElementById('polygraphCanvas');
+    const polyCtx = polyCanvas.getContext('2d');
+
+    const specCanvas = document.getElementById('spectrumCanvas');
+    const specCtx = specCanvas.getContext('2d');
+
+    // --- Состояние приложения ---
+    let currentObjectURL = null;
+    let showMesh = true;
+    let mode = 'auto'; // 'auto' | 'truth' | 'lie'
+    let hasVideo = false;
+
+    // Позиция центра сетки лица (в долях от 0 до 1 относительно canvas)
+    let meshCenter = { x: 0.5, y: 0.42 };
+    let isDraggingMesh = false;
+    let dragOffset = { x: 0, y: 0 };
+
+    // Плавные значения правды/лжи
+    let truthValue = 50; // 0..100
+    let targetTruth = 50;
+    let lastAutoSwitch = 0;
+    let verdictState = 'neutral'; // 'neutral' | 'truth' | 'lie'
+
+    // Буфер точек для графика полиграфа
+    const polyHistory = [];
+    const MAX_POLY_POINTS = 140;
+
+    // Web Audio API для реального анализа звука
+    let audioCtx = null;
+    let analyser = null;
+    let sourceNode = null;
+    let freqData = null;
+    let audioConnected = false;
+
+    // --- Инициализация размеров всех Canvas (с поддержкой Retina/HiDPI) ---
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Face Mesh Canvas
+      const fRect = faceCanvas.getBoundingClientRect();
+      if (fRect.width > 0 && fRect.height > 0) {
+        faceCanvas.width = fRect.width * dpr;
+        faceCanvas.height = fRect.height * dpr;
+        faceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // Polygraph Canvas
+      const pRect = polyCanvas.getBoundingClientRect();
+      if (pRect.width > 0 && pRect.height > 0) {
+        polyCanvas.width = pRect.width * dpr;
+        polyCanvas.height = pRect.height * dpr;
+        polyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // Spectrum Canvas
+      const sRect = specCanvas.getBoundingClientRect();
+      if (sRect.width > 0 && sRect.height > 0) {
+        specCanvas.width = sRect.width * dpr;
+        specCanvas.height = sRect.height * dpr;
+        specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+
+    // --- Форматирование времени mm:ss ---
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    // --- Подключение Web Audio API к видеоэлементу ---
+    function setupAudioAnalyser() {
+      if (audioConnected) {
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return;
+      }
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = new AudioContextClass();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        analyser.smoothingTimeConstant = 0.82;
+        sourceNode = audioCtx.createMediaElementSource(videoPlayer);
+        sourceNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        audioConnected = true;
+      } catch (err) {
+        // Если браузер блокирует AudioContext — останется плавная fallback-анимация
+        audioConnected = false;
+      }
+    }
+
+    // --- Загрузка видеофайла ---
+    function loadVideoFile(file) {
+      if (!file || !file.type.startsWith('video/')) return;
+
+      if (currentObjectURL) {
+        URL.revokeObjectURL(currentObjectURL);
+      }
+      currentObjectURL = URL.createObjectURL(file);
+      videoPlayer.src = currentObjectURL;
+      videoPlayer.loop = true;
+      videoPlayer.classList.remove('hidden');
+      faceCanvas.classList.remove('hidden');
+      uploadOverlay.classList.add('hidden');
+      playerControls.classList.remove('hidden');
+      speakerBadge.classList.remove('hidden');
+      dragHint.classList.remove('hidden');
+      dragHint.style.opacity = '1';
+
+      hasVideo = true;
+      meshCenter = { x: 0.5, y: 0.42 };
+      truthValue = 50;
+      targetTruth = 50;
+      lastAutoSwitch = performance.now();
+
+      // Скрыть подсказку о перетаскивании через 4 секунды
+      setTimeout(() => {
+        dragHint.style.opacity = '0';
+      }, 4000);
+
+      videoPlayer.onloadedmetadata = () => {
+        resizeCanvases();
+        setupAudioAnalyser();
+        videoPlayer.play().catch(() => {
+          updatePlayIcons();
+        });
+      };
+    }
+
+    // Клик по кнопкам загрузки
+    uploadBtn.addEventListener('click', () => videoInput.click());
+    changeVideoBtn.addEventListener('click', () => videoInput.click());
+
+    videoInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) loadVideoFile(file);
+    });
+
+    // Поддержка Drag & Drop
+    ['dragenter', 'dragover'].forEach((eventName) => {
+      videoStage.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        uploadOverlay.classList.add('drop-active');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((eventName) => {
+      videoStage.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        uploadOverlay.classList.remove('drop-active');
+      });
+    });
+
+    videoStage.addEventListener('drop', (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        loadVideoFile(files[0]);
+      }
+    });
+
+    // --- Управление воспроизведением ---
+    function updatePlayIcons() {
+      if (videoPlayer.paused) {
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+      } else {
+        iconPlay.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+      }
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (!hasVideo) return;
+      setupAudioAnalyser();
+      if (videoPlayer.paused) {
+        videoPlayer.play().catch(() => {});
+      } else {
+        videoPlayer.pause();
+      }
+      updatePlayIcons();
+    });
+
+    videoPlayer.addEventListener('play', updatePlayIcons);
+    videoPlayer.addEventListener('pause', updatePlayIcons);
+
+    videoPlayer.addEventListener('timeupdate', () => {
+      if (!videoPlayer.duration) return;
+      const pct = (videoPlayer.currentTime / videoPlayer.duration) * 100;
+      seekBar.value = pct;
+      timeLabel.textContent = formatTime(videoPlayer.currentTime);
+    });
+
+    seekBar.addEventListener('input', () => {
+      if (!videoPlayer.duration) return;
+      videoPlayer.currentTime = (seekBar.value / 100) * videoPlayer.duration;
+    });
+
+    muteBtn.addEventListener('click', () => {
+      videoPlayer.muted = !videoPlayer.muted;
+      if (videoPlayer.muted) {
+        iconVolOn.classList.add('hidden');
+        iconVolOff.classList.remove('hidden');
+      } else {
+        iconVolOn.classList.remove('hidden');
+        iconVolOff.classList.add('hidden');
+      }
+    });
+
+    // --- Показ / скрытие сетки лица ---
+    toggleMeshBtn.addEventListener('click', () => {
+      showMesh = !showMesh;
+      toggleMeshLabel.textContent = showMesh ? 'Скрыть сетку' : 'Показать сетку';
+    });
+
+    // --- Переключение режимов анализа (Авто / Правда / Ложь) ---
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        modeBtns.forEach((b) => {
+          b.className = 'mode-btn py-2 px-2 rounded-lg text-xs font-bold transition text-slate-400 cursor-pointer';
+        });
+        if (mode === 'auto') {
+          btn.classList.add('bg-white/15', 'text-white');
+        } else if (mode === 'truth') {
+          btn.classList.add('bg-emerald-500/20', 'text-emerald-400', 'border', 'border-emerald-500/40');
+          targetTruth = 84 + Math.random() * 12;
+        } else if (mode === 'lie') {
+          btn.classList.add('bg-red-500/20', 'text-red-400', 'border', 'border-red-500/40');
+          targetTruth = 8 + Math.random() * 15;
+        }
+      });
+    });
+
+    // --- Перетаскивание сетки лица мышкой / пальцем ---
+    function getPointerPos(e) {
+      const rect = faceCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) / rect.width,
+        y: (clientY - rect.top) / rect.height
+      };
+    }
+
+    function startDrag(e) {
+      if (!showMesh) return;
+      const p = getPointerPos(e);
+      isDraggingMesh = true;
+      dragOffset.x = meshCenter.x - p.x;
+      dragOffset.y = meshCenter.y - p.y;
+    }
+
+    function moveDrag(e) {
+      if (!isDraggingMesh) return;
+      if (e.cancelable) e.preventDefault();
+      const p = getPointerPos(e);
+      meshCenter.x = Math.max(0.15, Math.min(0.85, p.x + dragOffset.x));
+      meshCenter.y = Math.max(0.15, Math.min(0.82, p.y + dragOffset.y));
+    }
+
+    function endDrag() {
+      isDraggingMesh = false;
+    }
+
+    faceCanvas.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', moveDrag);
+    window.addEventListener('mouseup', endDrag);
+
+    faceCanvas.addEventListener('touchstart', startDrag, { passive: true });
+    window.addEventListener('touchmove', moveDrag, { passive: false });
+    window.addEventListener('touchend', endDrag);
+
+    // --- Обновление логики вердикта и процентов ---
+    function updateDetectorLogic(now) {
+      const isPlaying = hasVideo && !videoPlayer.paused;
+
+      if (mode === 'auto') {
+        if (isPlaying && now - lastAutoSwitch > 2400) {
+          lastAutoSwitch = now;
+          const roll = Math.random();
+          if (roll < 0.38) {
+            // Правда
+            targetTruth = 72 + Math.random() * 23;
+          } else if (roll < 0.76) {
+            // Ложь
+            targetTruth = 10 + Math.random() * 25;
+          } else {
+            // Нейтральный анализ
+            targetTruth = 46 + Math.random() * 10;
+          }
+        } else if (!isPlaying) {
+          targetTruth = 50;
+        }
+      } else if (mode === 'truth') {
+        // Небольшое живое колебание вокруг высокого значения правды
+        targetTruth = 84 + Math.sin(now * 0.002) * 8;
+      } else if (mode === 'lie') {
+        // Небольшое живое колебание вокруг высокого значения лжи
+        targetTruth = 16 + Math.sin(now * 0.0025) * 7;
+      }
+
+      // Плавная интерполяция
+      const lerpSpeed = isPlaying || mode !== 'auto' ? 0.06 : 0.04;
+      truthValue += (targetTruth - truthValue) * lerpSpeed;
+
+      const tPct = Math.round(Math.max(1, Math.min(99, truthValue)));
+      const lPct = 100 - tPct;
+
+      truthPercentEl.textContent = `${tPct}%`;
+      liePercentEl.textContent = `${lPct}%`;
+
+      // Определяем состояние капсулы
+      let nextState = 'neutral';
+      if (tPct >= 62) nextState = 'truth';
+      else if (lPct >= 62) nextState = 'lie';
+
+      if (nextState !== verdictState) {
+        verdictState = nextState;
+        verdictPill.classList.remove('verdict-neutral', 'verdict-truth', 'verdict-lie');
+        if (verdictState === 'truth') {
+          verdictPill.classList.add('verdict-truth');
+          verdictText.textContent = 'ПРАВДА';
+          speakerStatus.textContent = 'ИСКРЕННОСТЬ ПОДТВЕРЖДЕНА';
+          speakerStatus.style.color = '#4ade80';
+        } else if (verdictState === 'lie') {
+          verdictPill.classList.add('verdict-lie');
+          verdictText.textContent = 'ЛОЖЬ';
+          speakerStatus.textContent = 'ОБНАРУЖЕН СТРЕСС';
+          speakerStatus.style.color = '#f87171';
+        } else {
+          verdictPill.classList.add('verdict-neutral');
+          verdictText.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-white dot-pulse-1"></span>
+            <span class="w-2 h-2 rounded-full bg-white dot-pulse-2"></span>
+            <span class="w-2 h-2 rounded-full bg-white dot-pulse-3"></span>
+          `;
+          speakerStatus.textContent = 'АНАЛИЗ МИКРОМИМИКИ...';
+          speakerStatus.style.color = '#cbd5e1';
+        }
+      }
+    }
+
+    // --- Отрисовка футуристичной 3D-сетки лица (Face Mesh) ---
+    function drawFaceMesh(now) {
+      const w = faceCanvas.clientWidth;
+      const h = faceCanvas.clientHeight;
+      if (!w || !h) return;
+
+      faceCtx.clearRect(0, 0, w, h);
+      if (!showMesh) return;
+
+      // Лёгкое «дыхание» и смещение в такт речи/времени
+      const t = now * 0.0022;
+      const playingFactor = hasVideo && !videoPlayer.paused ? 1 : 0.35;
+      const swayX = Math.sin(t * 0.9) * 4 * playingFactor;
+      const swayY = Math.cos(t * 1.1) * 3.5 * playingFactor;
+      const scale = (Math.min(w, h) * 0.32) * (1 + Math.sin(t * 0.7) * 0.018);
+
+      const cx = meshCenter.x * w + swayX;
+      const cy = meshCenter.y * h + swayY;
+
+      // Цвет сетки зависит от вердикта
+      let strokeRGB = '226, 232, 240'; // нейтральный серебристо-белый
+      if (verdictState === 'truth') strokeRGB = '34, 197, 94';
+      else if (verdictState === 'lie') strokeRGB = '239, 68, 68';
+
+      // Набор ключевых 3D-точек лица (нормализованы относительно центра)
+      const pts = {
+        top: [0, -1.08],
+        foreL: [-0.46, -0.82],
+        foreR: [0.46, -0.82],
+        templeL: [-0.74, -0.35],
+        templeR: [0.74, -0.35],
+        cheekL: [-0.66, 0.25],
+        cheekR: [0.66, 0.25],
+        jawL: [-0.46, 0.78],
+        jawR: [0.46, 0.78],
+        chin: [0, 1.05],
+
+        // Брови
+        browL1: [-0.52, -0.44],
+        browL2: [-0.24, -0.50],
+        browR1: [0.24, -0.50],
+        browR2: [0.52, -0.44],
+
+        // Глаза
+        eyeL_out: [-0.50, -0.26],
+        eyeL_in: [-0.18, -0.24],
+        eyeR_in: [0.18, -0.24],
+        eyeR_out: [0.50, -0.26],
+
+        // Нос
+        noseBridge: [0, -0.28],
+        noseMid: [0, 0.05],
+        noseTip: [0, 0.24],
+        nostrilL: [-0.20, 0.28],
+        nostrilR: [0.20, 0.28],
+
+        // Рот
+        mouthL: [-0.30, 0.54],
+        mouthR: [0.30, 0.54],
+        mouthTop: [0, 0.46],
+        mouthBot: [0, 0.65]
+      };
+
+      const toXY = (key) => [cx + pts[key][0] * scale, cy + pts[key][1] * scale];
+
+      // Полигональные связи сетки
+      const edges = [
+        // Внешний контур
+        ['top', 'foreL'], ['foreL', 'templeL'], ['templeL', 'cheekL'], ['cheekL', 'jawL'], ['jawL', 'chin'],
+        ['top', 'foreR'], ['foreR', 'templeR'], ['templeR', 'cheekR'], ['cheekR', 'jawR'], ['jawR', 'chin'],
+        // Внутренние триангуляции лба и переносицы
+        ['top', 'noseBridge'], ['foreL', 'browL1'], ['foreL', 'browL2'], ['foreR', 'browR1'], ['foreR', 'browR2'],
+        ['browL2', 'noseBridge'], ['browR1', 'noseBridge'], ['browL1', 'browL2'], ['browR1', 'browR2'],
+        // Глаза и виски
+        ['templeL', 'browL1'], ['templeL', 'eyeL_out'], ['browL1', 'eyeL_out'], ['browL2', 'eyeL_in'],
+        ['templeR', 'browR2'], ['templeR', 'eyeR_out'], ['browR2', 'eyeR_out'], ['browR1', 'eyeR_in'],
+        ['eyeL_out', 'eyeL_in'], ['eyeR_in', 'eyeR_out'], ['eyeL_in', 'noseBridge'], ['eyeR_in', 'noseBridge'],
+        // Скулы и нос
+        ['noseBridge', 'noseMid'], ['noseMid', 'noseTip'], ['noseTip', 'nostrilL'], ['noseTip', 'nostrilR'],
+        ['eyeL_out', 'cheekL'], ['eyeL_in', 'nostrilL'], ['cheekL', 'nostrilL'],
+        ['eyeR_out', 'cheekR'], ['eyeR_in', 'nostrilR'], ['cheekR', 'nostrilR'],
+        ['noseMid', 'nostrilL'], ['noseMid', 'nostrilR'],
+        // Нижняя часть лица и рот
+        ['nostrilL', 'mouthL'], ['nostrilR', 'mouthR'], ['noseTip', 'mouthTop'],
+        ['cheekL', 'mouthL'], ['cheekR', 'mouthR'], ['jawL', 'mouthL'], ['jawR', 'mouthR'],
+        ['mouthL', 'mouthTop'], ['mouthTop', 'mouthR'], ['mouthR', 'mouthBot'], ['mouthBot', 'mouthL'],
+        ['mouthL', 'chin'], ['mouthR', 'chin'], ['mouthBot', 'chin'],
+        ['jawL', 'mouthBot'], ['jawR', 'mouthBot']
+      ];
+
+      // Лёгкая подсветка полигонов
+      faceCtx.save();
+      faceCtx.strokeStyle = `rgba(${strokeRGB}, 0.55)`;
+      faceCtx.lineWidth = 1.1;
+      faceCtx.shadowColor = `rgba(${strokeRGB}, 0.6)`;
+      faceCtx.shadowBlur = 6;
+
+      faceCtx.beginPath();
+      for (const [a, b] of edges) {
+        const [ax, ay] = toXY(a);
+        const [bx, by] = toXY(b);
+        faceCtx.moveTo(ax, ay);
+        faceCtx.lineTo(bx, by);
+      }
+      faceCtx.stroke();
+
+      // Узловые точки
+      faceCtx.fillStyle = `rgba(${strokeRGB}, 0.92)`;
+      for (const key in pts) {
+        const [px, py] = toXY(key);
+        faceCtx.beginPath();
+        faceCtx.arc(px, py, key === 'noseTip' || key === 'chin' ? 2.4 : 1.7, 0, Math.PI * 2);
+        faceCtx.fill();
+      }
+
+      // Небольшая рамка-прицел вокруг рта
+      const [mx, my] = toXY('mouthTop');
+      const boxW = scale * 0.78;
+      const boxH = scale * 0.42;
+      const bx = mx - boxW / 2;
+      const by = my - scale * 0.08;
+      const corner = 9;
+
+      faceCtx.strokeStyle = `rgba(${strokeRGB}, 0.95)`;
+      faceCtx.lineWidth = 1.8;
+      faceCtx.beginPath();
+      // Верх-лево
+      faceCtx.moveTo(bx, by + corner); faceCtx.lineTo(bx, by); faceCtx.lineTo(bx + corner, by);
+      // Верх-право
+      faceCtx.moveTo(bx + boxW - corner, by); faceCtx.lineTo(bx + boxW, by); faceCtx.lineTo(bx + boxW, by + corner);
+      // Низ-лево
+      faceCtx.moveTo(bx, by + boxH - corner); faceCtx.lineTo(bx, by + boxH); faceCtx.lineTo(bx + corner, by + boxH);
+      // Низ-право
+      faceCtx.moveTo(bx + boxW - corner, by + boxH); faceCtx.lineTo(bx + boxW, by + boxH); faceCtx.lineTo(bx + boxW, by + boxH - corner);
+      faceCtx.stroke();
+
+      // Соединительная линия от центра подбородка вниз к границе
+      const [chX, chY] = toXY('chin');
+      faceCtx.setLineDash([3, 4]);
+      faceCtx.strokeStyle = `rgba(${strokeRGB}, 0.35)`;
+      faceCtx.lineWidth = 1;
+      faceCtx.beginPath();
+      faceCtx.moveTo(chX, chY + 4);
+      faceCtx.lineTo(chX, chY + 28);
+      faceCtx.stroke();
+
+      faceCtx.restore();
+    }
+
+    // --- Отрисовка бегущего графика полиграфа ---
+    function drawPolygraph(now) {
+      const w = polyCanvas.clientWidth;
+      const h = polyCanvas.clientHeight;
+      if (!w || !h) return;
+
+      const isPlaying = hasVideo && !videoPlayer.paused;
+      const stress = 1 - truthValue / 100; // 0 = правда, 1 = ложь
+      const amp = (isPlaying || mode !== 'auto' ? 0.18 + stress * 0.65 : 0.12) * (h * 0.45);
+      const t = now * 0.008;
+
+      // Импульс полиграфа
+      const wave =
+        Math.sin(t * 2.1) * 0.45 +
+        Math.sin(t * 5.7) * 0.35 +
+        (Math.random() - 0.5) * (0.3 + stress * 0.9);
+
+      const yNorm = 0.5 - (wave * amp) / h;
+      polyHistory.push(Math.max(0.08, Math.min(0.92, yNorm)));
+      if (polyHistory.length > MAX_POLY_POINTS) {
+        polyHistory.shift();
+      }
+
+      polyCtx.clearRect(0, 0, w, h);
+
+      // Горизонтальная центральная линия сетки
+      polyCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+      polyCtx.lineWidth = 1;
+      polyCtx.beginPath();
+      polyCtx.moveTo(0, h / 2);
+      polyCtx.lineTo(w, h / 2);
+      polyCtx.stroke();
+
+      // Градиент цвета от зелёного к жёлтому и красному в зависимости от уровня стресса
+      const grad = polyCtx.createLinearGradient(0, 0, w, 0);
+      if (verdictState === 'lie') {
+        grad.addColorStop(0, '#22c55e');
+        grad.addColorStop(0.5, '#eab308');
+        grad.addColorStop(1, '#ef4444');
+      } else if (verdictState === 'truth') {
+        grad.addColorStop(0, '#0ea5e9');
+        grad.addColorStop(0.5, '#22c55e');
+        grad.addColorStop(1, '#4ade80');
+      } else {
+        grad.addColorStop(0, '#94a3b8');
+        grad.addColorStop(1, '#f8fafc');
+      }
+
+      polyCtx.strokeStyle = grad;
+      polyCtx.lineWidth = 2;
+      polyCtx.shadowColor = verdictState === 'lie' ? '#ef4444' : verdictState === 'truth' ? '#22c55e' : '#e2e8f0';
+      polyCtx.shadowBlur = 8;
+
+      polyCtx.beginPath();
+      const step = w / Math.max(1, MAX_POLY_POINTS - 1);
+      for (let i = 0; i < polyHistory.length; i++) {
+        const x = i * step;
+        const y = polyHistory[i] * h;
+        if (i === 0) polyCtx.moveTo(x, y);
+        else polyCtx.lineTo(x, y);
+      }
+      polyCtx.stroke();
+      polyCtx.shadowBlur = 0;
+    }
+
+    // --- Отрисовка аудио-спектра (эквалайзера) ---
+    function drawSpectrum(now) {
+      const w = specCanvas.clientWidth;
+      const h = specCanvas.clientHeight;
+      if (!w || !h) return;
+
+      specCtx.clearRect(0, 0, w, h);
+
+      const bars = 48;
+      const gap = 2;
+      const barW = Math.max(1.5, (w - gap * (bars - 1)) / bars);
+
+      let useRealAudio = false;
+      if (audioConnected && analyser && freqData && hasVideo && !videoPlayer.paused && !videoPlayer.muted) {
+        analyser.getByteFrequencyData(freqData);
+        // Проверяем, есть ли реальный сигнал
+        let sum = 0;
+        for (let i = 0; i < freqData.length; i++) sum += freqData[i];
+        if (sum > 40) useRealAudio = true;
+      }
+
+      const isPlaying = hasVideo && !videoPlayer.paused;
+      const t = now * 0.004;
+
+      for (let i = 0; i < bars; i++) {
+        let level = 0.08;
+        if (useRealAudio) {
+          const idx = Math.floor((i / bars) * (freqData.length * 0.75));
+          level = Math.max(0.08, freqData[idx] / 255);
+        } else if (isPlaying) {
+          // Плавная fallback-анимация, имитирующая речь
+          const centerWeight = 1 - Math.abs(i - bars / 2) / (bars / 2);
+          level = Math.max(
+            0.08,
+            (Math.sin(t * 2.2 + i * 0.35) * 0.5 + 0.5) *
+              (0.25 + 0.65 * centerWeight) *
+              (0.6 + 0.4 * Math.sin(t * 0.9 + i * 0.1))
+          );
+        } else {
+          level = 0.08 + 0.05 * Math.sin(t + i * 0.25);
+        }
+
+        const barH = Math.max(3, level * (h * 0.9));
+        const x = i * (barW + gap);
+        const y = (h - barH) / 2;
+
+        specCtx.fillStyle =
+          verdictState === 'lie'
+            ? `rgba(239, 68, 68, ${0.35 + level * 0.6})`
+            : verdictState === 'truth'
+            ? `rgba(34, 197, 94, ${0.35 + level * 0.6})`
+            : `rgba(148, 163, 184, ${0.3 + level * 0.55})`;
+
+        specCtx.fillRect(x, y, barW, barH);
+      }
+    }
+
+    // --- Главный цикл анимации ---
+    function animate(now) {
+      updateDetectorLogic(now);
+      drawFaceMesh(now);
+      drawPolygraph(now);
+      drawSpectrum(now);
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('load', () => {
+      resizeCanvases();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
