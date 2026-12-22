@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b14"><title>Detector — анализ видео</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="app">
+<header><div class="brand"><span class="mark">◉</span><div><b>DETECTOR</b><small>АНАЛИЗ ВИДЕО И РЕЧИ</small></div></div><span class="live"><i></i> ЛОКАЛЬНЫЙ РЕЖИМ</span></header>
+<section class="hero"><div class="eyebrow">VIDEO ANALYZER / EXPERIMENTAL</div><h1>Проверка<br><em>видеозаписи</em></h1><p>Загрузи видео из галереи и запусти демонстрационный анализ.</p></section>
+<section class="panel"><div class="section-head"><span>01 / ИСХОДНОЕ ВИДЕО</span><span id="fileState">ФАЙЛ НЕ ВЫБРАН</span></div>
+<label class="upload" for="videoInput"><span class="upload-icon">＋</span><b>Выбрать видео</b><small>MP4, MOV, WEBM · из галереи или файлов</small></label><input id="videoInput" type="file" accept="video/*" hidden>
+<div class="preview-wrap" id="previewWrap" hidden><video id="video" controls playsinline></video><div class="video-meta" id="videoMeta"></div></div>
+<div class="section-head transcript-head"><span>02 / ЧТО БЫЛО СКАЗАНО</span><span>НЕОБЯЗАТЕЛЬНО</span></div><textarea id="claim" placeholder="Напиши фразу из видео или вопрос, который хочешь проверить…"></textarea>
+<button id="analyze" class="analyze" disabled><span>Запустить анализ</span><span>↗</span></button>
+<div id="result" class="result" hidden><div class="result-top"><span>РЕЗУЛЬТАТ</span><span class="pill">ДЕМО-РЕЖИМ</span></div><div class="verdict">Недостаточно данных</div><p id="resultText">По одному видео нельзя надёжно установить, говорит ли человек правду.</p><div class="meter"><div><span>Надёжность вывода</span><b>Не определена</b></div><div class="track"><i></i></div></div><div class="note">Выражение лица, голос, паузы и движения не являются доказательством лжи. Этот сайт не использует биометрическую модель и не выносит настоящий вердикт.</div></div>
+</section><footer>DETECTOR · DEMONSTRATION PROJECT <span>Все файлы обрабатываются в браузере</span></footer></main><script src="script.js"></script></body></html>
